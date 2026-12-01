@@ -162,3 +162,20 @@ def test_task_admin():
     e.upsert_task(TUE, {"id": "vanne_blomster", "name": "Vanne blomster", "active": False}, "stine")
     assert all(t["id"] != "vanne_blomster" for t in e.task_list(TUE))
     e.delete_task(TUE, "vanne_blomster", "stine"); assert "vanne_blomster" not in e.tasks
+
+
+def test_reset_clears_everything_but_keeps_log():
+    e = Engine(); do(e, TUE, "matpakke", "a"); e.submit_task(TUE, "b", "re_seng")
+    e.start_session(TUE, "ps5", 15)
+    n = len(e.events)
+    e.reset_all(TUE, "chris")
+    s = e.summary(TUE)
+    assert s["remaining_minutes"] == 20 and s["kr_week_total"] == 0 and s["active_session"] is None
+    assert e.submissions(TUE, "venter") == []
+    assert len(e.events) == n + 1          # loggen beholdes, kun én ny hendelse
+
+def test_after_reset_new_work_counts_and_tasks_can_be_redone():
+    e = Engine(); do(e, TUE, "matpakke", "a"); e.reset_all(TUE, "chris")
+    ev = do(e, TUE + timedelta(minutes=1), "matpakke", "c")
+    assert ev["kr_paid"] == 5
+    assert e.summary(TUE + timedelta(minutes=1))["kr_today"] == 5

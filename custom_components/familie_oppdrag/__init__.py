@@ -47,7 +47,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 
 PANEL_URL = "familie-oppdrag"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.3"
+PANEL_VERSION = "0.1.4"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -79,6 +79,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def payout(call):
         await _run(call, "payout", {})
 
+    async def reset(call):
+        await _run(call, "reset", {})
+
     async def token_create(call: ServiceCall) -> ServiceResponse:
         mgr = _mgr(hass)
         token = mgr.create_token(call.data["name"])
@@ -102,6 +105,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ("decide_book", book, {vol.Required("bid"): cv.string, vol.Required("approve"): cv.boolean,
                                vol.Optional("override"): cv.boolean}),
         ("mark_payout", payout, {}),
+        ("reset_child", reset, {}),
         ("revoke_child_token", token_revoke, {vol.Required("id"): cv.string}),
     ):
         async_register_admin_service(hass, DOMAIN, name, fn, vol.Schema(schema))

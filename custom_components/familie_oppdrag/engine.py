@@ -124,7 +124,13 @@ class Engine:
         payouts: list[dict] = []
         for ev in self.events:
             t = ev["type"]
-            if t == "task_submitted":
+            if t == "nullstilt":
+                # Start på null: tidligere regnskap, ventende innsendinger og økter regnes ikke lenger med.
+                # Selve loggen beholdes urørt.
+                for d in (subs, sessions, carries, books):
+                    d.clear()
+                payouts.clear()
+            elif t == "task_submitted":
                 subs[ev["sid"]] = {**ev, "status": "venter"}
             elif t == "task_approved" and ev["sid"] in subs:
                 subs[ev["sid"]].update(status="godkjent", approved_ts=ev["ts"], by=ev["by"],
@@ -414,6 +420,10 @@ class Engine:
         if owed <= 0:
             raise EngineError("ingenting", "Det er ingenting å betale ut denne uka.")
         return self._event(now, "payout_marked", week_start=s["week_start"], amount=owed, by=by)
+
+    def reset_all(self, now: datetime, by: str) -> dict:
+        """Nullstill skjermtid, sparing, penger og ventende innsendinger. Loggen beholdes."""
+        return self._event(now, "nullstilt", by=by)
 
     # ---------- oppdragsadministrasjon (foreldre) ----------
     def upsert_task(self, now: datetime, task: dict, by: str) -> dict:

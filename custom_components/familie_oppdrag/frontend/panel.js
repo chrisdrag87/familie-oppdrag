@@ -14,7 +14,7 @@
   var ACT_NAMES = { aeresord: "Æresord", delvis: "Delvis", "med foreldrehjelp": "Med foreldrehjelp", automatisk: "Automatisk" };
 
   class Panel extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.pair = null; }
+    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.pair = null; }
     set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.load(); this._t = setInterval(this.load.bind(this, true), 15000); } }
     set narrow(v) {} set panel(v) {} set route(v) {}
     disconnectedCallback() { clearInterval(this._t); this._started = false; }
@@ -77,13 +77,14 @@
       h += "<div class='card'><div class='name'>Uke fra " + esc(sm.week_start) + "</div><div class='meta'>Oppdrag: " + sm.kr_week_tasks + " kr (maks " + sm.money_week_cap + ") · Bøker: " + sm.kr_week_books + " kr · Utbetalt: " + sm.kr_paid_out_week + " kr</div><div class='name'>Å betale ut: " + owed + " kr</div>" +
         (owed > 0 ? "<div class='row'><button class='btn' data-run='payout' data-p='{}' data-ok='Markert som utbetalt.'>Marker " + owed + " kr som utbetalt</button></div>" : "") +
         "<div class='meta'>Dette bare markerer utbetalingen. Du gir pengene selv.</div></div>";
+      h += "<div class='card'><div class='name'>Nullstill Isak</div><div class='meta'>Setter skjermtid, sparing, penger og ventende oppdrag til null. En økt som pågår avsluttes. Historikken beholdes, men dette kan ikke angres.</div><div class='row'><button class='btn red' data-reset='1'>" + (this.confirmReset ? "Trykk igjen for å nullstille" : "Nullstill alt") + "</button></div></div>";
       var names = {}; d.submissions.forEach(function (s) { names[s.sid] = s.task_name; });
       h += "<div class='name' style='margin-top:14px'>Siste hendelser</div>";
       d.history.slice(0, 40).forEach(function (e) {
         var t = e.type, nm = names[e.sid] || "oppdrag", x = null;
         if (t === "task_submitted") { x = "Meldt: " + e.task_name; } else if (t === "task_approved") { x = "Godkjent av " + e.by + ": " + nm + " (+" + e.minutes + " min, +" + e.kr_paid + " kr)"; } else if (t === "task_rejected") { x = "Ikke godkjent av " + e.by + ": " + nm; }
         else if (t === "session_started") { x = "Startet " + ((d.device_info[e.device] || {}).name || e.device) + " " + e.minutes + " min"; } else if (t === "session_ended") { x = "Økt ferdig, " + e.used_minutes + " min brukt"; }
-        else if (t === "carry_approved") { x = "Sparing godkjent av " + e.by + ": " + e.minutes + " min"; } else if (t === "book_approved") { x = "Bok godkjent av " + e.by + ": +" + e.kr + " kr"; } else if (t === "payout_marked") { x = "Utbetalt " + e.amount + " kr (" + e.by + ")"; }
+        else if (t === "carry_approved") { x = "Sparing godkjent av " + e.by + ": " + e.minutes + " min"; } else if (t === "book_approved") { x = "Bok godkjent av " + e.by + ": +" + e.kr + " kr"; } else if (t === "payout_marked") { x = "Utbetalt " + e.amount + " kr (" + e.by + ")"; } else if (t === "nullstilt") { x = "Nullstilt av " + e.by; }
         if (x) { h += "<div class='h'><div class='t'>" + this.when(e.ts) + "</div><div>" + esc(x) + "</div></div>"; }
       }, this);
       return h;
@@ -106,6 +107,7 @@
       q("[data-new]", function () { s.edit = { id: "", name: "", description: "", category: "", minutes: 10, kr: 5, max_per_day: 1, weekdays_only: false, active: true }; s.render(); });
       q("[data-edit]", function (el) { var t = s.data.all_tasks.filter(function (x) { return x.id === el.getAttribute("data-edit"); })[0]; s.edit = Object.assign({}, t); s.render(); });
       q("[data-cancel]", function () { s.edit = null; s.render(); });
+      q("[data-reset]", function () { if (s.confirmReset) { s.confirmReset = false; s.run("reset", {}, "Alt er nullstilt."); } else { s.confirmReset = true; s.render(); } });
       q("[data-del]", function (el) { var id = el.getAttribute("data-del"); if (s.confirmDel === id) { s.confirmDel = null; s.run("task_delete", { id: id }, "Oppdraget er slettet."); } else { s.confirmDel = id; s.render(); } });
       q("[data-pair]", function () { s.ws("pairing_create", { name: "Isak sin enhet" }).then(function (r) { s.pair = r; s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Det gikk ikke." }; s.render(); }); });
       q("[data-save]", function () {

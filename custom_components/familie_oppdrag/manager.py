@@ -248,5 +248,5 @@ class Manager:
     def history(self, limit: int = 60) -> list[dict]:
         keep = {"task_submitted", "task_approved", "task_rejected", "session_started", "session_ended",
                 "carry_requested", "carry_approved", "carry_declined", "book_submitted", "book_approved",
-                "book_declined", "payout_marked"}
+                "book_declined", "payout_marked", "nullstilt"}
         return [e for e in reversed(self.engine.events) if e["type"] in keep][:limit]
