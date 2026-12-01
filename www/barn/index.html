@@ -154,6 +154,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
         }, function () { m.textContent = 'Får ikke kontakt med huset.'; m.className = 'msg bad'; });
     }
     return h('div', { 'class': 'center' }, [
+      h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }),
       h('div', { 'class': 'h2', text: 'Koble til denne iPaden' }),
       h('p', { 'class': 'note', text: 'Be mamma eller pappa lage en kode. Skriv den inn her.' }),
       inp, h('div', { style: 'height:12px' }), m,
