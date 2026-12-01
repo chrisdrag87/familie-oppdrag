@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.3
+- Nye sensorer `binary_sensor.<enhet>_godkjent_okt` (Switch, PS5, PC, iPhone): på når enheten har en aktiv, godkjent skjermtidsøkt. Oppdateres umiddelbart ved start/slutt av økt. Brukes av vakt-automasjoner (f.eks. send PS5 i standby uten økt).
+
 ## 0.1.2
 - Foreldrepanelet oppdaterer ikke lenger skjermen mens du redigerer et oppdrag (skrevet tekst ble borte hver 15. sekund).
 

@@ -25,6 +25,7 @@ from .manager import Manager
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = ["binary_sensor"]
 
 # Handlingsknapper i varslene på foreldrenes telefon: prefiks -> (handling, parameter)
 ACTION_MAP = {
@@ -46,7 +47,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 
 PANEL_URL = "familie-oppdrag"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.2"
+PANEL_VERSION = "0.1.3"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -149,6 +150,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title="Oppdrag",
         sidebar_icon="mdi:star-circle", require_admin=False, config={}, embed_iframe=False)
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_URL))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 
@@ -158,5 +160,7 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    hass.data[DOMAIN].pop("manager", None)
-    return True
+    ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if ok:
+        hass.data[DOMAIN].pop("manager", None)
+    return ok

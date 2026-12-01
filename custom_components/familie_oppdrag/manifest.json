@@ -1,15 +1,25 @@
 {
   "domain": "familie_oppdrag",
   "name": "Familie-oppdrag",
-  "codeowners": ["@chrisdrag87"],
+  "codeowners": [
+    "@chrisdrag87"
+  ],
   "config_flow": true,
   "single_config_entry": true,
-  "dependencies": ["http", "websocket_api", "frontend", "panel_custom"],
-  "after_dependencies": ["notify", "mobile_app"],
+  "dependencies": [
+    "http",
+    "websocket_api",
+    "frontend",
+    "panel_custom"
+  ],
+  "after_dependencies": [
+    "notify",
+    "mobile_app"
+  ],
   "documentation": "https://github.com/chrisdrag87/familie-oppdrag",
   "issue_tracker": "https://github.com/chrisdrag87/familie-oppdrag/issues",
   "integration_type": "service",
   "iot_class": "local_push",
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }

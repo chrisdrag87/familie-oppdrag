@@ -48,6 +48,7 @@ class Manager:
         self.failed_token_attempts = 0
         self._pairings: dict[str, dict] = {}  # kode -> {name, expires}
         self._pair_fail: list[float] = []
+        self._listeners: list[Callable[[], None]] = []
 
     # ---------- oppstart ----------
     async def async_load(self) -> None:
@@ -147,6 +148,22 @@ class Manager:
         return None
 
     # ---------- handlinger ----------
+    def add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:
+        """Entiteter melder seg her og oppdateres etter hver handling og hvert tikk."""
+        self._listeners.append(cb)
+
+        def _remove() -> None:
+            if cb in self._listeners:
+                self._listeners.remove(cb)
+        return _remove
+
+    def _notify_listeners(self) -> None:
+        for cb in list(self._listeners):
+            try:
+                cb()
+            except Exception:  # noqa: BLE001 - en feil i en entitet skal aldri velte regnskapet
+                _LOGGER.warning("Feil i entitetsoppdatering", exc_info=True)
+
     async def act(self, fn: Callable[[Engine, datetime], Any]) -> Any:
         """Kjør én regelmotor-handling atomisk, lagre nye hendelser og send varsler."""
         async with self._lock:
@@ -160,6 +177,7 @@ class Manager:
         for ev in new:
             self.hass.bus.async_fire(EVENT_NAME, {"event": ev})
             await self._after_event(ev)
+        self._notify_listeners()
         return result
 
     async def save_tokens(self) -> None:
