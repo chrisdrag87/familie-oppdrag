@@ -117,6 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for prefix, (name, params) in ACTION_MAP.items():
             if action.startswith(prefix):
                 uid = event.context.user_id
+                _LOGGER.info("Varselhandling mottatt: %s (bruker-id %s)", prefix.strip("_"), uid)
                 # Varselknapper kommer bare fra foreldrenes registrerte telefoner.
                 # Er brukeren kjent, må hun/han være forelder. Ukjent bruker godtas (se README).
                 if uid is not None and not await mgr.is_parent(uid):
@@ -124,8 +125,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     return
                 try:
                     await api.parent_action(mgr, name, params(action[len(prefix):]), uid)
+                    _LOGGER.info("Varselhandling utført: %s", prefix.strip("_"))
                 except EngineError as err:
-                    _LOGGER.info("Varselhandling avvist av reglene: %s", err.message)
+                    _LOGGER.warning("Varselhandling avvist av reglene: %s", err.message)
                 return
 
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action", _on_action))
