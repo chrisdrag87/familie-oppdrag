@@ -6,6 +6,7 @@
 
 ## 0.1.3
 - Nye sensorer `binary_sensor.<enhet>_godkjent_okt` (Switch, PS5, PC, iPhone): på når enheten har en aktiv, godkjent skjermtidsøkt. Oppdateres umiddelbart ved start/slutt av økt. Brukes av vakt-automasjoner (f.eks. send PS5 i standby uten økt).
+- Dokumentert PS5-vakt og foreldremodus (`docs/ENHETER.md`). Automasjonene ligger i HA, ikke i integrasjonen.
 
 ## 0.1.2
 - Foreldrepanelet oppdaterer ikke lenger skjermen mens du redigerer et oppdrag (skrevet tekst ble borte hver 15. sekund).
