@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.2
+- Foreldrepanelet oppdaterer ikke lenger skjermen mens du redigerer et oppdrag (skrevet tekst ble borte hver 15. sekund).
+
 ## 0.1.1
 - Foreldrepanel i HA-sidemenyen («Oppdrag»): godkjenn/avvis oppdrag, sparing og bøker; legg til, rediger, slå av og slett oppdrag; ukesoversikt og utbetalingsmarkering; enheter og engangskode for paring. All tilgang kontrolleres av websocket-kommandoene på serveren.
 - Logger mottatte varselhandlinger (hjelper å feilsøke varsel-trykk som ikke kommer fram).

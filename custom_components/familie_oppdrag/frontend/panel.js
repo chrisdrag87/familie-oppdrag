@@ -15,11 +15,11 @@
 
   class Panel extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.pair = null; }
-    set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.load(); this._t = setInterval(this.load.bind(this), 15000); } }
+    set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.load(); this._t = setInterval(this.load.bind(this, true), 15000); } }
     set narrow(v) {} set panel(v) {} set route(v) {}
     disconnectedCallback() { clearInterval(this._t); this._started = false; }
     ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, extra || {})); }
-    load() { var s = this; return this.ws("state").then(function (d) { s.data = d; s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
+    load(poll) { var s = this; return this.ws("state").then(function (d) { s.data = d; if (poll && s.edit) { return; } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     run(type, extra, okText) {
       var s = this; s.msg = null;
       return this.ws(type, extra).then(function (r) { if (okText) { s.msg = { c: "good", t: okText }; } return s.load().then(function () { return r; }); },
