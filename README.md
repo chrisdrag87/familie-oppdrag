@@ -3,7 +3,7 @@
 Oppdrag, skjermtid og ukepenger for én familie, bygget som en egen integrasjon for Home Assistant OS.
 Barnet velger oppdrag på en iPad og melder dem ferdige. En forelder godkjenner fra mobilen. Godkjenning gir skjermtid og eventuelt penger. Ingenting godkjennes automatisk.
 
-**Status: tidlig utvikling (0.1.0-dev).** Bare regelmotoren er ferdig og testet. Se `CHANGELOG.md`.
+**Status: 0.1.1, tidlig, men i bruk hos oss.** Ferdig og testet: regelmotor (22 enhetstester). Kjørt i ekte Home Assistant: barneside, paring med engangskode, godkjenning fra varsel på telefon, foreldrepanel i sidemenyen. Ikke ferdig: automatisk låsing av enheter (alt er «æresord» foreløpig), Windows-PC, varsel-feilsøking på én av telefonene. Se `CHANGELOG.md`.
 
 ## Regler (alt kan endres i innstillinger)
 - 20 gratis minutter per dag. Maks 180 minutter totalt per dag, uansett belønning.
@@ -17,7 +17,10 @@ Barnet velger oppdrag på en iPad og melder dem ferdige. En forelder godkjenner 
 
 ## Struktur
 ```
-custom_components/familie_oppdrag/   Home Assistant-integrasjon (engine.py = regelmotor)
+custom_components/familie_oppdrag/   Home Assistant-integrasjon (engine.py = regelmotor, api.py = barne-API og websocket)
+custom_components/familie_oppdrag/frontend/   Foreldrepanel (sidemeny «Oppdrag»), vanlig JavaScript uten byggesteg
+www/barn/                            Barnesiden (fungerer i gamle Safari på iPad Air 1)
+docs/                                nginx-eksempel og skript for å legge «Isak» i et eksisterende iPad-dashbord
 tests/                               Enhetstester av regelmotoren
 ```
 
@@ -28,7 +31,7 @@ python3 -m pytest -q
 ```
 
 ## Sikkerhet
-Ingen passord, tokens eller personlige data i dette repoet. Barnesiden skal bruke en egen, tilbakekallbar enhetsnøkkel mot et smalt API. Foreldre bruker egne Home Assistant-brukere.
+Ingen passord, tokens eller personlige data i dette repoet. Barnesiden bruker en egen, tilbakekallbar enhetsnøkkel (bare hash lagres) mot et smalt API, og kan hverken godkjenne eller endre saldo. Foreldre bruker egne Home Assistant-brukere; foreldrepanelet er beskyttet av innlogging og kontrolleres på serveren. Home Assistant skal ikke eksponeres direkte mot internett. Barnesiden går via en nginx som bare videresender `/api/familie_oppdrag/barn/` på lokalnettet.
 
 ## Lisens
 MIT, se `LICENSE`.

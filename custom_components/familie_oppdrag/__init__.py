@@ -6,6 +6,10 @@ from datetime import timedelta
 
 import voluptuous as vol
 
+from pathlib import Path
+
+from homeassistant.components import frontend, panel_custom
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
@@ -40,8 +44,15 @@ def _mgr(hass: HomeAssistant) -> Manager:
     return mgr
 
 
+PANEL_URL = "familie-oppdrag"
+STATIC_URL = "/familie_oppdrag_static"
+PANEL_VERSION = "0.1.1"
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data.setdefault(DOMAIN, {})
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), False)])
     api.register_views(hass)
     api.register_websocket(hass)
 
@@ -131,6 +142,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return
 
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action", _on_action))
+
+    # Foreldrepanel i sidemenyen. Tilgangen styres av websocket-kommandoene (foreldre/admin), ikke av menyen.
+    await panel_custom.async_register_panel(
+        hass, webcomponent_name="familie-oppdrag-panel", frontend_url_path=PANEL_URL,
+        module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title="Oppdrag",
+        sidebar_icon="mdi:star-circle", require_admin=False, config={}, embed_iframe=False)
+    entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_URL))
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 
