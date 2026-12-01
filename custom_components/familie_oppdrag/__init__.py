@@ -1,0 +1,136 @@
+"""Familie-oppdrag: oppdrag, skjermtid og ukepenger med foreldregodkjenning."""
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+
+import voluptuous as vol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.service import async_register_admin_service
+from homeassistant.helpers.typing import ConfigType
+
+from . import api
+from .const import DOMAIN
+from .engine import EngineError
+from .manager import Manager
+
+_LOGGER = logging.getLogger(__name__)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# Handlingsknapper i varslene på foreldrenes telefon: prefiks -> (handling, parameter)
+ACTION_MAP = {
+    "FO_OK_": ("approve", lambda i: {"sid": i}),
+    "FO_NO_": ("reject", lambda i: {"sid": i, "reason": "Ikke ferdig"}),
+    "FO_COK_": ("carry_decide", lambda i: {"rid": i, "approve": True}),
+    "FO_CNO_": ("carry_decide", lambda i: {"rid": i, "approve": False}),
+    "FO_BOK_": ("book_decide", lambda i: {"bid": i, "approve": True, "override": True}),
+    "FO_BNO_": ("book_decide", lambda i: {"bid": i, "approve": False}),
+}
+
+
+def _mgr(hass: HomeAssistant) -> Manager:
+    mgr = hass.data.get(DOMAIN, {}).get("manager")
+    if mgr is None:
+        raise HomeAssistantError("Familie-oppdrag er ikke satt opp ennå.")
+    return mgr
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    hass.data.setdefault(DOMAIN, {})
+    api.register_views(hass)
+    api.register_websocket(hass)
+
+    async def _run(call: ServiceCall, action: str, data: dict) -> None:
+        try:
+            await api.parent_action(_mgr(hass), action, data, call.context.user_id)
+        except EngineError as err:
+            raise HomeAssistantError(err.message) from err
+
+    async def approve(call):
+        await _run(call, "approve", {"sid": call.data["sid"]})
+
+    async def reject(call):
+        await _run(call, "reject", {"sid": call.data["sid"], "reason": call.data.get("reason", "")})
+
+    async def carry(call):
+        await _run(call, "carry_decide", {"rid": call.data["rid"], "approve": call.data["approve"]})
+
+    async def book(call):
+        await _run(call, "book_decide", {"bid": call.data["bid"], "approve": call.data["approve"],
+                                         "override": call.data.get("override", False)})
+
+    async def payout(call):
+        await _run(call, "payout", {})
+
+    async def token_create(call: ServiceCall) -> ServiceResponse:
+        mgr = _mgr(hass)
+        token = mgr.create_token(call.data["name"])
+        await mgr.save_tokens()
+        return {"token": token, "note": "Vises bare én gang. Legg den inn på barnets enhet."}
+
+    async def token_revoke(call: ServiceCall) -> None:
+        mgr = _mgr(hass)
+        for t in mgr.tokens:
+            if t["id"] == call.data["id"]:
+                t["revoked"] = True
+        await mgr.save_tokens()
+
+    for name, fn, schema in (
+        ("approve_task", approve, {vol.Required("sid"): cv.string}),
+        ("reject_task", reject, {vol.Required("sid"): cv.string, vol.Optional("reason"): cv.string}),
+        ("decide_carryover", carry, {vol.Required("rid"): cv.string, vol.Required("approve"): cv.boolean}),
+        ("decide_book", book, {vol.Required("bid"): cv.string, vol.Required("approve"): cv.boolean,
+                               vol.Optional("override"): cv.boolean}),
+        ("mark_payout", payout, {}),
+        ("revoke_child_token", token_revoke, {vol.Required("id"): cv.string}),
+    ):
+        async_register_admin_service(hass, DOMAIN, name, fn, vol.Schema(schema))
+    async_register_admin_service(hass, DOMAIN, "create_child_token", token_create,
+                                 vol.Schema({vol.Required("name"): cv.string}),
+                                 supports_response=SupportsResponse.ONLY)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    mgr = Manager(hass, dict(entry.options))
+    await mgr.async_load()
+    hass.data[DOMAIN]["manager"] = mgr
+
+    async def _tick(now) -> None:
+        await mgr.act(lambda e, n: e.tick(n))
+
+    entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=30)))
+
+    async def _on_action(event: Event) -> None:
+        action = str(event.data.get("action", ""))
+        for prefix, (name, params) in ACTION_MAP.items():
+            if action.startswith(prefix):
+                uid = event.context.user_id
+                # Varselknapper kommer bare fra foreldrenes registrerte telefoner.
+                # Er brukeren kjent, må hun/han være forelder. Ukjent bruker godtas (se README).
+                if uid is not None and not await mgr.is_parent(uid):
+                    _LOGGER.warning("Avviste varselhandling fra ikke-forelder")
+                    return
+                try:
+                    await api.parent_action(mgr, name, params(action[len(prefix):]), uid)
+                except EngineError as err:
+                    _LOGGER.info("Varselhandling avvist av reglene: %s", err.message)
+                return
+
+    entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action", _on_action))
+    entry.async_on_unload(entry.add_update_listener(_reload))
+    return True
+
+
+async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    hass.data[DOMAIN].pop("manager", None)
+    return True

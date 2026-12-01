@@ -1,0 +1,23 @@
+approve_task:
+  fields:
+    sid: {required: true, example: "a1b2c3", selector: {text: {}}}
+reject_task:
+  fields:
+    sid: {required: true, selector: {text: {}}}
+    reason: {required: false, selector: {text: {}}}
+decide_carryover:
+  fields:
+    rid: {required: true, selector: {text: {}}}
+    approve: {required: true, selector: {boolean: {}}}
+decide_book:
+  fields:
+    bid: {required: true, selector: {text: {}}}
+    approve: {required: true, selector: {boolean: {}}}
+    override: {required: false, selector: {boolean: {}}}
+mark_payout: {}
+create_child_token:
+  fields:
+    name: {required: true, example: "iPad stue", selector: {text: {}}}
+revoke_child_token:
+  fields:
+    id: {required: true, selector: {text: {}}}

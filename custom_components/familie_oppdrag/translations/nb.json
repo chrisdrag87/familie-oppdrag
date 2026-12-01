@@ -1,0 +1,11 @@
+{
+  "config": {
+    "step": {"user": {"title": "Familie-oppdrag", "data": {"child_name": "Barnets fornavn"}}}
+  },
+  "options": {
+    "step": {"init": {
+      "title": "Innstillinger",
+      "data": {"child_name": "Barnets fornavn", "parent_user_ids": "Foreldre (Home Assistant-brukere)", "notify_services": "Varseltjenester, komma-separert (for eksempel mobile_app_chris_iphone)"}
+    }}
+  }
+}

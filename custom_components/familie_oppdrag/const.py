@@ -1,0 +1,12 @@
+"""Konstanter for Familie-oppdrag."""
+DOMAIN = "familie_oppdrag"
+STORAGE_KEY = "familie_oppdrag"
+STORAGE_VERSION = 1
+HISTORY_DIR = "familie_oppdrag"
+HISTORY_FILE = "historikk.jsonl"
+EVENT_NAME = "familie_oppdrag_event"
+TOKEN_HEADER = "X-Familie-Token"
+CONF_PARENTS = "parent_user_ids"
+CONF_NOTIFY = "notify_services"
+CONF_CHILD = "child_name"
+DEFAULT_CHILD = "Isak"
