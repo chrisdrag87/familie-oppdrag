@@ -16,6 +16,8 @@ button { font-family: inherit; cursor: pointer; }
 .app { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; height: 100%; }
 .top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 16px 28px 8px; }
 .hi { font-size: 30px; font-weight: 800; }
+.back { display: inline-block; background: #fff; color: #1F6F5C; border: 2px solid #1F6F5C; border-radius: 14px; font-size: 19px; font-weight: 800; padding: 12px 18px; margin-right: 18px; text-decoration: none; }
+.left { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .sub { font-size: 16px; color: #4B5563; margin-top: 2px; }
 .chips { display: -webkit-flex; display: flex; }
 .chip { background: #fff; border: 2px solid #E5DFD0; border-radius: 16px; padding: 8px 16px; min-width: 130px; margin-left: 10px; }
@@ -315,7 +317,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     ]);
     root.appendChild(h('div', { 'class': 'app' }, [
       h('div', { 'class': 'top' }, [
-        h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: 'Velg et oppdrag, eller sjekk skjermtiden din.' })]),
+        h('div', { 'class': 'left' }, [h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }), h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: 'Velg et oppdrag, eller sjekk skjermtiden din.' })])]),
         chips()
       ]),
       h('div', { 'class': 'tabs' }, tabs),
