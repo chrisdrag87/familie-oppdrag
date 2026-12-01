@@ -21,3 +21,6 @@ create_child_token:
 revoke_child_token:
   fields:
     id: {required: true, selector: {text: {}}}
+create_pairing_code:
+  fields:
+    name: {required: true, example: "iPad stue", selector: {text: {}}}

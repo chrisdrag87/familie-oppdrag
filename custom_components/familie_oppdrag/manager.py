@@ -7,6 +7,7 @@ import hmac
 import json
 import logging
 import secrets
+import time
 from datetime import datetime
 from typing import Any, Callable
 
@@ -21,6 +22,13 @@ from .const import (
 from .engine import Engine, EngineError, default_tasks
 
 _LOGGER = logging.getLogger(__name__)
+# Ærlig status per enhet. "aeresord" = systemet kan ikke stoppe enheten selv (ennå).
+DEVICE_INFO = {
+    "switch": {"name": "Nintendo Switch", "level": "aeresord", "planned": "automatisk"},
+    "ps5": {"name": "PlayStation 5", "level": "aeresord", "planned": "delvis"},
+    "pc": {"name": "PC", "level": "aeresord", "planned": "delvis"},
+    "iphone": {"name": "iPhone", "level": "aeresord", "planned": "med foreldrehjelp"},
+}
 CONFIG_EVENT_TYPES = {"task_config_changed", "task_deleted"}
 
 
@@ -38,6 +46,8 @@ class Manager:
         self.tokens: list[dict] = []
         self.history_path = hass.config.path(HISTORY_DIR, HISTORY_FILE)
         self.failed_token_attempts = 0
+        self._pairings: dict[str, dict] = {}  # kode -> {name, expires}
+        self._pair_fail: list[float] = []
 
     # ---------- oppstart ----------
     async def async_load(self) -> None:
@@ -106,6 +116,25 @@ class Manager:
         self.tokens.append({"id": secrets.token_hex(4), "name": name[:40], "hash": _hash(token),
                             "created": dt_util.utcnow().isoformat(), "revoked": False})
         return token
+
+    # ---------- paring (kort engangskode i stedet for å skrive en lang nøkkel) ----------
+    def create_pairing(self, name: str) -> dict:
+        code = f"{secrets.randbelow(10**6):06d}"
+        self._pairings[code] = {"name": name[:40], "expires": time.time() + 600}
+        return {"code": code, "valid_minutes": 10}
+
+    def redeem_pairing(self, code: str) -> str | None:
+        """Bytt en gyldig engangskode mot en enhetsnøkkel. Låses etter 5 feil på 10 minutter."""
+        now = time.time()
+        self._pair_fail = [t for t in self._pair_fail if now - t < 600]
+        self._pairings = {c: p for c, p in self._pairings.items() if p["expires"] > now}
+        if len(self._pair_fail) >= 5:
+            return None
+        p = self._pairings.pop(str(code).strip(), None)
+        if p is None:
+            self._pair_fail.append(now)
+            return None
+        return self.create_token(p["name"])
 
     def verify_token(self, token: str | None) -> dict | None:
         if not token:
@@ -193,6 +222,7 @@ class Manager:
             "summary": e.summary(now), "tasks": e.task_list(now), "submissions": subs,
             "carries": sorted(rp["carries"].values(), key=lambda c: c["ts"], reverse=True)[:10],
             "books": sorted(rp["books"].values(), key=lambda b: b["ts"], reverse=True)[:10],
+            "device_info": DEVICE_INFO,
             "settings": {k: e.settings[k] for k in ("session_options", "devices", "carryover_max_per_day",
                                                    "carryover_bank_max", "carryover_expiry_days", "book_bonus_kr")},
         }

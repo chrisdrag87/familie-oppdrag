@@ -34,8 +34,9 @@ class BarnView(HomeAssistantView):
     requires_auth = False
     cors_allowed = False
 
-    def __init__(self, hass: HomeAssistant, path: str, method: str, fn):
+    def __init__(self, hass: HomeAssistant, path: str, method: str, fn, auth: bool = True):
         self.hass = hass
+        self._auth = auth
         self.url = f"{BASE}/{path}"
         self.name = f"api:familie_oppdrag:barn:{path.replace('/', ':')}"
         self._fn = fn
@@ -45,7 +46,7 @@ class BarnView(HomeAssistantView):
         mgr = get_manager(self.hass)
         if mgr is None:
             return self.json({"code": "ikke_klar", "message": "Systemet er ikke klart ennå."}, HTTPStatus.SERVICE_UNAVAILABLE)
-        if mgr.verify_token(request.headers.get(TOKEN_HEADER)) is None:
+        if self._auth and mgr.verify_token(request.headers.get(TOKEN_HEADER)) is None:
             await asyncio.sleep(1)  # bremser gjetting
             return self.json({"code": "ingen_tilgang", "message": "Denne enheten har ikke tilgang."}, HTTPStatus.UNAUTHORIZED)
         body: dict[str, Any] = {}
@@ -86,6 +87,15 @@ async def _session_stop(mgr, body):
     return await _state(mgr, {})
 
 
+async def _pair(mgr, body):
+    token = mgr.redeem_pairing(str(body["code"]))
+    if token is None:
+        await asyncio.sleep(1)
+        raise EngineError("feil_kode", "Koden stemmer ikke, eller den har gått ut.")
+    await mgr.save_tokens()
+    return {"token": token}
+
+
 async def _carry(mgr, body):
     await mgr.act(lambda e, now: e.request_carryover(now, int(body["minutes"])))
     return await _state(mgr, {})
@@ -103,6 +113,7 @@ def register_views(hass: HomeAssistant) -> None:
         ("carry", "post", _carry), ("book", "post", _book),
     ):
         hass.http.register_view(BarnView(hass, path, method, fn))
+    hass.http.register_view(BarnView(hass, "pair", "post", _pair, auth=False))
 
 
 # ------------------------------------------------- foreldre: handlinger (delt av ws og tjenester)
@@ -203,6 +214,13 @@ async def ws_token_revoke(hass, mgr, uid, msg):
     return {"ok": True}
 
 
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pairing_create", vol.Required("name"): str})
+@websocket_api.async_response
+@_ws_guard(admin_only=True)
+async def ws_pairing_create(hass, mgr, uid, msg):
+    return mgr.create_pairing(msg["name"])
+
+
 def register_websocket(hass: HomeAssistant) -> None:
-    for cmd in [ws_state, ws_token_create, ws_token_revoke, *WS_SIMPLE]:
+    for cmd in [ws_state, ws_pairing_create, ws_token_create, ws_token_revoke, *WS_SIMPLE]:
         websocket_api.async_register_command(hass, cmd)

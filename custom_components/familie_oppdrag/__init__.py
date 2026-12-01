@@ -73,6 +73,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         await mgr.save_tokens()
         return {"token": token, "note": "Vises bare én gang. Legg den inn på barnets enhet."}
 
+    async def pairing_create(call: ServiceCall) -> ServiceResponse:
+        return _mgr(hass).create_pairing(call.data["name"])
+
     async def token_revoke(call: ServiceCall) -> None:
         mgr = _mgr(hass)
         for t in mgr.tokens:
@@ -90,6 +93,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ("revoke_child_token", token_revoke, {vol.Required("id"): cv.string}),
     ):
         async_register_admin_service(hass, DOMAIN, name, fn, vol.Schema(schema))
+    async_register_admin_service(hass, DOMAIN, "create_pairing_code", pairing_create,
+                                 vol.Schema({vol.Required("name"): cv.string}),
+                                 supports_response=SupportsResponse.ONLY)
     async_register_admin_service(hass, DOMAIN, "create_child_token", token_create,
                                  vol.Schema({vol.Required("name"): cv.string}),
                                  supports_response=SupportsResponse.ONLY)

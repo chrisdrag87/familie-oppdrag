@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Oppdrag">
+<title>Oppdrag</title>
+<style>
+/* Skrevet for Safari 12 (iPad Air 1): ingen flex-gap, ingen inset, ingen ?. eller ?? i skriptet. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1F2A37; background: #F6F3EC; -webkit-text-size-adjust: 100%; }
+button { font-family: inherit; cursor: pointer; }
+.app { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; height: 100%; }
+.top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 16px 28px 8px; }
+.hi { font-size: 30px; font-weight: 800; }
+.sub { font-size: 16px; color: #4B5563; margin-top: 2px; }
+.chips { display: -webkit-flex; display: flex; }
+.chip { background: #fff; border: 2px solid #E5DFD0; border-radius: 16px; padding: 8px 16px; min-width: 130px; margin-left: 10px; }
+.chip b { display: block; font-size: 26px; line-height: 1.1; }
+.chip span { font-size: 14px; color: #4B5563; }
+.tabs { display: -webkit-flex; display: flex; padding: 4px 28px 0; }
+.tab { border: 0; background: transparent; font-size: 19px; font-weight: 700; padding: 12px 20px; min-height: 54px; border-radius: 14px 14px 0 0; color: #4B5563; margin-right: 6px; }
+.tab.on { background: #fff; color: #1F6F5C; box-shadow: 0 -3px 0 #1F6F5C inset; }
+.badge { background: #B4402E; color: #fff; font-size: 14px; border-radius: 99px; min-width: 24px; height: 24px; padding: 0 7px; display: inline-block; text-align: center; line-height: 24px; margin-left: 8px; }
+.body { -webkit-flex: 1; flex: 1; background: #fff; margin: 0 28px 20px; border-radius: 0 18px 18px 18px; padding: 22px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 14px; }
+.card { border: 2px solid #E5DFD0; border-radius: 18px; padding: 16px 18px; background: #FBFAF6; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.cat { font-size: 13px; font-weight: 700; color: #1F6F5C; text-transform: uppercase; letter-spacing: .6px; }
+.name { font-size: 21px; font-weight: 800; line-height: 1.2; margin: 4px 0; }
+.desc { font-size: 16px; color: #4B5563; margin-bottom: 8px; }
+.row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.pill { background: #E3F1EC; color: #14513F; font-weight: 800; font-size: 16px; padding: 5px 12px; border-radius: 99px; margin-right: 8px; }
+.pill.kr { background: #FCEFC7; color: #6B4A00; }
+.btn { border: 0; border-radius: 14px; font-size: 19px; font-weight: 800; min-height: 54px; padding: 0 24px; background: #1F6F5C; color: #fff; margin-top: 8px; }
+.btn.alt { background: #fff; color: #1F6F5C; border: 2px solid #1F6F5C; }
+.btn.red { background: #fff; color: #B4402E; border: 2px solid #B4402E; }
+.btn[disabled] { background: #D9D5C8; color: #5B6270; border-color: #D9D5C8; }
+.h2 { font-size: 23px; font-weight: 800; margin: 0 0 12px; }
+.note { font-size: 16px; line-height: 1.4; color: #374151; }
+.msg { border-radius: 14px; padding: 12px 16px; font-size: 16px; line-height: 1.4; margin-bottom: 12px; }
+.msg.warn { background: #FFF4E0; border: 2px solid #F0C36D; color: #5A3E00; }
+.msg.bad { background: #FDECE8; border: 2px solid #E8A99C; color: #7A2314; }
+.msg.good { background: #E3F1EC; border: 2px solid #9CCBBB; color: #14513F; }
+.bar { height: 20px; background: #ECE7D8; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+.bar i { display: block; height: 100%; background: #1F6F5C; }
+.big { font-size: 56px; font-weight: 800; line-height: 1; }
+.hrow { display: -webkit-flex; display: flex; padding: 10px 0; border-bottom: 1px solid #EEE9DB; font-size: 17px; line-height: 1.35; }
+.time { min-width: 90px; color: #5B6270; font-size: 15px; }
+.dev { border: 2px solid #E5DFD0; border-radius: 16px; padding: 12px 14px; background: #fff; text-align: left; min-height: 100px; margin: 0; }
+.dev.on { border-color: #1F6F5C; box-shadow: 0 0 0 3px #BFE0D5; }
+.dev b { display: block; font-size: 20px; }
+.lvl { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 99px; margin-top: 6px; background: #FCEFC7; color: #6B4A00; }
+.min { border: 2px solid #1F6F5C; background: #fff; color: #1F6F5C; border-radius: 14px; min-height: 54px; min-width: 90px; font-size: 19px; font-weight: 800; margin: 0 8px 8px 0; }
+.min.on { background: #1F6F5C; color: #fff; }
+.min[disabled] { border-color: #D9D5C8; color: #8A8F99; background: #F3F1EA; }
+input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padding: 12px 14px; border: 2px solid #CFC8B4; border-radius: 12px; font-family: inherit; }
+.center { max-width: 520px; margin: 60px auto; text-align: center; }
+.code { font-size: 36px; text-align: center; letter-spacing: 8px; }
+.modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(31,42,55,.55); display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; z-index: 5; }
+.sheet { background: #fff; border-radius: 20px; padding: 24px; width: 560px; max-width: 92%; }
+.hide { display: none; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .chip { min-width: 100px; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+  'use strict';
+  var API = '/api/familie_oppdrag/barn/';
+  var LS = 'fo_token';
+  var root = document.getElementById('root');
+  var state = null, tab = 'oppdrag', offset = 0, err = '', info = '', busy = false;
+  var pendingSid = {}, pick = { device: null, minutes: null }, modal = null, bookText = '';
+
+  function store(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) { Object.keys(attrs).forEach(function (k) {
+      if (k === 'class') { el.className = attrs[k]; }
+      else if (k === 'text') { el.textContent = attrs[k]; }
+      else if (k.indexOf('on') === 0) { el.addEventListener(k.slice(2), attrs[k]); }
+      else if (attrs[k] === true) { el.setAttribute(k, ''); }
+      else if (attrs[k] !== false && attrs[k] !== null && attrs[k] !== undefined) { el.setAttribute(k, attrs[k]); }
+    }); }
+    (kids || []).forEach(function (c) { if (c === null || c === undefined) { return; } el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+
+  function rid() {
+    var a = new Uint8Array(8);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+
+  function call(path, body) {
+    var opt = { headers: { 'X-Familie-Token': load(LS) || '' }, cache: 'no-store' };
+    if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(API + path, opt).then(function (r) {
+      return r.json().then(function (j) { return { status: r.status, json: j }; }, function () { return { status: r.status, json: {} }; });
+    });
+  }
+
+  function apply(res) {
+    if (res.status === 401) { store(LS, null); state = null; err = ''; render(); return false; }
+    if (res.status >= 400) { err = (res.json && res.json.message) || 'Noe gikk galt.'; return false; }
+    state = res.json; err = '';
+    offset = Date.parse(state.now) - Date.now();
+    return true;
+  }
+
+  function refresh() {
+    if (!load(LS) || busy) { return; }
+    call('state').then(function (r) { if (apply(r)) { err = ''; } render(); }, function () { err = 'Får ikke kontakt. Prøver igjen straks.'; render(); });
+  }
+
+  function act(path, body, okMsg) {
+    busy = true; info = ''; err = ''; render();
+    return call(path, body).then(function (r) {
+      busy = false;
+      if (apply(r) && okMsg) { info = okMsg; }
+      render();
+    }, function () { busy = false; err = 'Får ikke kontakt. Prøv igjen.'; render(); });
+  }
+
+  function nowMs() { return Date.now() + offset; }
+  function hhmm(iso) { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function dayLabel(iso) {
+    var d = new Date(iso), n = new Date(nowMs());
+    if (d.toDateString() === n.toDateString()) { return 'I dag ' + hhmm(iso); }
+    var names = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
+    return names[d.getDay()] + ' ' + hhmm(iso);
+  }
+
+  // ---------- paring ----------
+  function renderPair() {
+    var inp = h('input', { type: 'tel', 'class': 'code', maxlength: '6', placeholder: '000000', autocomplete: 'off' });
+    var m = h('div', { 'class': 'msg bad hide' });
+    function go() {
+      var code = inp.value.replace(/\D/g, '');
+      if (code.length !== 6) { m.textContent = 'Skriv inn alle 6 sifrene.'; m.className = 'msg bad'; return; }
+      fetch(API + 'pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+        .then(function (r) {
+          if (r.status === 200 && r.json.token) { store(LS, r.json.token); refresh(); }
+          else { m.textContent = (r.json && r.json.message) || 'Det gikk ikke.'; m.className = 'msg bad'; }
+        }, function () { m.textContent = 'Får ikke kontakt med huset.'; m.className = 'msg bad'; });
+    }
+    return h('div', { 'class': 'center' }, [
+      h('div', { 'class': 'h2', text: 'Koble til denne iPaden' }),
+      h('p', { 'class': 'note', text: 'Be mamma eller pappa lage en kode. Skriv den inn her.' }),
+      inp, h('div', { style: 'height:12px' }), m,
+      h('button', { 'class': 'btn', onclick: go, text: 'Koble til' })
+    ]);
+  }
+
+  // ---------- deler ----------
+  function chips(s) {
+    var sm = state.summary;
+    return h('div', { 'class': 'chips' }, [
+      h('div', { 'class': 'chip' }, [h('b', { text: sm.remaining_minutes + ' min' }), h('span', { text: 'skjermtid igjen' })]),
+      h('div', { 'class': 'chip' }, [h('b', { text: sm.kr_today + ' / ' + sm.money_day_cap + ' kr' }), h('span', { text: 'i dag' })]),
+      h('div', { 'class': 'chip' }, [h('b', { text: sm.kr_week_total + ' kr' }), h('span', { text: 'denne uka (maks ' + sm.money_week_cap + ')' })])
+    ]);
+  }
+
+  function tasksView() {
+    var cards = state.tasks.map(function (t) {
+      var btn;
+      if (t.pending) { btn = h('button', { 'class': 'btn alt', disabled: true, text: 'Venter på godkjenning' }); }
+      else if (t.available) { btn = h('button', { 'class': 'btn', onclick: function () { modal = { task: t, msg: '' }; render(); }, text: 'Jeg er ferdig' }); }
+      else { btn = h('button', { 'class': 'btn alt', disabled: true, text: 'Gjort i dag ✓' }); }
+      return h('div', { 'class': 'card' }, [
+        h('div', { 'class': 'cat', text: t.category || '' }),
+        h('div', { 'class': 'name', text: t.name }),
+        h('div', { 'class': 'desc', text: t.description || '' }),
+        h('div', { 'class': 'row' }, [h('span', { 'class': 'pill', text: '+' + t.minutes + ' min' }), h('span', { 'class': 'pill kr', text: '+' + t.kr + ' kr' })]),
+        t.rejected_today && t.available ? h('div', { 'class': 'msg warn', style: 'margin:8px 0 0', text: 'Ikke godkjent sist. Gjør det ferdig og meld på nytt.' }) : null,
+        btn
+      ]);
+    });
+    var kids = [];
+    if (state.summary.kr_today >= state.summary.money_day_cap) { kids.push(h('div', { 'class': 'msg good', text: 'Du har tjent maks penger i dag. Oppdrag gir fortsatt skjermtid.' })); }
+    kids.push(h('div', { 'class': 'grid' }, cards));
+    return h('div', null, kids);
+  }
+
+  function countdown(sess) {
+    var left = Math.max(0, Math.ceil((Date.parse(sess.ends) - nowMs()) / 1000));
+    return Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+  }
+
+  function playView() {
+    var sm = state.summary, kids = [];
+    if (sm.active_session) {
+      var s = sm.active_session;
+      var nm = (state.device_info[s.device] || {}).name || s.device;
+      kids.push(h('div', { 'class': 'h2', text: 'Du spiller nå: ' + nm }));
+      kids.push(h('div', { 'class': 'big', id: 'cd', text: countdown(s) }));
+      kids.push(h('p', { 'class': 'note', text: 'Når tiden er ute, skal du stoppe selv. Stopper du tidligere, får du resten tilbake.' }));
+      kids.push(h('button', { 'class': 'btn red', onclick: function () { act('session/stop', {}, 'Økten er stoppet.'); }, text: 'Stopp nå' }));
+      return h('div', null, kids);
+    }
+    var pct = Math.min(100, Math.round(100 * (sm.used_minutes + sm.reserved_minutes) / Math.max(1, sm.allowed_minutes)));
+    kids.push(h('div', { 'class': 'h2', text: sm.remaining_minutes + ' min igjen i dag' }));
+    kids.push(h('div', { 'class': 'bar' }, [h('i', { style: 'width:' + pct + '%' })]));
+    kids.push(h('p', { 'class': 'note', text: 'Brukt ' + sm.used_minutes + ' av ' + sm.allowed_minutes + ' min. Maks ' + sm.daily_max + ' min per dag totalt (' + sm.free_minutes + ' min er gratis).' }));
+    kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '1. Velg enhet' }));
+    var devs = state.settings.devices.map(function (d) {
+      var di = state.device_info[d] || { name: d, level: 'aeresord' };
+      return h('button', { 'class': 'dev' + (pick.device === d ? ' on' : ''), onclick: function () { pick.device = d; render(); } }, [
+        h('b', { text: di.name }), h('span', { 'class': 'lvl', text: 'Du stopper selv' })
+      ]);
+    });
+    kids.push(h('div', { 'class': 'grid', style: 'grid-template-columns:1fr 1fr 1fr 1fr' }, devs));
+    kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '2. Hvor lenge?' }));
+    var mins = state.settings.session_options.map(function (m) {
+      return h('button', { 'class': 'min' + (pick.minutes === m ? ' on' : ''), disabled: m > sm.remaining_minutes, onclick: function () { pick.minutes = m; render(); }, text: m + ' min' });
+    });
+    kids.push(h('div', { 'class': 'row' }, mins));
+    var ok = pick.device && pick.minutes && pick.minutes <= sm.remaining_minutes;
+    kids.push(h('button', { 'class': 'btn', disabled: !ok, onclick: function () {
+      var d = pick.device, m = pick.minutes; pick = { device: null, minutes: null };
+      act('session/start', { device: d, minutes: m }, 'Økten er i gang. Lykke til!');
+    }, text: 'Start' }));
+    kids.push(h('p', { 'class': 'note', style: 'margin-top:14px', text: 'Foreldrene stoler på at du stopper når tiden er ute. Huset kan ikke stenge spillet for deg ennå.' }));
+    kids.push(carryView());
+    return h('div', null, kids);
+  }
+
+  function carryView() {
+    var sm = state.summary, st = state.settings, box = h('div', { style: 'margin-top:22px;border-top:2px solid #EEE9DB;padding-top:14px' });
+    box.appendChild(h('div', { 'class': 'h2', text: 'Spare tid til i morgen' }));
+    var pend = state.carries.filter(function (c) { return c.status === 'venter'; });
+    if (pend.length) { box.appendChild(h('div', { 'class': 'msg warn', text: 'Du har spurt om å spare ' + pend[0].minutes + ' min. Venter på mamma eller pappa.' })); return box; }
+    var opts = [10, 20, 30].filter(function (m) { return m <= st.carryover_max_per_day && m <= sm.remaining_minutes; });
+    if (!opts.length) { box.appendChild(h('p', { 'class': 'note', text: 'Du har ikke tid nok å spare akkurat nå.' })); return box; }
+    box.appendChild(h('p', { 'class': 'note', text: 'Mamma eller pappa må si ja. Spart tid kan brukes de neste ' + st.carryover_expiry_days + ' dagene, og du kan aldri få mer enn ' + sm.daily_max + ' min på én dag.' }));
+    var row = h('div', { 'class': 'row' }, opts.map(function (m) {
+      return h('button', { 'class': 'min', onclick: function () { act('carry', { minutes: m }, 'Sendt til mamma og pappa.'); }, text: 'Spar ' + m + ' min' });
+    }));
+    box.appendChild(row);
+    return box;
+  }
+
+  function bookView() {
+    var kids = [
+      h('div', { 'class': 'h2', text: 'Jeg har lest en bok' }),
+      h('p', { 'class': 'note', text: 'Skriv tittelen. Mamma eller pappa godkjenner, og så får du ' + state.settings.book_bonus_kr + ' kr. Det telles ikke med i maks for uka.' })
+    ];
+    var inp = h('input', { type: 'text', placeholder: 'Boktittel', value: bookText, maxlength: '120' });
+    inp.addEventListener('input', function () { bookText = inp.value; });
+    kids.push(inp);
+    kids.push(h('button', { 'class': 'btn', onclick: function () {
+      if (!bookText.trim()) { err = 'Skriv tittelen først.'; render(); return; }
+      var t = bookText; bookText = ''; act('book', { title: t }, 'Sendt til mamma og pappa.');
+    }, text: 'Send inn' }));
+    var books = state.books.map(function (b) {
+      var s = b.status === 'godkjent' ? 'Godkjent' : (b.status === 'avslatt' ? 'Ikke godkjent' : 'Venter');
+      return h('div', { 'class': 'hrow' }, [h('div', { 'class': 'time', text: dayLabel(b.ts) }), h('div', { text: '«' + b.title + '» – ' + s })]);
+    });
+    if (books.length) { kids.push(h('div', { 'class': 'h2', style: 'margin-top:20px', text: 'Mine bøker' })); books.forEach(function (x) { kids.push(x); }); }
+    return h('div', null, kids);
+  }
+
+  function histView() {
+    var names = {};
+    state.submissions.forEach(function (s) { names[s.sid] = s.task_name; });
+    var rows = [];
+    state.history.forEach(function (e) {
+      var t = e.type, txt = null;
+      var nm = names[e.sid] || 'oppdrag';
+      if (t === 'task_submitted') { txt = 'Meldt ferdig: ' + e.task_name; }
+      else if (t === 'task_approved') { txt = 'Godkjent: ' + nm + ' (+' + e.minutes + ' min' + (e.kr_paid ? ', +' + e.kr_paid + ' kr' : '') + ')'; }
+      else if (t === 'task_rejected') { txt = 'Ikke godkjent: ' + nm + (e.reason ? ' – ' + e.reason : ''); }
+      else if (t === 'session_started') { txt = 'Startet ' + ((state.device_info[e.device] || {}).name || e.device) + ' i ' + e.minutes + ' min'; }
+      else if (t === 'session_ended') { txt = 'Økt ferdig (' + e.used_minutes + ' min brukt)'; }
+      else if (t === 'carry_requested') { txt = 'Ba om å spare ' + e.minutes + ' min'; }
+      else if (t === 'carry_approved') { txt = 'Sparing godkjent: ' + e.minutes + ' min'; }
+      else if (t === 'carry_declined') { txt = 'Sparing ikke godkjent'; }
+      else if (t === 'book_submitted') { txt = 'Meldte bok: ' + e.title; }
+      else if (t === 'book_approved') { txt = 'Bok godkjent: +' + e.kr + ' kr'; }
+      else if (t === 'book_declined') { txt = 'Bok ikke godkjent'; }
+      else if (t === 'payout_marked') { txt = 'Utbetalt: ' + e.amount + ' kr'; }
+      if (txt) { rows.push(h('div', { 'class': 'hrow' }, [h('div', { 'class': 'time', text: dayLabel(e.ts) }), h('div', { text: txt })])); }
+    });
+    var wait = state.submissions.filter(function (s) { return s.status === 'venter'; }).length;
+    var kids = [h('div', { 'class': 'h2', text: 'Hva har skjedd' })];
+    if (!rows.length) { kids.push(h('p', { 'class': 'note', text: 'Ingenting ennå.' })); }
+    return h('div', null, kids.concat(rows));
+  }
+
+  // ---------- tegn ----------
+  function render() {
+    var scroll = root.firstChild && root.firstChild.querySelector ? root.firstChild.querySelector('.body') : null;
+    var keep = scroll ? scroll.scrollTop : 0;
+    root.innerHTML = '';
+    if (!load(LS)) { root.appendChild(renderPair()); return; }
+    if (!state) { root.appendChild(h('div', { 'class': 'center' }, [h('p', { 'class': 'note', text: err || 'Laster …' })])); return; }
+    var waiting = state.submissions.filter(function (s) { return s.status === 'venter'; }).length;
+    var tabs = [['oppdrag', 'Oppdrag'], ['spille', 'Spille'], ['bok', 'Bok'], ['hist', 'Historikk']].map(function (t) {
+      return h('button', { 'class': 'tab' + (tab === t[0] ? ' on' : ''), onclick: function () { tab = t[0]; info = ''; err = ''; render(); } },
+        [t[1], t[0] === 'oppdrag' && waiting ? h('span', { 'class': 'badge', text: String(waiting) }) : null]);
+    });
+    var view = tab === 'oppdrag' ? tasksView() : tab === 'spille' ? playView() : tab === 'bok' ? bookView() : histView();
+    var body = h('div', { 'class': 'body' }, [
+      err ? h('div', { 'class': 'msg bad', text: err }) : null,
+      info ? h('div', { 'class': 'msg good', text: info }) : null,
+      view
+    ]);
+    root.appendChild(h('div', { 'class': 'app' }, [
+      h('div', { 'class': 'top' }, [
+        h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: 'Velg et oppdrag, eller sjekk skjermtiden din.' })]),
+        chips()
+      ]),
+      h('div', { 'class': 'tabs' }, tabs),
+      body
+    ]));
+    body.scrollTop = keep;
+    if (modal) { root.appendChild(modalView()); }
+  }
+
+  function modalView() {
+    var t = modal.task;
+    var ta = h('textarea', { rows: '2', placeholder: 'Vil du si noe til mamma eller pappa? (valgfritt)', maxlength: '200' });
+    ta.value = modal.msg;
+    ta.addEventListener('input', function () { modal.msg = ta.value; });
+    return h('div', { 'class': 'modal' }, [h('div', { 'class': 'sheet' }, [
+      h('div', { 'class': 'h2', text: t.name }),
+      h('p', { 'class': 'note', text: 'Har du gjort dette? Mamma eller pappa ser på det og godkjenner. Du får tid og penger først når de har sagt ja.' }),
+      ta,
+      h('div', { 'class': 'row', style: 'margin-top:8px' }, [
+        h('button', { 'class': 'btn', style: 'margin-right:10px', onclick: function () {
+          var sid = pendingSid[t.id] || (pendingSid[t.id] = rid());
+          var msg = modal.msg; modal = null;
+          act('submit', { sid: sid, task_id: t.id, message: msg }, 'Sendt! Nå venter vi på mamma eller pappa.').then(function () { delete pendingSid[t.id]; });
+        }, text: 'Ja, send' }),
+        h('button', { 'class': 'btn alt', onclick: function () { modal = null; render(); }, text: 'Avbryt' })
+      ])
+    ])]);
+  }
+
+  render();
+  refresh();
+  setInterval(function () {
+    var cd = document.getElementById('cd');
+    if (cd && state && state.summary.active_session) { cd.textContent = countdown(state.summary.active_session); }
+  }, 1000);
+  setInterval(function () { if (!modal) { refresh(); } }, 10000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); } });
+})();
+</script>
+</body>
+</html>
