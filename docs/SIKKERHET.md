@@ -13,7 +13,7 @@ Barnet kan ikke godkjenne, endre saldo eller redigere oppdrag. Alt kontrolleres 
 - Enhetsnøkler lagres som SHA-256-hash, sammenlignes med `hmac.compare_digest`. Feilforsøk telles og forsinkes.
 - Paringskode: 6 siffer, engangs, 10 minutter, låses etter 5 feil på 10 minutter.
 - Historikk er append-only (`/config/familie_oppdrag/historikk.jsonl`, fsync). Rettelser skjer som nye hendelser.
-- Varselknapper på telefonen godtas bare fra utpekte foreldre. Ukjent bruker-id godtas (varselhendelser fra Companion-appen) men kan bare utføre godkjenn/avvis.
+- Varselknapper på telefonen godtas bare fra utpekte foreldre. Ukjent bruker-id godtas foreløpig (Companion-appen sender ikke alltid bruker-id), men varselknappene kan bare godkjenne eller avvise oppdrag, sparing og bøker. De kan ikke endre oppdrag, saldo eller enheter.
 - Ingenting auto-godkjennes. Ingen passord, tokens eller personopplysninger i repoet.
 - nginx slipper bare `GET/POST` til `/api/familie_oppdrag/barn/`.
 
