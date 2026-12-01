@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+# Aldri legg hemmeligheter her
+secrets.yaml
+.env
+*.token
+*.key
+historikk.jsonl
