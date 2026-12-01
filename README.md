@@ -13,7 +13,10 @@ Barnet velger oppdrag på en iPad og melder dem ferdige. En forelder godkjenner 
 - Helg: oppdrag teller ikke for neste uke. Helgens skjermtid er innstillinger som foreløpig er like hverdagene.
 
 ## Hva systemet kan og ikke kan styre
-Ærlig merking per enhet: **automatisk**, **med foreldrehjelp** eller **æresord**. En knapp eller nedtelling i dashbordet er ikke en låsing av enheten. Se `docs/` for matrisen.
+Ærlig merking per enhet: **automatisk**, **med foreldrehjelp** eller **æresord**. En knapp eller nedtelling i dashbordet er ikke en låsing av enheten. Se `docs/ENHETER.md` for matrisen.
+
+## Dokumentasjon
+`docs/INSTALL.md` (installasjon), `docs/SIKKERHET.md`, `docs/BACKUP.md`, `docs/ENHETER.md`.
 
 ## Struktur
 ```
