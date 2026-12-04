@@ -4,6 +4,10 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.5
+- Barnesiden: Isak velger selv hvor lenge (−5/−1/+1/+5, hurtigvalg og «Alt»). Regelmotoren godtar alle hele minutter (1–600) så lenge det er nok tid igjen.
+- Trykk på et varsel på foreldrenes telefon åpner panelet «Oppdrag» (`url` for iOS, `clickAction` for Android). Handlingsknappene virker som før.
+
 ## 0.1.4
 - Nullstill: ny hendelse `nullstilt` setter skjermtid, sparing, penger, ventende oppdrag og pågående økt til null. Loggen beholdes. Knapp «Nullstill alt» nederst under Uke i foreldrepanelet (må trykkes to ganger), tjeneste `familie_oppdrag.reset_child` og websocket-kommando `familie_oppdrag/reset`. Kan ikke angres.
 

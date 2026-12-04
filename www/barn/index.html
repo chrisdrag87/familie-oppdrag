@@ -222,13 +222,25 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     });
     kids.push(h('div', { 'class': 'grid', style: 'grid-template-columns:1fr 1fr 1fr 1fr' }, devs));
     kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '2. Hvor lenge?' }));
-    var mins = state.settings.session_options.map(function (m) {
-      return h('button', { 'class': 'min' + (pick.minutes === m ? ' on' : ''), disabled: m > sm.remaining_minutes, onclick: function () { pick.minutes = m; render(); }, text: m + ' min' });
+    var rem = sm.remaining_minutes;
+    function setMin(v) { v = Math.max(1, Math.min(rem, v)); pick.minutes = v; render(); }
+    var cur = pick.minutes ? Math.min(pick.minutes, rem) : null;
+    function stepBtn(label, d) {
+      return h('button', { 'class': 'min', disabled: rem < 1, onclick: function () { setMin((cur || 0) + d); }, text: label });
+    }
+    kids.push(h('div', { 'class': 'row', style: 'align-items:center' }, [
+      stepBtn('−5', -5), stepBtn('−1', -1),
+      h('div', { 'class': 'h2', style: 'min-width:110px;text-align:center;margin:0 6px', text: (cur ? cur : '–') + ' min' }),
+      stepBtn('+1', 1), stepBtn('+5', 5)
+    ]));
+    var presets = state.settings.session_options.filter(function (m) { return m <= rem; }).map(function (m) {
+      return h('button', { 'class': 'min' + (cur === m ? ' on' : ''), onclick: function () { setMin(m); }, text: m });
     });
-    kids.push(h('div', { 'class': 'row' }, mins));
-    var ok = pick.device && pick.minutes && pick.minutes <= sm.remaining_minutes;
+    if (rem > 0) { presets.push(h('button', { 'class': 'min' + (cur === rem ? ' on' : ''), onclick: function () { setMin(rem); }, text: 'Alt (' + rem + ')' })); }
+    kids.push(h('div', { 'class': 'row', style: 'margin-top:8px' }, presets));
+    var ok = pick.device && cur && cur <= rem;
     kids.push(h('button', { 'class': 'btn', disabled: !ok, onclick: function () {
-      var d = pick.device, m = pick.minutes; pick = { device: null, minutes: null };
+      var d = pick.device, m = cur; pick = { device: null, minutes: null };
       act('session/start', { device: d, minutes: m }, 'Økten er i gang. Lykke til!');
     }, text: 'Start' }));
     kids.push(h('p', { 'class': 'note', style: 'margin-top:14px', text: 'Foreldrene stoler på at du stopper når tiden er ute. Huset kan ikke stenge spillet for deg ennå.' }));

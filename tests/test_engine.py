@@ -179,3 +179,11 @@ def test_after_reset_new_work_counts_and_tasks_can_be_redone():
     ev = do(e, TUE + timedelta(minutes=1), "matpakke", "c")
     assert ev["kr_paid"] == 5
     assert e.summary(TUE + timedelta(minutes=1))["kr_today"] == 5
+
+
+def test_free_minutes_any_whole_number():
+    e = Engine(); ev = e.start_session(TUE, "ps5", 7)
+    assert ev["minutes"] == 7
+    e2 = Engine()
+    with pytest.raises(EngineError) as x: e2.start_session(TUE, "ps5", 0)
+    assert x.value.code == "ugyldig_tid"

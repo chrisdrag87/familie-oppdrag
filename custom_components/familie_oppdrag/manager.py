@@ -22,6 +22,7 @@ from .const import (
 from .engine import Engine, EngineError, default_tasks
 
 _LOGGER = logging.getLogger(__name__)
+PANEL_PATH = "/familie-oppdrag"
 # Ærlig status per enhet. "aeresord" = systemet kan ikke stoppe enheten selv (ennå).
 DEVICE_INFO = {
     "switch": {"name": "Nintendo Switch", "level": "aeresord", "planned": "automatisk"},
@@ -190,6 +191,11 @@ class Manager:
         return [s.strip().replace("notify.", "") for s in raw.split(",") if s.strip()]
 
     async def _notify(self, data: dict) -> None:
+        if data.get("message") != "clear_notification":
+            # Trykk på varselet åpner foreldrepanelet «Oppdrag» (iOS bruker url, Android clickAction).
+            d = data.setdefault("data", {})
+            d.setdefault("url", PANEL_PATH)
+            d.setdefault("clickAction", PANEL_PATH)
         for svc in self._notify_targets():
             try:
                 await self.hass.services.async_call("notify", svc, data, blocking=False)

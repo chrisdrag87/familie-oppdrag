@@ -47,7 +47,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 
 PANEL_URL = "familie-oppdrag"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.4"
+PANEL_VERSION = "0.1.5"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

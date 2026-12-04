@@ -331,8 +331,8 @@ class Engine:
     def start_session(self, now: datetime, device: str, minutes: int) -> dict:
         if device not in self.settings["devices"]:
             raise EngineError("ukjent_enhet", "Ukjent enhet.")
-        if minutes <= 0 or minutes % 5:
-            raise EngineError("ugyldig_tid", "Velg et antall minutter som går opp i 5.")
+        if minutes < 1 or minutes > 600:
+            raise EngineError("ugyldig_tid", "Velg et antall minutter.")
         s = self.summary(now)
         if s["active_session"]:
             raise EngineError("okt_pagar", "Du har allerede en økt i gang. Stopp den først.")
