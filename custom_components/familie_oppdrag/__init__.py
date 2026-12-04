@@ -46,8 +46,9 @@ def _mgr(hass: HomeAssistant) -> Manager:
 
 
 PANEL_URL = "familie-oppdrag"
+CHILD_PANEL_URL = "isak"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.6"
+PANEL_VERSION = "0.1.7"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -155,6 +156,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title="Oppdrag",
         sidebar_icon="mdi:star-circle", require_admin=False, config={}, embed_iframe=False)
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_URL))
+    # Barnesiden som panel i HA (for barnets telefon/Companion-appen). Selve siden er offentlig og har ingen hemmeligheter;
+    # barnet må koble enheten med en engangskode fra foreldrepanelet før noe virker.
+    frontend.async_register_built_in_panel(
+        hass, "iframe", sidebar_title=hass.data[DOMAIN]["manager"].child_name, sidebar_icon="mdi:gamepad-variant",
+        frontend_url_path=CHILD_PANEL_URL, config={"url": f"{STATIC_URL}/barn.html?v={PANEL_VERSION}"},
+        require_admin=False, update=True)
+    entry.async_on_unload(lambda: frontend.async_remove_panel(hass, CHILD_PANEL_URL))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True

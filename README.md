@@ -22,7 +22,7 @@ Barnet velger oppdrag på en iPad og melder dem ferdige. En forelder godkjenner 
 ```
 custom_components/familie_oppdrag/   Home Assistant-integrasjon (engine.py = regelmotor, api.py = barne-API og websocket)
 custom_components/familie_oppdrag/frontend/   Foreldrepanel (sidemeny «Oppdrag»), vanlig JavaScript uten byggesteg
-www/barn/                            Barnesiden (fungerer i gamle Safari på iPad Air 1)
+custom_components/familie_oppdrag/frontend/barn.html   Barnesiden (gamle Safari på iPad Air 1 og telefon)
 docs/                                nginx-eksempel og skript for å legge «Isak» i et eksisterende iPad-dashbord
 tests/                               Enhetstester av regelmotoren
 ```

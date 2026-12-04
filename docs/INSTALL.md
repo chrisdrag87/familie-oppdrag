@@ -10,10 +10,13 @@ Krever Home Assistant (testet på HAOS 2026.11) og en liten webserver på lokaln
 5. Sidemenyen får punktet **Oppdrag** (foreldrepanelet).
 
 ## 2. Barnesiden
-Barnesiden er én HTML-fil (`www/barn/index.html`) som virker i gamle Safari (iPad Air 1).
+Barnesiden er én HTML-fil (`custom_components/familie_oppdrag/frontend/barn.html`) som virker i gamle Safari (iPad Air 1) og på telefon.
 1. Kopier filen til webserveren, f.eks. `/var/www/html/barn/index.html`.
 2. Legg `docs/nginx-barn.conf` i server-blokken (bytt IP til din HA). Den slipper bare `/api/familie_oppdrag/barn/` gjennom til HA. Ikke noe annet fra HA skal være nåbart fra barnets enhet.
 3. Åpne `http://<server>/barn/` på barnets enhet.
+
+### Barnesiden i Home Assistant (telefon)
+Integrasjonen legger selv inn panelet **Isak** i sidemenyen. Det viser samme barneside inni HA, og virker i Companion-appen hjemme og ute (så lenge appen når HA). Barnet må være logget inn i appen med en vanlig (ikke-admin) HA-bruker. Merk at HA ikke kan begrense en bruker til bestemte enheter. Koble telefonen med en engangskode (punkt 3 under), som for iPaden.
 
 ## 3. Koble barnets enhet
 1. Foreldrepanelet → **Enheter** → *Lag ny kode* (6 siffer, 10 min, brukes én gang).

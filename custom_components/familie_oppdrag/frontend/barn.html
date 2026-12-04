@@ -81,6 +81,29 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
 .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(31,42,55,.55); display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; z-index: 5; }
 .sheet { background: #fff; border-radius: 20px; padding: 24px; width: 560px; max-width: 92%; }
 .hide { display: none; }
+/* Telefon (smal skjerm): mindre marger, to enheter per rad, tabs kan rulle, chips under hilsenen */
+.grid.devgrid { grid-template-columns: 1fr 1fr 1fr 1fr; }
+@media (max-width: 800px) { .grid.devgrid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) {
+  .top { -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: stretch; align-items: stretch; padding: 12px 14px 6px; }
+  .hi { font-size: 24px; }
+  .chips { margin-top: 10px; }
+  .chip { -webkit-flex: 1; flex: 1; min-width: 0; margin-left: 0; margin-right: 8px; padding: 6px 10px; }
+  .chip:last-child { margin-right: 0; }
+  .chip b { font-size: 20px; }
+  .chip span { font-size: 12px; }
+  .tabs { padding: 2px 14px 0; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+  .tab { padding: 10px 12px; font-size: 17px; min-height: 48px; -webkit-flex: none; flex: none; }
+  .body { margin: 0 8px 12px; padding: 16px 14px; border-radius: 0 14px 14px 14px; }
+  .dev { min-height: 84px; }
+  .tp { padding: 14px 14px 8px; }
+  .tpv { font-size: 56px; }
+  .tpscale { padding: 8px 56px 0; }
+  .rnd { width: 48px; height: 48px; border-radius: 24px; }
+  .tpsl { padding: 0 10px; }
+  .tpchips .min { font-size: 16px; padding: 0 2px; margin-right: 6px; }
+  .modal .sheet { padding: 18px; }
+}
 @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .chip { min-width: 100px; } }
 </style>
 </head>
@@ -90,6 +113,8 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
 (function () {
   'use strict';
   var API = '/api/familie_oppdrag/barn/';
+  var inHA = false;
+  try { inHA = window.top !== window.self; } catch (e) { inHA = true; }
   var LS = 'fo_token';
   var root = document.getElementById('root');
   var state = null, tab = 'oppdrag', offset = 0, err = '', info = '', busy = false;
@@ -171,7 +196,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
         }, function () { m.textContent = 'Får ikke kontakt med huset.'; m.className = 'msg bad'; });
     }
     return h('div', { 'class': 'center' }, [
-      h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }),
+      inHA ? null : h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }),
       h('div', { 'class': 'h2', text: 'Koble til denne iPaden' }),
       h('p', { 'class': 'note', text: 'Be mamma eller pappa lage en kode. Skriv den inn her.' }),
       inp, h('div', { style: 'height:12px' }), m,
@@ -237,7 +262,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
         h('b', { text: di.name }), h('span', { 'class': 'lvl', text: 'Du stopper selv' })
       ]);
     });
-    kids.push(h('div', { 'class': 'grid', style: 'grid-template-columns:1fr 1fr 1fr 1fr' }, devs));
+    kids.push(h('div', { 'class': 'grid devgrid' }, devs));
     kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '2. Hvor lenge?' }));
     var rem = sm.remaining_minutes;
     if (rem < 1) {
@@ -369,7 +394,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     ]);
     root.appendChild(h('div', { 'class': 'app' }, [
       h('div', { 'class': 'top' }, [
-        h('div', { 'class': 'left' }, [h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }), h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: 'Velg et oppdrag, eller sjekk skjermtiden din.' })])]),
+        h('div', { 'class': 'left' }, [inHA ? null : h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }), h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: 'Velg et oppdrag, eller sjekk skjermtiden din.' })])]),
         chips()
       ]),
       h('div', { 'class': 'tabs' }, tabs),

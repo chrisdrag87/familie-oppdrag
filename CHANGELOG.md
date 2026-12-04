@@ -4,6 +4,10 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.7
+- Panelet «Isak» i HAs sidemeny viser barnesiden inni Home Assistant (iframe-panel fra `/familie_oppdrag_static/barn.html`). Barnesiden er flyttet fra `www/barn/index.html` til `custom_components/familie_oppdrag/frontend/barn.html` slik at HACS installerer den.
+- Barnesiden er tilpasset telefon (smal skjerm). «Hjem»-knappen skjules inni HA.
+
 ## 0.1.6
 - Tidskritiske varsler (iOS «time-sensitive», kommer gjennom fokusmodus) til barnets telefon: 10 minutter igjen av en økt (bare økter lengre enn 10 min), «Tiden er ute» når økten utløper, og «Skjermtiden er tom» når utløpt økt gjør at dagens tid er brukt opp. Stopper barnet selv, fjernes varselet. Nytt valg «Barnets telefon» i innstillingene (f.eks. `mobile_app_isak_sin_iphone`). Utløpte økter eldre enn 5 minutter (HA var nede) gir ikke varsel.
 
