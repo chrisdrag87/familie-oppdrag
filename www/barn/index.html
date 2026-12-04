@@ -59,6 +59,23 @@ button { font-family: inherit; cursor: pointer; }
 .min.on { background: #1F6F5C; color: #fff; }
 .min[disabled] { border-color: #D9D5C8; color: #8A8F99; background: #F3F1EA; }
 input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padding: 12px 14px; border: 2px solid #CFC8B4; border-radius: 12px; font-family: inherit; }
+/* Tidsvelger: skyveknapp med store, jevnt plasserte valg (ingen flex-gap, for Safari 12) */
+.tp { background: #FBFAF6; border: 2px solid #E5DFD0; border-radius: 20px; padding: 20px 28px 14px; }
+.tpval { text-align: center; line-height: 1; margin-bottom: 14px; }
+.tpv { font-size: 72px; font-weight: 800; color: #1F6F5C; }
+.tpu { font-size: 26px; font-weight: 700; color: #4B5563; }
+.tpctl { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.tpsl { -webkit-flex: 1; flex: 1; padding: 0 16px; }
+.rnd { width: 56px; height: 56px; border-radius: 28px; border: 2px solid #1F6F5C; background: #fff; color: #1F6F5C; font-size: 30px; font-weight: 800; line-height: 1; padding: 0; -webkit-flex: none; flex: none; }
+.rnd[disabled] { border-color: #D9D5C8; color: #8A8F99; background: #F3F1EA; }
+.slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 16px; border-radius: 99px; background: #E5DFD0; outline: none; margin: 0; }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 44px; height: 44px; border-radius: 22px; background: #fff; border: 4px solid #1F6F5C; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.slider::-moz-range-thumb { width: 36px; height: 36px; border-radius: 22px; background: #fff; border: 4px solid #1F6F5C; }
+.tpscale { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; padding: 8px 72px 0; font-size: 14px; color: #5B6270; }
+.tpchips { display: -webkit-flex; display: flex; margin-top: 14px; }
+.tpchips .min { -webkit-flex: 1; flex: 1; min-width: 0; margin: 0 8px 8px 0; padding: 0 6px; }
+.tpchips .min:last-child { margin-right: 0; }
+.startbtn { display: block; width: 100%; min-height: 64px; font-size: 22px; margin-top: 16px; }
 .center { max-width: 520px; margin: 60px auto; text-align: center; }
 .code { font-size: 36px; text-align: center; letter-spacing: 8px; }
 .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(31,42,55,.55); display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; z-index: 5; }
@@ -223,26 +240,48 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     kids.push(h('div', { 'class': 'grid', style: 'grid-template-columns:1fr 1fr 1fr 1fr' }, devs));
     kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '2. Hvor lenge?' }));
     var rem = sm.remaining_minutes;
-    function setMin(v) { v = Math.max(1, Math.min(rem, v)); pick.minutes = v; render(); }
-    var cur = pick.minutes ? Math.min(pick.minutes, rem) : null;
-    function stepBtn(label, d) {
-      return h('button', { 'class': 'min', disabled: rem < 1, onclick: function () { setMin((cur || 0) + d); }, text: label });
+    if (rem < 1) {
+      kids.push(h('p', { 'class': 'note', text: 'Du har ikke mer skjermtid akkurat nå. Gjør et oppdrag for å tjene mer!' }));
+    } else {
+      if (!pick.minutes || pick.minutes > rem) { pick.minutes = Math.min(15, rem); }
+      var lo = Math.min(5, rem), chipEls = [], val, unit, startBtn, slider;
+      var paint = function () {
+        var m = pick.minutes, pct = rem > lo ? Math.round(100 * (m - lo) / (rem - lo)) : 100;
+        val.textContent = m;
+        slider.value = m;
+        slider.style.background = 'linear-gradient(to right, #1F6F5C 0%, #1F6F5C ' + pct + '%, #E5DFD0 ' + pct + '%, #E5DFD0 100%)';
+        chipEls.forEach(function (c) { c.el.className = 'min' + (c.m === m ? ' on' : ''); });
+        startBtn.textContent = 'Start ' + m + ' min';
+        startBtn.disabled = !pick.device;
+      };
+      var setMin = function (v) { pick.minutes = Math.max(lo, Math.min(rem, v)); paint(); };
+      val = h('span', { 'class': 'tpv', text: String(pick.minutes) });
+      unit = h('span', { 'class': 'tpu', text: ' min' });
+      slider = h('input', { type: 'range', 'class': 'slider', min: lo, max: rem, step: 1, value: pick.minutes, disabled: rem <= lo });
+      slider.addEventListener('input', function () { pick.minutes = parseInt(slider.value, 10); paint(); });
+      slider.addEventListener('change', function () { pick.minutes = parseInt(slider.value, 10); paint(); });
+      var minus = h('button', { 'class': 'rnd', disabled: rem <= lo, onclick: function () { setMin(pick.minutes - 5); }, text: '−' });
+      var plus = h('button', { 'class': 'rnd', disabled: rem <= lo, onclick: function () { setMin(pick.minutes + 5); }, text: '+' });
+      var presets = state.settings.session_options.filter(function (m) { return m <= rem; });
+      if (presets.indexOf(rem) < 0) { presets.push(rem); }
+      var chips = presets.map(function (m) {
+        var el = h('button', { 'class': 'min', onclick: function () { setMin(m); }, text: m === rem ? 'Alt (' + m + ')' : String(m) });
+        chipEls.push({ el: el, m: m });
+        return el;
+      });
+      kids.push(h('div', { 'class': 'tp' }, [
+        h('div', { 'class': 'tpval' }, [val, unit]),
+        h('div', { 'class': 'tpctl' }, [minus, h('div', { 'class': 'tpsl' }, [slider]), plus]),
+        h('div', { 'class': 'tpscale' }, [h('span', { text: lo + ' min' }), h('span', { text: rem + ' min' })]),
+        h('div', { 'class': 'tpchips' }, chips)
+      ]));
+      startBtn = h('button', { 'class': 'btn startbtn', onclick: function () {
+        var d = pick.device, m = pick.minutes; pick = { device: null, minutes: null };
+        act('session/start', { device: d, minutes: m }, 'Økten er i gang. Lykke til!');
+      }, text: 'Start' });
+      kids.push(startBtn);
+      paint();
     }
-    kids.push(h('div', { 'class': 'row', style: 'align-items:center' }, [
-      stepBtn('−5', -5), stepBtn('−1', -1),
-      h('div', { 'class': 'h2', style: 'min-width:110px;text-align:center;margin:0 6px', text: (cur ? cur : '–') + ' min' }),
-      stepBtn('+1', 1), stepBtn('+5', 5)
-    ]));
-    var presets = state.settings.session_options.filter(function (m) { return m <= rem; }).map(function (m) {
-      return h('button', { 'class': 'min' + (cur === m ? ' on' : ''), onclick: function () { setMin(m); }, text: m });
-    });
-    if (rem > 0) { presets.push(h('button', { 'class': 'min' + (cur === rem ? ' on' : ''), onclick: function () { setMin(rem); }, text: 'Alt (' + rem + ')' })); }
-    kids.push(h('div', { 'class': 'row', style: 'margin-top:8px' }, presets));
-    var ok = pick.device && cur && cur <= rem;
-    kids.push(h('button', { 'class': 'btn', disabled: !ok, onclick: function () {
-      var d = pick.device, m = cur; pick = { device: null, minutes: null };
-      act('session/start', { device: d, minutes: m }, 'Økten er i gang. Lykke til!');
-    }, text: 'Start' }));
     kids.push(h('p', { 'class': 'note', style: 'margin-top:14px', text: 'Foreldrene stoler på at du stopper når tiden er ute. Huset kan ikke stenge spillet for deg ennå.' }));
     kids.push(carryView());
     return h('div', null, kids);
