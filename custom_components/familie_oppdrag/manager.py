@@ -16,6 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_CHILD_NOTIFY, WARN_MINUTES,
     CONF_CHILD, CONF_NOTIFY, CONF_PARENTS, DEFAULT_CHILD, EVENT_NAME, HISTORY_DIR,
     HISTORY_FILE, STORAGE_KEY, STORAGE_VERSION,
 )
@@ -50,6 +51,7 @@ class Manager:
         self._pairings: dict[str, dict] = {}  # kode -> {name, expires}
         self._pair_fail: list[float] = []
         self._listeners: list[Callable[[], None]] = []
+        self._warned: set[str] = set()  # økter som allerede har fått 10-minuttersvarsel
 
     # ---------- oppstart ----------
     async def async_load(self) -> None:
@@ -202,8 +204,57 @@ class Manager:
             except Exception:  # noqa: BLE001 - varsling skal aldri velte regnskapet
                 _LOGGER.warning("Klarte ikke å sende varsel via notify.%s", svc, exc_info=True)
 
+    # ---------- tidskritiske varsler til barnets telefon ----------
+    def _child_targets(self) -> list[str]:
+        raw = self.options.get(CONF_CHILD_NOTIFY) or ""
+        return [x.strip().replace("notify.", "") for x in raw.split(",") if x.strip()]
+
+    async def _notify_child(self, title: str, message: str) -> None:
+        data = {"title": title, "message": message, "data": {
+            "tag": "fo_barn_okt", "group": "familie_oppdrag_barn",
+            "push": {"interruption-level": "time-sensitive"}}}   # iOS: kommer gjennom fokusmodus
+        for svc in self._child_targets():
+            try:
+                await self.hass.services.async_call("notify", svc, data, blocking=False)
+            except Exception:  # noqa: BLE001 - varsling skal aldri velte regnskapet
+                _LOGGER.warning("Klarte ikke å sende varsel til barnet via notify.%s", svc, exc_info=True)
+
+    async def _clear_child(self) -> None:
+        for svc in self._child_targets():
+            try:
+                await self.hass.services.async_call(
+                    "notify", svc, {"message": "clear_notification", "data": {"tag": "fo_barn_okt"}}, blocking=False)
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Klarte ikke å fjerne barnevarsel via notify.%s", svc, exc_info=True)
+
+    async def check_warnings(self) -> None:
+        """Kalles hvert 30. sekund: varsle barnet når det er 10 min igjen av en lang nok økt."""
+        if not self._child_targets():
+            return
+        s = self.engine.summary(dt_util.utcnow())
+        a = s.get("active_session")
+        if not a or a["session_id"] in self._warned or a["minutes"] <= WARN_MINUTES:
+            return
+        left = (datetime.fromisoformat(a["ends"]) - dt_util.utcnow()).total_seconds()
+        if left <= WARN_MINUTES * 60:
+            self._warned.add(a["session_id"])
+            mins = max(1, round(left / 60))
+            await self._notify_child("Skjermtid: snart ferdig", f"Det er {mins} minutter igjen av økten din.")
+
     async def _after_event(self, ev: dict) -> None:
         t = ev["type"]
+        if t == "session_ended":
+            age = (dt_util.utcnow() - datetime.fromisoformat(ev["ts"])).total_seconds()
+            if ev.get("reason") == "utlopt" and age > 300:
+                pass   # gammel økt som utløp mens HA var nede: ikke send utdatert varsel
+            elif ev.get("reason") == "utlopt":
+                left = self.engine.summary(dt_util.utcnow())["remaining_minutes"]
+                if left <= 0:
+                    await self._notify_child("Skjermtiden er tom", "Du har ikke mer skjermtid i dag. Stopp og legg bort skjermen.")
+                else:
+                    await self._notify_child("Tiden er ute", "Økten din er ferdig. Stopp nå.")
+            else:
+                await self._clear_child()   # stoppet selv: fjern gammelt varsel
         kid = self.child_name
         local = dt_util.as_local(datetime.fromisoformat(ev["ts"])).strftime("%H:%M")
         if t == "task_submitted":

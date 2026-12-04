@@ -11,7 +11,7 @@ from homeassistant.helpers.selector import (
     SelectOptionDict, SelectSelector, SelectSelectorConfig, TextSelector,
 )
 
-from .const import CONF_CHILD, CONF_NOTIFY, CONF_PARENTS, DEFAULT_CHILD, DOMAIN
+from .const import CONF_CHILD, CONF_CHILD_NOTIFY, CONF_NOTIFY, CONF_PARENTS, DEFAULT_CHILD, DOMAIN
 
 
 class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -45,5 +45,6 @@ class FamilieOppdragOptionsFlow(OptionsFlow):
             vol.Optional(CONF_PARENTS, default=cur.get(CONF_PARENTS, [])):
                 SelectSelector(SelectSelectorConfig(options=opts, multiple=True)),
             vol.Optional(CONF_NOTIFY, default=cur.get(CONF_NOTIFY, "")): TextSelector(),
+            vol.Optional(CONF_CHILD_NOTIFY, default=cur.get(CONF_CHILD_NOTIFY, "")): TextSelector(),
         })
         return self.async_show_form(step_id="init", data_schema=schema)

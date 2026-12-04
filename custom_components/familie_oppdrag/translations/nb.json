@@ -5,7 +5,7 @@
   "options": {
     "step": {"init": {
       "title": "Innstillinger",
-      "data": {"child_name": "Barnets fornavn", "parent_user_ids": "Foreldre (Home Assistant-brukere)", "notify_services": "Varseltjenester, komma-separert (for eksempel mobile_app_chris_iphone)"}
+      "data": {"child_name": "Barnets fornavn", "parent_user_ids": "Foreldre (Home Assistant-brukere)", "notify_services": "Varseltjenester, komma-separert (for eksempel mobile_app_chris_iphone)", "child_notify_service": "Barnets telefon for tidskritiske varsler (for eksempel mobile_app_isak_sin_iphone). Tom = ingen."}
     }}
   }
 }

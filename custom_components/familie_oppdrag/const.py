@@ -10,3 +10,5 @@ CONF_PARENTS = "parent_user_ids"
 CONF_NOTIFY = "notify_services"
 CONF_CHILD = "child_name"
 DEFAULT_CHILD = "Isak"
+CONF_CHILD_NOTIFY = "child_notify_service"
+WARN_MINUTES = 10

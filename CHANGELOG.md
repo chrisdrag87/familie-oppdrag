@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.6
+- Tidskritiske varsler (iOS «time-sensitive», kommer gjennom fokusmodus) til barnets telefon: 10 minutter igjen av en økt (bare økter lengre enn 10 min), «Tiden er ute» når økten utløper, og «Skjermtiden er tom» når utløpt økt gjør at dagens tid er brukt opp. Stopper barnet selv, fjernes varselet. Nytt valg «Barnets telefon» i innstillingene (f.eks. `mobile_app_isak_sin_iphone`). Utløpte økter eldre enn 5 minutter (HA var nede) gir ikke varsel.
+
 ## 0.1.5
 - Barnesiden: Isak velger selv hvor lenge med skyveknapp (pluss/minus på 5, hurtigvalg og «Alt»). Regelmotoren godtar alle hele minutter (1–600) så lenge det er nok tid igjen.
 - Trykk på et varsel på foreldrenes telefon åpner panelet «Oppdrag» (`url` for iOS, `clickAction` for Android). Handlingsknappene virker som før.

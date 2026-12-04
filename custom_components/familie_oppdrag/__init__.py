@@ -47,7 +47,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 
 PANEL_URL = "familie-oppdrag"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.5"
+PANEL_VERSION = "0.1.6"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -125,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def _tick(now) -> None:
         await mgr.act(lambda e, n: e.tick(n))
+        await mgr.check_warnings()
 
     entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=30)))
 
