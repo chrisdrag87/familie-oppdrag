@@ -101,7 +101,7 @@
           h += "<label>Navn på enheten</label><input type='text' id='rn_" + esc(t.id) + "' maxlength='40' value='" + esc(t.name) + "'><div class='row'><button class='btn' data-rensave='" + esc(t.id) + "'>Lagre</button><button class='btn alt' data-rencancel='1'>Avbryt</button></div>";
         } else {
           h += "<div class='name'>" + esc(t.name) + (t.revoked ? " <span class='lvl'>trukket tilbake</span>" : "") + "</div><div class='meta'>Koblet " + this.when(t.created) + "</div>";
-          h += "<div class='row'><button class='btn alt' data-ren='" + esc(t.id) + "'>Gi nytt navn</button>" + (t.revoked ? "" : "<button class='btn red' data-run='token_revoke' data-p='" + esc(JSON.stringify({ id: t.id })) + "' data-ok='Enheten er koblet fra.'>Koble fra</button>") + "</div>";
+          h += "<div class='row'><button class='btn alt' data-ren='" + esc(t.id) + "'>Gi nytt navn</button>" + (t.revoked ? "" : "<button class='btn red' data-run='token_revoke' data-p='" + esc(JSON.stringify({ token_id: t.id })) + "' data-ok='Enheten er koblet fra.'>Koble fra</button>") + "</div>";
         }
         h += "</div>";
       }, this);
@@ -128,7 +128,7 @@
       q("[data-rensave]", function (el) {
         var id = el.getAttribute("data-rensave"), v = (s.shadowRoot.getElementById("rn_" + id).value || "").trim();
         if (!v) { s.msg = { c: "bad", t: "Navnet kan ikke være tomt." }; s.render(); return; }
-        s.renameId = null; s.run("token_rename", { id: id, name: v }, "Navnet er lagret.");
+        s.renameId = null; s.run("token_rename", { token_id: id, name: v }, "Navnet er lagret.");
       });
       var pn = s.shadowRoot.getElementById("pairname"); if (pn) { pn.addEventListener("input", function () { s.pairName = pn.value; }); }
       q("[data-save]", function () {

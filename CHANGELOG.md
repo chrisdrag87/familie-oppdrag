@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.9
+- Rettet: «Gi nytt navn» og «Koble fra» feilet fordi feltet `id` kolliderer med meldings-id i HAs websocket. Feltet heter nå `token_id` i `token_rename` og `token_revoke`.
+
 ## 0.1.8
 - Tilkoblede enheter kan få nytt navn (knappen «Gi nytt navn» i fanen Enheter), og en ny enhet får navn allerede når koden lages. Ny websocket-kommando `familie_oppdrag/token_rename`.
 

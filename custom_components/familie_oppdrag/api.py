@@ -206,18 +206,18 @@ async def ws_token_create(hass, mgr, uid, msg):
     return {"token": token, "note": "Vises bare én gang. Legg den inn på barnets enhet."}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_revoke", vol.Required("id"): str})
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_revoke", vol.Required("token_id"): str})
 @websocket_api.async_response
 @_ws_guard(admin_only=True)
 async def ws_token_revoke(hass, mgr, uid, msg):
     for t in mgr.tokens:
-        if t["id"] == msg["id"]:
+        if t["id"] == msg["token_id"]:
             t["revoked"] = True
     await mgr.save_tokens()
     return {"ok": True}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_rename", vol.Required("id"): str, vol.Required("name"): str})
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_rename", vol.Required("token_id"): str, vol.Required("name"): str})
 @websocket_api.async_response
 @_ws_guard(admin_only=True)
 async def ws_token_rename(hass, mgr, uid, msg):
@@ -225,7 +225,7 @@ async def ws_token_rename(hass, mgr, uid, msg):
     if not name:
         raise ValueError("Navnet kan ikke være tomt.")
     for t in mgr.tokens:
-        if t["id"] == msg["id"]:
+        if t["id"] == msg["token_id"]:
             t["name"] = name
     await mgr.save_tokens()
     return {"ok": True}
