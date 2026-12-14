@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.10
+- Ny hendelse `session_warning` (på `familie_oppdrag_event`) når det er 10 minutter igjen av en økt, uavhengig av om barnets telefon er satt opp. Brukes av automasjoner, f.eks. tale på en smarthøyttaler. Alarmlyd for utløpt økt ligger i `frontend/alarm.mp3`, tilgjengelig på `/familie_oppdrag_static/alarm.mp3`.
+
 ## 0.1.9
 - Rettet: «Gi nytt navn» og «Koble fra» feilet fordi feltet `id` kolliderer med meldings-id i HAs websocket. Feltet heter nå `token_id` i `token_rename` og `token_revoke`.
 

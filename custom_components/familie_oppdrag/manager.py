@@ -228,9 +228,11 @@ class Manager:
                 _LOGGER.warning("Klarte ikke å fjerne barnevarsel via notify.%s", svc, exc_info=True)
 
     async def check_warnings(self) -> None:
-        """Kalles hvert 30. sekund: varsle barnet når det er 10 min igjen av en lang nok økt."""
-        if not self._child_targets():
-            return
+        """Kalles hvert 30. sekund: varsle når det er 10 min igjen av en lang nok økt.
+
+        Sender alltid hendelsen `session_warning` på bussen (for automasjoner, f.eks. tale på en høyttaler),
+        og varsler barnets telefon hvis den er satt opp.
+        """
         s = self.engine.summary(dt_util.utcnow())
         a = s.get("active_session")
         if not a or a["session_id"] in self._warned or a["minutes"] <= WARN_MINUTES:
@@ -239,6 +241,8 @@ class Manager:
         if left <= WARN_MINUTES * 60:
             self._warned.add(a["session_id"])
             mins = max(1, round(left / 60))
+            self.hass.bus.async_fire(EVENT_NAME, {"event": {
+                "type": "session_warning", "session_id": a["session_id"], "device": a.get("device"), "minutes_left": mins}})
             await self._notify_child("Skjermtid: snart ferdig", f"Det er {mins} minutter igjen av økten din.")
 
     async def _after_event(self, ev: dict) -> None:
