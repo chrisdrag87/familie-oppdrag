@@ -280,6 +280,9 @@ class Manager:
                 "tag": f"fo_{ev['bid']}", "group": "familie_oppdrag",
                 "actions": [{"action": f"FO_BOK_{ev['bid']}", "title": "Godkjenn som ny lesing" if ev.get("duplicate") else "Godkjenn"},
                             {"action": f"FO_BNO_{ev['bid']}", "title": "Avslå", "destructive": True}]}})
+        elif t == "bonus_granted":
+            why = f" ({ev['reason']})" if ev.get("reason") else ""
+            await self._notify_child("Bonustid!", f"Du fikk {ev['minutes']} minutter ekstra skjermtid{why}.")
         elif t in ("task_approved", "task_rejected"):
             await self._clear(f"fo_{ev['sid']}")
         elif t in ("carry_approved", "carry_declined"):
@@ -309,5 +312,5 @@ class Manager:
     def history(self, limit: int = 60) -> list[dict]:
         keep = {"task_submitted", "task_approved", "task_rejected", "session_started", "session_ended",
                 "carry_requested", "carry_approved", "carry_declined", "book_submitted", "book_approved",
-                "book_declined", "payout_marked", "nullstilt"}
+                "book_declined", "payout_marked", "bonus_granted", "nullstilt"}
         return [e for e in reversed(self.engine.events) if e["type"] in keep][:limit]

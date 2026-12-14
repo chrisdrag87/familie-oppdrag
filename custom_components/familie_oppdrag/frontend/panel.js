@@ -8,7 +8,7 @@
     ".badge{background:var(--error-color);color:#fff;border-radius:99px;font-size:12px;padding:1px 7px;margin-left:6px}" +
     ".card{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:14px;padding:14px;margin:10px 0}.name{font-weight:700;font-size:17px}.meta{color:var(--secondary-text-color);font-size:14px;margin:4px 0 8px}" +
     ".row{display:flex;flex-wrap:wrap;align-items:center}.btn{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;background:var(--primary-color);color:#fff;margin:6px 8px 0 0;cursor:pointer}.btn.alt{background:transparent;color:var(--primary-color);border:2px solid var(--primary-color)}.btn.red{background:transparent;color:var(--error-color);border:2px solid var(--error-color)}" +
-    "label{display:block;font-size:13px;color:var(--secondary-text-color);margin:10px 0 3px}input[type=text],input[type=number]{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--divider-color);background:var(--primary-background-color);color:var(--primary-text-color)}" +
+    "label{display:block;font-size:13px;color:var(--secondary-text-color);margin:10px 0 3px}input[type=text],input[type=number],select{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--divider-color);background:var(--primary-background-color);color:var(--primary-text-color)}" +
     ".msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px}.msg.bad{background:rgba(219,68,55,.15)}.msg.good{background:rgba(67,160,71,.15)}.msg.warn{background:rgba(255,152,0,.18)}" +
     ".h{display:flex;padding:8px 0;border-bottom:1px solid var(--divider-color);font-size:14px}.h .t{min-width:92px;color:var(--secondary-text-color)}.lvl{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,152,0,.2)}.code{font-size:34px;letter-spacing:6px;text-align:center;font-weight:800;margin:10px 0}";
   var ACT_NAMES = { aeresord: "Æresord", delvis: "Delvis", "med foreldrehjelp": "Med foreldrehjelp", automatisk: "Automatisk" };
@@ -19,7 +19,7 @@
     set narrow(v) {} set panel(v) {} set route(v) {}
     disconnectedCallback() { clearInterval(this._t); this._started = false; }
     ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, extra || {})); }
-    load(poll) { var s = this; return this.ws("state").then(function (d) { s.data = d; if (poll && (s.edit || (s.shadowRoot.activeElement && s.shadowRoot.activeElement.tagName === "INPUT"))) { return; } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
+    load(poll) { var s = this; return this.ws("state").then(function (d) { s.data = d; if (poll && (s.edit || (s.shadowRoot.activeElement && ["INPUT", "SELECT"].indexOf(s.shadowRoot.activeElement.tagName) >= 0))) { return; } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     run(type, extra, okText) {
       var s = this; s.msg = null;
       return this.ws(type, extra).then(function (r) { if (okText) { s.msg = { c: "good", t: okText }; } return s.load().then(function () { return r; }); },
@@ -42,8 +42,11 @@
     }
     when(ts) { var x = new Date(ts); return x.toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
     vApprove(p, c, b) {
-      if (!p.length && !c.length && !b.length) { return "<div class='msg good'>Ingenting venter på godkjenning.</div>"; }
-      var h = "";
+      var h = "<div class='card'><div class='name'>Gi bonustid</div><div class='meta'>Ekstra skjermtid i dag, utenom dagsmaksen. Følger ikke med til i morgen.</div>" +
+        "<label>Minutter</label><select id='bonusmin'>" + [5, 10, 15, 20, 30, 45, 60].map(function (m) { return "<option value='" + m + "'" + (m === 15 ? " selected" : "") + ">" + m + " min</option>"; }).join("") + "</select>" +
+        "<label>Hvorfor (valgfritt)</label><input type='text' id='bonusreason' maxlength='100' placeholder='F.eks. hjalp til med oppvasken'>" +
+        "<div class='row'><button class='btn' data-bonus='1'>Gi bonustid</button></div></div>";
+      if (!p.length && !c.length && !b.length) { return h + "<div class='msg good'>Ingenting venter på godkjenning.</div>"; }
       p.forEach(function (x) { h += "<div class='card'><div class='name'>" + esc(x.task_name) + "</div><div class='meta'>Meldt " + this.when(x.ts) + " · +" + x.minutes + " min, +" + x.kr + " kr" + (x.message ? "<br>Isak skriver: «" + esc(x.message) + "»" : "") + "</div><div class='row'><button class='btn' data-run='approve' data-p='" + esc(JSON.stringify({ sid: x.sid })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='reject' data-p='" + esc(JSON.stringify({ sid: x.sid, reason: "Ikke ferdig" })) + "' data-ok='Sendt tilbake.'>Ikke ferdig</button></div></div>"; }, this);
       c.forEach(function (x) { h += "<div class='card'><div class='name'>Spare " + x.minutes + " min til i morgen</div><div class='meta'>Bedt om " + this.when(x.ts) + "</div><div class='row'><button class='btn' data-run='carry_decide' data-p='" + esc(JSON.stringify({ rid: x.rid, approve: true })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='carry_decide' data-p='" + esc(JSON.stringify({ rid: x.rid, approve: false })) + "' data-ok='Avslått.'>Avslå</button></div></div>"; }, this);
       b.forEach(function (x) { h += "<div class='card'><div class='name'>Bok: «" + esc(x.title) + "»</div><div class='meta'>Meldt " + this.when(x.ts) + (x.duplicate ? "<br><b>Boka er registrert før.</b> Godkjenn bare hvis det er en ny lesing." : "") + "</div><div class='row'><button class='btn' data-run='book_decide' data-p='" + esc(JSON.stringify({ bid: x.bid, approve: true, override: !!x.duplicate })) + "' data-ok='Godkjent.'>" + (x.duplicate ? "Godkjenn likevel" : "Godkjenn") + "</button><button class='btn red' data-run='book_decide' data-p='" + esc(JSON.stringify({ bid: x.bid, approve: false })) + "' data-ok='Avslått.'>Avslå</button></div></div>"; }, this);
@@ -84,7 +87,7 @@
         var t = e.type, nm = names[e.sid] || "oppdrag", x = null;
         if (t === "task_submitted") { x = "Meldt: " + e.task_name; } else if (t === "task_approved") { x = "Godkjent av " + e.by + ": " + nm + " (+" + e.minutes + " min, +" + e.kr_paid + " kr)"; } else if (t === "task_rejected") { x = "Ikke godkjent av " + e.by + ": " + nm; }
         else if (t === "session_started") { x = "Startet " + ((d.device_info[e.device] || {}).name || e.device) + " " + e.minutes + " min"; } else if (t === "session_ended") { x = "Økt ferdig, " + e.used_minutes + " min brukt"; }
-        else if (t === "carry_approved") { x = "Sparing godkjent av " + e.by + ": " + e.minutes + " min"; } else if (t === "book_approved") { x = "Bok godkjent av " + e.by + ": +" + e.kr + " kr"; } else if (t === "payout_marked") { x = "Utbetalt " + e.amount + " kr (" + e.by + ")"; } else if (t === "nullstilt") { x = "Nullstilt av " + e.by; }
+        else if (t === "carry_approved") { x = "Sparing godkjent av " + e.by + ": " + e.minutes + " min"; } else if (t === "book_approved") { x = "Bok godkjent av " + e.by + ": +" + e.kr + " kr"; } else if (t === "payout_marked") { x = "Utbetalt " + e.amount + " kr (" + e.by + ")"; } else if (t === "bonus_granted") { x = "Bonustid fra " + e.by + ": +" + e.minutes + " min" + (e.reason ? " (" + e.reason + ")" : ""); } else if (t === "nullstilt") { x = "Nullstilt av " + e.by; }
         if (x) { h += "<div class='h'><div class='t'>" + this.when(e.ts) + "</div><div>" + esc(x) + "</div></div>"; }
       }, this);
       return h;
@@ -117,6 +120,10 @@
       q("[data-new]", function () { s.edit = { id: "", name: "", description: "", category: "", minutes: 10, kr: 5, max_per_day: 1, weekdays_only: false, active: true }; s.render(); });
       q("[data-edit]", function (el) { var t = s.data.all_tasks.filter(function (x) { return x.id === el.getAttribute("data-edit"); })[0]; s.edit = Object.assign({}, t); s.render(); });
       q("[data-cancel]", function () { s.edit = null; s.render(); });
+      q("[data-bonus]", function () {
+        var m = Number(s.shadowRoot.getElementById("bonusmin").value), r = s.shadowRoot.getElementById("bonusreason").value;
+        s.run("bonus", { minutes: m, reason: r }, "Ga " + m + " min bonustid.");
+      });
       q("[data-reset]", function () { if (s.confirmReset) { s.confirmReset = false; s.run("reset", {}, "Alt er nullstilt."); } else { s.confirmReset = true; s.render(); } });
       q("[data-del]", function (el) { var id = el.getAttribute("data-del"); if (s.confirmDel === id) { s.confirmDel = null; s.run("task_delete", { id: id }, "Oppdraget er slettet."); } else { s.confirmDel = id; s.render(); } });
       q("[data-pair]", function () {

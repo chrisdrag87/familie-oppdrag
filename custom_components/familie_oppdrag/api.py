@@ -128,6 +128,8 @@ async def parent_action(mgr, name: str, data: dict, user_id: str | None) -> Any:
         return await mgr.act(lambda e, now: e.decide_carryover(now, data["rid"], who, bool(data["approve"])))
     if name == "book_decide":
         return await mgr.act(lambda e, now: e.decide_book(now, data["bid"], who, bool(data["approve"]), bool(data.get("override", False))))
+    if name == "bonus":
+        return await mgr.act(lambda e, now: e.grant_bonus(now, int(data["minutes"]), data.get("reason", ""), who))
     if name == "payout":
         return await mgr.act(lambda e, now: e.mark_payout(now, who))
     if name == "reset":
@@ -190,6 +192,7 @@ WS_SIMPLE = [
     _simple("reject", {vol.Required("sid"): str, vol.Optional("reason", default=""): str}, "reject"),
     _simple("carry_decide", {vol.Required("rid"): str, vol.Required("approve"): bool}, "carry_decide"),
     _simple("book_decide", {vol.Required("bid"): str, vol.Required("approve"): bool, vol.Optional("override", default=False): bool}, "book_decide"),
+    _simple("bonus", {vol.Required("minutes"): int, vol.Optional("reason", default=""): str}, "bonus"),
     _simple("payout", {}, "payout"),
     _simple("reset", {}, "reset"),
     _simple("task_save", {vol.Required("task"): dict}, "task_save"),

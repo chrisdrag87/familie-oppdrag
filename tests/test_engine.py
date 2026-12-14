@@ -187,3 +187,29 @@ def test_free_minutes_any_whole_number():
     e2 = Engine()
     with pytest.raises(EngineError) as x: e2.start_session(TUE, "ps5", 0)
     assert x.value.code == "ugyldig_tid"
+
+
+def test_bonus_adds_time_beyond_daily_max_and_validates():
+    e = Engine()
+    before = e.summary(TUE)["remaining_minutes"]
+    e.grant_bonus(TUE, 30, "hjalp til", "chris")
+    s = e.summary(TUE)
+    assert s["bonus_minutes"] == 30 and s["remaining_minutes"] == before + 30
+    for bad in (0, 3, 7, 125):
+        with pytest.raises(EngineError):
+            e.grant_bonus(TUE, bad, "", "chris")
+
+
+def test_bonus_only_counts_today_and_reset_clears():
+    e = Engine()
+    e.grant_bonus(TUE, 20, "", "chris")
+    assert e.summary(TUE + timedelta(days=1))["bonus_minutes"] == 0
+    e.reset_all(TUE, "chris")
+    assert e.summary(TUE)["bonus_minutes"] == 0
+
+
+def test_bonus_can_be_used_in_session():
+    e = Engine()
+    rem = e.summary(TUE)["remaining_minutes"]
+    e.grant_bonus(TUE, 15, "", "chris")
+    e.start_session(TUE, "pc", rem + 15)

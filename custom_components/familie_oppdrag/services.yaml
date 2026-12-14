@@ -14,6 +14,10 @@ decide_book:
     bid: {required: true, selector: {text: {}}}
     approve: {required: true, selector: {boolean: {}}}
     override: {required: false, selector: {boolean: {}}}
+grant_bonus:
+  fields:
+    minutes: {required: true, example: 15, selector: {number: {min: 5, max: 120, step: 5, unit_of_measurement: min}}}
+    reason: {required: false, example: "Hjalp til med oppvasken", selector: {text: {}}}
 mark_payout: {}
 create_child_token:
   fields:

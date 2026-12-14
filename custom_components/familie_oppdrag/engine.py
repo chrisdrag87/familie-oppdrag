@@ -122,6 +122,7 @@ class Engine:
         carries: dict[str, dict] = {}
         books: dict[str, dict] = {}
         payouts: list[dict] = []
+        bonuses: list[dict] = []
         for ev in self.events:
             t = ev["type"]
             if t == "nullstilt":
@@ -130,6 +131,7 @@ class Engine:
                 for d in (subs, sessions, carries, books):
                     d.clear()
                 payouts.clear()
+                bonuses.clear()
             elif t == "task_submitted":
                 subs[ev["sid"]] = {**ev, "status": "venter"}
             elif t == "task_approved" and ev["sid"] in subs:
@@ -155,6 +157,8 @@ class Engine:
                 books[ev["bid"]].update(status="avslatt")
             elif t == "payout_marked":
                 payouts.append(ev)
+            elif t == "bonus_granted":
+                bonuses.append(ev)
         # utløpte økter regnes som brukt i sin helhet
         active = None
         for s in sessions.values():
@@ -166,14 +170,14 @@ class Engine:
             else:
                 active = s
         return {"subs": subs, "sessions": sessions, "active": active, "carries": carries,
-                "books": books, "payouts": payouts, "now": now}
+                "books": books, "payouts": payouts, "bonuses": bonuses, "now": now}
 
     def _day_stats(self, rp: dict) -> dict:
         """Per lokal dato: opptjent, brukt, overført ut, penger."""
         days: dict[date, dict] = {}
 
         def day(d):
-            return days.setdefault(d, {"earned": 0, "used": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0})
+            return days.setdefault(d, {"earned": 0, "used": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0, "bonus": 0})
 
         for s in rp["subs"].values():
             if s["status"] == "godkjent":
@@ -187,6 +191,8 @@ class Engine:
             d = self.local_date(_parse(s["ts"]))
             if s["ended"]:
                 day(d)["used"] += s["used"]
+        for b in rp["bonuses"]:
+            day(self.local_date(_parse(b["ts"])))["bonus"] += b["minutes"]
         for c in rp["carries"].values():
             if c["status"] == "godkjent":
                 day(self.local_date(_parse(c["approved_ts"])))["carry_out"] += c["minutes"]
@@ -205,8 +211,8 @@ class Engine:
             return {"lots": lots, "available_today": 0, "total": sum(l["left"] for l in lots)}
         d = min(days)
         while d < today:
-            st = days.get(d, {"earned": 0, "used": 0, "carry_out": 0})
-            base = max(0, self.free_minutes(d) + st["earned"] - st["carry_out"])
+            st = days.get(d, {"earned": 0, "used": 0, "carry_out": 0, "bonus": 0})
+            base = max(0, self.free_minutes(d) + st["earned"] + st.get("bonus", 0) - st["carry_out"])
             draw = max(0, st["used"] - base)
             for l in lots:
                 if draw <= 0:
@@ -225,10 +231,11 @@ class Engine:
         rp = self.replay(now)
         today = self.local_date(now)
         days = self._day_stats(rp)
-        st = days.get(today, {"earned": 0, "used": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0})
+        st = days.get(today, {"earned": 0, "used": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0, "bonus": 0})
         bank = self._bank(rp, today, days)
         base = self.free_minutes(today) + st["earned"]
-        allowed = min(self.daily_max(today), base + bank["available_today"])
+        # Bonustid fra voksne kommer i tillegg og er ikke begrenset av dagsmaksen
+        allowed = min(self.daily_max(today), base + bank["available_today"]) + st["bonus"]
         reserved = 0
         active = rp["active"]
         if active and self.local_date(_parse(active["ts"])) == today:
@@ -245,7 +252,7 @@ class Engine:
         paid_out = sum(p["amount"] for p in rp["payouts"] if p["week_start"] == ws.isoformat())
         return {
             "today": today.isoformat(), "weekend": self.is_weekend(today),
-            "free_minutes": self.free_minutes(today), "earned_minutes": st["earned"],
+            "free_minutes": self.free_minutes(today), "earned_minutes": st["earned"], "bonus_minutes": st["bonus"],
             "bank_minutes": bank["available_today"], "allowed_minutes": allowed,
             "daily_max": self.daily_max(today), "used_minutes": st["used"], "reserved_minutes": reserved,
             "carried_out_minutes": st["carry_out"], "remaining_minutes": remaining,
@@ -412,6 +419,14 @@ class Engine:
         if b["duplicate"] and not override:
             raise EngineError("duplikat", "Denne boka er godkjent før. Godkjenn som ny lesing hvis det stemmer.")
         return self._event(now, "book_approved", bid=bid, by=by, kr=self.settings["book_bonus_kr"], override=bool(b["duplicate"]))
+
+    # ---------- bonustid fra voksne ----------
+    def grant_bonus(self, now: datetime, minutes: int, reason: str, by: str) -> dict:
+        """Voksne gir Isak ekstra skjermtid i dag. Kommer i tillegg til dagsmaksen og følger ikke med til i morgen."""
+        if not isinstance(minutes, int) or minutes < 5 or minutes > 120 or minutes % 5:
+            raise EngineError("ugyldig_tid", "Velg 5 til 120 minutter, i steg på 5.")
+        return self._event(now, "bonus_granted", bid=uuid.uuid4().hex[:10], minutes=minutes,
+                           reason=(reason or "").strip()[:100], by=by)
 
     # ---------- utbetaling ----------
     def mark_payout(self, now: datetime, by: str) -> dict:

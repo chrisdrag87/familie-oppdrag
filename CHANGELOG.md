@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.11
+- Bonustid fra voksne: kortet «Gi bonustid» i Godkjenn-fanen og tjenesten `familie_oppdrag.grant_bonus` (5–120 min, i steg på 5, valgfri grunn). Kommer i tillegg til dagsmaksen, gjelder bare i dag og vises i historikken. Isaks telefon får varsel hvis den er satt opp. Nytt felt `bonus_minutes` i oppsummeringen.
+
 ## 0.1.10
 - Ny hendelse `session_warning` (på `familie_oppdrag_event`) når det er 10 minutter igjen av en økt, uavhengig av om barnets telefon er satt opp. Brukes av automasjoner, f.eks. tale på en smarthøyttaler. Alarmlyd for utløpt økt ligger i `frontend/alarm.mp3`, tilgjengelig på `/familie_oppdrag_static/alarm.mp3`.
 

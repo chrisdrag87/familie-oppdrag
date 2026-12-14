@@ -48,7 +48,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 PANEL_URL = "familie-oppdrag"
 CHILD_PANEL_URL = "isak"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.10"
+PANEL_VERSION = "0.1.11"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -76,6 +76,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def book(call):
         await _run(call, "book_decide", {"bid": call.data["bid"], "approve": call.data["approve"],
                                          "override": call.data.get("override", False)})
+
+    async def bonus(call):
+        await _run(call, "bonus", {"minutes": call.data["minutes"], "reason": call.data.get("reason", "")})
 
     async def payout(call):
         await _run(call, "payout", {})
@@ -105,6 +108,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ("decide_carryover", carry, {vol.Required("rid"): cv.string, vol.Required("approve"): cv.boolean}),
         ("decide_book", book, {vol.Required("bid"): cv.string, vol.Required("approve"): cv.boolean,
                                vol.Optional("override"): cv.boolean}),
+        ("grant_bonus", bonus, {vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=5, max=120)),
+                                vol.Optional("reason"): cv.string}),
         ("mark_payout", payout, {}),
         ("reset_child", reset, {}),
         ("revoke_child_token", token_revoke, {vol.Required("id"): cv.string}),
