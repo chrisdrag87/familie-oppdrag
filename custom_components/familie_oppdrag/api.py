@@ -217,6 +217,20 @@ async def ws_token_revoke(hass, mgr, uid, msg):
     return {"ok": True}
 
 
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_rename", vol.Required("id"): str, vol.Required("name"): str})
+@websocket_api.async_response
+@_ws_guard(admin_only=True)
+async def ws_token_rename(hass, mgr, uid, msg):
+    name = msg["name"].strip()[:40]
+    if not name:
+        raise ValueError("Navnet kan ikke være tomt.")
+    for t in mgr.tokens:
+        if t["id"] == msg["id"]:
+            t["name"] = name
+    await mgr.save_tokens()
+    return {"ok": True}
+
+
 @websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pairing_create", vol.Required("name"): str})
 @websocket_api.async_response
 @_ws_guard(admin_only=True)
@@ -225,5 +239,5 @@ async def ws_pairing_create(hass, mgr, uid, msg):
 
 
 def register_websocket(hass: HomeAssistant) -> None:
-    for cmd in [ws_state, ws_pairing_create, ws_token_create, ws_token_revoke, *WS_SIMPLE]:
+    for cmd in [ws_state, ws_pairing_create, ws_token_create, ws_token_revoke, ws_token_rename, *WS_SIMPLE]:
         websocket_api.async_register_command(hass, cmd)

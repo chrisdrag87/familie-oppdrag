@@ -14,12 +14,12 @@
   var ACT_NAMES = { aeresord: "Æresord", delvis: "Delvis", "med foreldrehjelp": "Med foreldrehjelp", automatisk: "Automatisk" };
 
   class Panel extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.pair = null; }
+    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.pair = null; this.renameId = null; this.pairName = ""; }
     set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.load(); this._t = setInterval(this.load.bind(this, true), 15000); } }
     set narrow(v) {} set panel(v) {} set route(v) {}
     disconnectedCallback() { clearInterval(this._t); this._started = false; }
     ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, extra || {})); }
-    load(poll) { var s = this; return this.ws("state").then(function (d) { s.data = d; if (poll && s.edit) { return; } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
+    load(poll) { var s = this; return this.ws("state").then(function (d) { s.data = d; if (poll && (s.edit || (s.shadowRoot.activeElement && s.shadowRoot.activeElement.tagName === "INPUT"))) { return; } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     run(type, extra, okText) {
       var s = this; s.msg = null;
       return this.ws(type, extra).then(function (r) { if (okText) { s.msg = { c: "good", t: okText }; } return s.load().then(function () { return r; }); },
@@ -95,7 +95,17 @@
       h += "<div class='msg warn'>«Æresord» betyr at Isak må stoppe selv. Systemet kan ikke stenge enheten ennå.</div>";
       if (!d.is_admin) { return h + "<div class='meta'>Bare administratorer kan koble til eller fjerne enheter.</div>"; }
       h += "<div class='name' style='margin-top:14px'>Tilkoblede barneenheter</div>";
-      d.tokens.forEach(function (t) { h += "<div class='card'><div class='name'>" + esc(t.name) + (t.revoked ? " <span class='lvl'>trukket tilbake</span>" : "") + "</div><div class='meta'>Koblet " + this.when(t.created) + "</div>" + (t.revoked ? "" : "<div class='row'><button class='btn red' data-run='token_revoke' data-p='" + esc(JSON.stringify({ id: t.id })) + "' data-ok='Enheten er koblet fra.'>Koble fra</button></div>") + "</div>"; }, this);
+      d.tokens.forEach(function (t) {
+        h += "<div class='card'>";
+        if (this.renameId === t.id) {
+          h += "<label>Navn på enheten</label><input type='text' id='rn_" + esc(t.id) + "' maxlength='40' value='" + esc(t.name) + "'><div class='row'><button class='btn' data-rensave='" + esc(t.id) + "'>Lagre</button><button class='btn alt' data-rencancel='1'>Avbryt</button></div>";
+        } else {
+          h += "<div class='name'>" + esc(t.name) + (t.revoked ? " <span class='lvl'>trukket tilbake</span>" : "") + "</div><div class='meta'>Koblet " + this.when(t.created) + "</div>";
+          h += "<div class='row'><button class='btn alt' data-ren='" + esc(t.id) + "'>Gi nytt navn</button>" + (t.revoked ? "" : "<button class='btn red' data-run='token_revoke' data-p='" + esc(JSON.stringify({ id: t.id })) + "' data-ok='Enheten er koblet fra.'>Koble fra</button>") + "</div>";
+        }
+        h += "</div>";
+      }, this);
+      h += "<label>Navn på ny enhet</label><input type='text' id='pairname' maxlength='40' placeholder='F.eks. iPad Air, Isaks telefon' value='" + esc(this.pairName || "") + "'>";
       h += "<div class='row'><button class='btn' data-pair='1'>Lag ny kode</button></div>";
       if (this.pair) { h += "<div class='card'><div class='meta'>Skriv inn på barnets enhet under «Isak». Gjelder i " + this.pair.valid_minutes + " minutter, brukes én gang.</div><div class='code'>" + esc(this.pair.code) + "</div></div>"; }
       return h;
@@ -109,7 +119,18 @@
       q("[data-cancel]", function () { s.edit = null; s.render(); });
       q("[data-reset]", function () { if (s.confirmReset) { s.confirmReset = false; s.run("reset", {}, "Alt er nullstilt."); } else { s.confirmReset = true; s.render(); } });
       q("[data-del]", function (el) { var id = el.getAttribute("data-del"); if (s.confirmDel === id) { s.confirmDel = null; s.run("task_delete", { id: id }, "Oppdraget er slettet."); } else { s.confirmDel = id; s.render(); } });
-      q("[data-pair]", function () { s.ws("pairing_create", { name: "Isak sin enhet" }).then(function (r) { s.pair = r; s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Det gikk ikke." }; s.render(); }); });
+      q("[data-pair]", function () {
+        var nm = (s.shadowRoot.getElementById("pairname").value || "").trim() || "Isak sin enhet"; s.pairName = "";
+        s.ws("pairing_create", { name: nm }).then(function (r) { s.pair = r; s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Det gikk ikke." }; s.render(); });
+      });
+      q("[data-ren]", function (el) { s.renameId = el.getAttribute("data-ren"); s.render(); });
+      q("[data-rencancel]", function () { s.renameId = null; s.render(); });
+      q("[data-rensave]", function (el) {
+        var id = el.getAttribute("data-rensave"), v = (s.shadowRoot.getElementById("rn_" + id).value || "").trim();
+        if (!v) { s.msg = { c: "bad", t: "Navnet kan ikke være tomt." }; s.render(); return; }
+        s.renameId = null; s.run("token_rename", { id: id, name: v }, "Navnet er lagret.");
+      });
+      var pn = s.shadowRoot.getElementById("pairname"); if (pn) { pn.addEventListener("input", function () { s.pairName = pn.value; }); }
       q("[data-save]", function () {
         var g = function (id) { return s.shadowRoot.getElementById(id); };
         var t = { name: g("f_name").value, description: g("f_desc").value, category: g("f_cat").value, minutes: parseInt(g("f_min").value || "0", 10), kr: parseInt(g("f_kr").value || "0", 10), max_per_day: parseInt(g("f_max").value || "1", 10), weekdays_only: g("f_wd").checked, active: g("f_act").checked };

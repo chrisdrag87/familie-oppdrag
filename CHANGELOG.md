@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.1.8
+- Tilkoblede enheter kan få nytt navn (knappen «Gi nytt navn» i fanen Enheter), og en ny enhet får navn allerede når koden lages. Ny websocket-kommando `familie_oppdrag/token_rename`.
+
 ## 0.1.7
 - Panelet «Isak» i HAs sidemeny viser barnesiden inni Home Assistant (iframe-panel fra `/familie_oppdrag_static/barn.html`). Barnesiden er flyttet fra `www/barn/index.html` til `custom_components/familie_oppdrag/frontend/barn.html` slik at HACS installerer den.
 - Barnesiden er tilpasset telefon (smal skjerm). «Hjem»-knappen skjules inni HA.
