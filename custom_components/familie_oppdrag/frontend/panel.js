@@ -10,34 +10,61 @@
     ".row{display:flex;flex-wrap:wrap;align-items:center}.btn{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;background:var(--primary-color);color:#fff;margin:6px 8px 0 0;cursor:pointer}.btn.alt{background:transparent;color:var(--primary-color);border:2px solid var(--primary-color)}.btn.red{background:transparent;color:var(--error-color);border:2px solid var(--error-color)}" +
     "label{display:block;font-size:13px;color:var(--secondary-text-color);margin:10px 0 3px}input[type=text],input[type=number],select{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--divider-color);background:var(--primary-background-color);color:var(--primary-text-color)}" +
     ".msg{padding:10px 12px;border-radius:10px;margin:8px 0;font-size:14px}.msg.bad{background:rgba(219,68,55,.15)}.msg.good{background:rgba(67,160,71,.15)}.msg.warn{background:rgba(255,152,0,.18)}" +
-    ".h{display:flex;padding:8px 0;border-bottom:1px solid var(--divider-color);font-size:14px}.h .t{min-width:92px;color:var(--secondary-text-color)}.lvl{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,152,0,.2)}.code{font-size:34px;letter-spacing:6px;text-align:center;font-weight:800;margin:10px 0}";
+    ".h{display:flex;padding:8px 0;border-bottom:1px solid var(--divider-color);font-size:14px}.h .t{min-width:92px;color:var(--secondary-text-color)}.lvl{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,152,0,.2)}.code{font-size:34px;letter-spacing:6px;text-align:center;font-weight:800;margin:10px 0}" +
+    ".gate{min-height:calc(100vh - 70px);display:flex;align-items:center;justify-content:center;padding:20px 16px;box-sizing:border-box;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--primary-color) 16%,transparent),transparent 70%)}" +
+    ".pad{width:100%;max-width:340px;text-align:center}.lock{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--primary-color);color:#fff;box-shadow:0 8px 24px color-mix(in srgb,var(--primary-color) 40%,transparent)}.lock svg{width:42px;height:42px}" +
+    ".pad h2{font-size:26px;margin:0 0 4px}.pad .hint{color:var(--secondary-text-color);font-size:15px;min-height:22px;margin-bottom:18px}" +
+    ".dots{display:flex;justify-content:center;gap:14px;height:20px;margin:0 0 8px}.dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--secondary-text-color);box-sizing:border-box;transition:transform .12s,background .12s}.dot.on{background:var(--primary-color);border-color:var(--primary-color);transform:scale(1.15)}" +
+    ".perr{color:var(--error-color);font-weight:600;font-size:15px;min-height:22px;margin:6px 0 14px}.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}" +
+    ".keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.key{aspect-ratio:1/0.82;min-height:62px;border-radius:18px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font-size:30px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(0,0,0,.15));-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}.key:active{transform:scale(.94);background:color-mix(in srgb,var(--primary-color) 22%,var(--card-background-color))}.key.fn{background:transparent;border-color:transparent;box-shadow:none;font-size:26px;color:var(--secondary-text-color)}.key.ok{background:var(--primary-color);border-color:var(--primary-color);color:#fff}.key[disabled]{opacity:.35}" +
+    "@media (min-width:700px){.pad{max-width:400px}.key{font-size:34px;min-height:74px}}@media (max-height:620px){.lock{width:56px;height:56px;margin-bottom:8px}.lock svg{width:28px;height:28px}.pad .hint{margin-bottom:8px}.key{min-height:48px;aspect-ratio:auto;height:52px}}";
   var ACT_NAMES = { aeresord: "Æresord", delvis: "Delvis", "med foreldrehjelp": "Med foreldrehjelp", automatisk: "Automatisk" };
 
   class Panel extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.gate = null; this.pinMsg = null; }
+    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.gate = null; this.pinMsg = null; this.pinBuf = ""; this.pinFirst = null; this.pinBusy = false; this.pinShake = false; }
     set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.start(); this._t = setInterval(this.load.bind(this, true), 15000); } }
     set narrow(v) {} set panel(v) {} set route(v) {}
-    disconnectedCallback() { clearInterval(this._t); this._started = false; }
+    disconnectedCallback() { clearInterval(this._t); this._started = false; if (this._kd) { window.removeEventListener("keydown", this._kd); this._kd = null; } }
     ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, extra || {})); }
     start() { var s = this; return this.ws("pin_status").then(function (g) { s.gate = g.has_pin ? (g.unlocked ? "open" : "unlock") : "setup"; if (s.gate === "open") { return s.load(); } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     vGate() {
-      var setup = this.gate === "setup";
-      return "<style>" + CSS + "</style><div class='wrap'><h1>Oppdrag</h1><div class='sub'>" + (setup ? "Velg en PIN på 4 til 8 siffer. Den trengs hver gang voksne åpner denne siden." : "Skriv inn PIN for å åpne.") + "</div>" +
-        (this.pinMsg ? "<div class='msg bad'>" + esc(this.pinMsg) + "</div>" : "") +
-        "<div class='card'><label>" + (setup ? "Ny PIN" : "PIN") + "</label><input type='password' inputmode='numeric' autocomplete='off' maxlength='8' id='pin1'>" +
-        (setup ? "<label>Skriv PIN en gang til</label><input type='password' inputmode='numeric' autocomplete='off' maxlength='8' id='pin2'>" : "") +
-        "<div class='row'><button class='btn' data-pingo='1'>" + (setup ? "Lagre PIN" : "Åpne") + "</button></div></div></div>";
+      var setup = this.gate === "setup", again = setup && this.pinFirst, n = this.pinBuf.length, dots = "", k;
+      for (k = 0; k < Math.max(4, n); k++) { dots += "<div class='dot" + (k < n ? " on" : "") + "'></div>"; }
+      var title = setup ? (again ? "Skriv PIN igjen" : "Velg en PIN") : "Skriv PIN";
+      var hint = setup ? (again ? "Bare for å være sikker på at den ble riktig." : "4 til 8 siffer. Brukes hver gang voksne åpner Oppdrag.") : "Låser opp godkjenning og innstillinger.";
+      var icon = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='11' width='16' height='10' rx='2'/><path d='M8 11V8a4 4 0 0 1 8 0v3'/></svg>";
+      var keys = "";
+      for (k = 1; k <= 9; k++) { keys += "<button class='key' data-k='" + k + "'>" + k + "</button>"; }
+      keys += "<button class='key fn' data-k='back' aria-label='Slett'" + (n ? "" : " disabled") + ">⌫</button><button class='key' data-k='0'>0</button><button class='key ok' data-k='ok' aria-label='OK'" + (n >= 4 ? "" : " disabled") + ">✓</button>";
+      return "<style>" + CSS + "</style><div class='gate'><div class='pad'><div class='lock'>" + icon + "</div><h2>" + title + "</h2><div class='hint'>" + hint + "</div>" +
+        "<div class='dots" + (this.pinShake ? " shake" : "") + "'>" + dots + "</div><div class='perr'>" + esc(this.pinMsg || "") + "</div><div class='keys'>" + keys + "</div></div></div>";
     }
     bindGate() {
-      var s = this, go = function () {
-        var a = s.shadowRoot.getElementById("pin1").value, b = s.gate === "setup" ? s.shadowRoot.getElementById("pin2").value : a;
-        if (!/^[0-9]{4,8}$/.test(a)) { s.pinMsg = "PIN må være 4 til 8 siffer."; s.render(); return; }
-        if (a !== b) { s.pinMsg = "De to PIN-ene er ikke like."; s.render(); return; }
-        s.ws(s.gate === "setup" ? "pin_setup" : "pin_unlock", { pin: a }).then(function () { s.pinMsg = null; s.gate = "open"; s.load(); }, function (e) { s.pinMsg = (e && e.message) || "Det gikk ikke."; s.render(); });
-      };
-      var btn = s.shadowRoot.querySelector("[data-pingo]"); if (btn) { btn.addEventListener("click", go); }
-      [].forEach.call(s.shadowRoot.querySelectorAll("input"), function (el) { el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { go(); } }); });
-      var f = s.shadowRoot.getElementById("pin1"); if (f) { f.focus(); }
+      var s = this;
+      [].forEach.call(s.shadowRoot.querySelectorAll("[data-k]"), function (el) { el.addEventListener("click", function () { s.pinKey(el.getAttribute("data-k")); }); });
+      if (!s._kd) { s._kd = function (ev) { if (s.gate !== "setup" && s.gate !== "unlock") { return; } if (/^[0-9]$/.test(ev.key)) { s.pinKey(ev.key); } else if (ev.key === "Backspace") { s.pinKey("back"); } else if (ev.key === "Enter") { s.pinKey("ok"); } }; window.addEventListener("keydown", s._kd); }
+      if (s.pinShake) { s.pinShake = false; }
+    }
+    pinFail(msg) { var s = this; s.pinMsg = msg; s.pinBuf = ""; s.pinShake = true; s.render(); }
+    pinKey(k) {
+      var s = this;
+      if (s.pinBusy) { return; }
+      if (k === "back") { s.pinBuf = s.pinBuf.slice(0, -1); s.pinMsg = null; s.render(); return; }
+      if (k === "ok") { if (s.pinBuf.length >= 4) { s.pinSubmit(); } return; }
+      if (s.pinBuf.length >= 8) { return; }
+      s.pinBuf += k; s.pinMsg = null; s.render();
+      if (s.pinBuf.length === 8) { s.pinSubmit(); }
+    }
+    pinSubmit() {
+      var s = this, pin = s.pinBuf;
+      if (s.gate === "setup" && !s.pinFirst) { s.pinFirst = pin; s.pinBuf = ""; s.pinMsg = null; s.render(); return; }
+      if (s.gate === "setup" && s.pinFirst !== pin) { s.pinFirst = null; s.pinFail("De to PIN-ene var ikke like. Prøv igjen."); return; }
+      s.pinBusy = true;
+      s.ws(s.gate === "setup" ? "pin_setup" : "pin_unlock", { pin: pin }).then(function () {
+        s.pinBusy = false; s.pinBuf = ""; s.pinFirst = null; s.pinMsg = null; s.gate = "open";
+        if (s._kd) { window.removeEventListener("keydown", s._kd); s._kd = null; }
+        s.load();
+      }, function (e) { s.pinBusy = false; s.pinFirst = null; s.pinFail((e && e.message) || "Det gikk ikke."); });
     }
     load(poll) { var s = this; if (s.gate !== "open") { return Promise.resolve(); } return this.ws("state").then(function (d) { s.data = d; if (poll && (s.edit || (s.shadowRoot.activeElement && ["INPUT", "SELECT"].indexOf(s.shadowRoot.activeElement.tagName) >= 0))) { return; } s.render(); }, function (e) { if (e && e.code === "pin_kreves") { s.gate = "unlock"; s.data = null; s.pinMsg = "Låst etter en stund uten bruk. Skriv PIN igjen."; s.render(); return; } s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     run(type, extra, okText) {

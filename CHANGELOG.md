@@ -4,6 +4,9 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.2.1
+- Ny PIN-side: stort tastatur med prikker, tilpasset telefon, nettbrett og PC (lys og mørk), tastatur støttes på PC, og PIN velges i to steg første gang.
+
 ## 0.2.0
 - Isaks side trenger ikke lenger kode. Parkoblingen med engangskode, enhetsnøklene og tjenestene `create_pairing_code`, `create_child_token` og `revoke_child_token` er fjernet, og «Tilkoblede barneenheter» er borte fra Enheter-fanen. Barne-API-et er fortsatt smalt: det kan bare melde oppdrag, starte og stoppe økter, be om sparing og melde bøker, aldri godkjenne eller endre saldo.
 - Voksensiden «Oppdrag» har nå PIN (4–8 siffer) i tillegg til Home Assistant-innlogging. Første voksne som åpner siden velger PIN. PIN lagres bare som saltet scrypt-hash. Opplåsingen gjelder per bruker, holdes i minnet (HA-omstart låser igjen) og forlenges av handlinger, ikke av automatisk oppdatering. Den utløper etter 10 minutter uten handlinger. Fem feil PIN-forsøk sperrer alle forsøk i 10 minutter. Knappen «Lås» låser med en gang.
