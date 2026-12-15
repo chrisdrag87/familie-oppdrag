@@ -3,7 +3,7 @@
 Oppdrag, skjermtid og ukepenger for én familie, bygget som en egen integrasjon for Home Assistant OS.
 Barnet velger oppdrag på en iPad og melder dem ferdige. En forelder godkjenner fra mobilen. Godkjenning gir skjermtid og eventuelt penger. Ingenting godkjennes automatisk.
 
-**Status: 0.1.1, tidlig, men i bruk hos oss.** Ferdig og testet: regelmotor (22 enhetstester). Kjørt i ekte Home Assistant: barneside, paring med engangskode, godkjenning fra varsel på telefon, foreldrepanel i sidemenyen. Ikke ferdig: automatisk låsing av enheter (alt er «æresord» foreløpig), Windows-PC, varsel-feilsøking på én av telefonene. Se `CHANGELOG.md`.
+**Status: 0.1.1, tidlig, men i bruk hos oss.** Ferdig og testet: regelmotor (22 enhetstester). Kjørt i ekte Home Assistant: barneside, godkjenning fra varsel på telefon, foreldrepanel i sidemenyen. Ikke ferdig: automatisk låsing av enheter (alt er «æresord» foreløpig), Windows-PC, varsel-feilsøking på én av telefonene. Se `CHANGELOG.md`.
 
 ## Regler (alt kan endres i innstillinger)
 - 20 gratis minutter per dag. Maks 180 minutter totalt per dag, uansett belønning.
@@ -34,7 +34,7 @@ python3 -m pytest -q
 ```
 
 ## Sikkerhet
-Ingen passord, tokens eller personlige data i dette repoet. Barnesiden bruker en egen, tilbakekallbar enhetsnøkkel (bare hash lagres) mot et smalt API, og kan hverken godkjenne eller endre saldo. Foreldre bruker egne Home Assistant-brukere; foreldrepanelet er beskyttet av innlogging og kontrolleres på serveren. Home Assistant skal ikke eksponeres direkte mot internett. Barnesiden går via en nginx som bare videresender `/api/familie_oppdrag/barn/` på lokalnettet.
+Ingen passord, tokens eller personlige data i dette repoet. Barnesiden har ingen kode og bruker et smalt API som kan melde oppdrag og starte/stoppe økter, men hverken godkjenne eller endre saldo. Foreldre bruker egne Home Assistant-brukere, og foreldrepanelet har i tillegg en PIN (saltet hash, sperre etter fem feil) som kontrolleres på serveren. Glemt PIN: tjenesten `familie_oppdrag.reset_pin`. Home Assistant skal ikke eksponeres direkte mot internett. Barnesiden går via en nginx som bare videresender `/api/familie_oppdrag/barn/` på lokalnettet.
 
 ## Lisens
 MIT, se `LICENSE`.

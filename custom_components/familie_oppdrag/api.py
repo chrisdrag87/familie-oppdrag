@@ -1,7 +1,6 @@
-"""Barne-API (smalt, med enhetsnøkkel) og foreldre-kommandoer (innlogget Home Assistant-bruker)."""
+"""Barne-API (smalt, uten innlogging) og foreldre-kommandoer (innlogget Home Assistant-bruker + PIN)."""
 from __future__ import annotations
 
-import asyncio
 import logging
 from http import HTTPStatus
 from typing import Any
@@ -12,8 +11,9 @@ from homeassistant.components import websocket_api
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, TOKEN_HEADER
+from .const import DOMAIN
 from .engine import EngineError
+from .pin import make_record, valid_format
 
 _LOGGER = logging.getLogger(__name__)
 BASE = "/api/familie_oppdrag/barn"
@@ -25,18 +25,15 @@ def get_manager(hass: HomeAssistant):
 
 # ---------------------------------------------------------------- barne-API
 class BarnView(HomeAssistantView):
-    """Ingen Home Assistant-innlogging. All tilgang går via en tilbakekallbar enhetsnøkkel.
-
-    Nøkkelen sendes i headeren X-Familie-Token, ikke Authorization, siden Home Assistant
-    tolker Authorization som sin egen innlogging.
+    """Ingen innlogging og ingen kode. Barnesiden kan bare melde oppdrag, starte/stoppe økter,
+    be om sparing og melde bøker. Den kan aldri godkjenne noe eller endre saldo.
     """
 
     requires_auth = False
     cors_allowed = False
 
-    def __init__(self, hass: HomeAssistant, path: str, method: str, fn, auth: bool = True):
+    def __init__(self, hass: HomeAssistant, path: str, method: str, fn):
         self.hass = hass
-        self._auth = auth
         self.url = f"{BASE}/{path}"
         self.name = f"api:familie_oppdrag:barn:{path.replace('/', ':')}"
         self._fn = fn
@@ -46,9 +43,6 @@ class BarnView(HomeAssistantView):
         mgr = get_manager(self.hass)
         if mgr is None:
             return self.json({"code": "ikke_klar", "message": "Systemet er ikke klart ennå."}, HTTPStatus.SERVICE_UNAVAILABLE)
-        if self._auth and mgr.verify_token(request.headers.get(TOKEN_HEADER)) is None:
-            await asyncio.sleep(1)  # bremser gjetting
-            return self.json({"code": "ingen_tilgang", "message": "Denne enheten har ikke tilgang."}, HTTPStatus.UNAUTHORIZED)
         body: dict[str, Any] = {}
         if request.method == "POST":
             try:
@@ -87,15 +81,6 @@ async def _session_stop(mgr, body):
     return await _state(mgr, {})
 
 
-async def _pair(mgr, body):
-    token = mgr.redeem_pairing(str(body["code"]))
-    if token is None:
-        await asyncio.sleep(1)
-        raise EngineError("feil_kode", "Koden stemmer ikke, eller den har gått ut.")
-    await mgr.save_tokens()
-    return {"token": token}
-
-
 async def _carry(mgr, body):
     await mgr.act(lambda e, now: e.request_carryover(now, int(body["minutes"])))
     return await _state(mgr, {})
@@ -113,7 +98,6 @@ def register_views(hass: HomeAssistant) -> None:
         ("carry", "post", _carry), ("book", "post", _book),
     ):
         hass.http.register_view(BarnView(hass, path, method, fn))
-    hass.http.register_view(BarnView(hass, "pair", "post", _pair, auth=False))
 
 
 # ------------------------------------------------- foreldre: handlinger (delt av ws og tjenester)
@@ -141,7 +125,8 @@ async def parent_action(mgr, name: str, data: dict, user_id: str | None) -> Any:
     raise EngineError("ukjent_handling", "Ukjent handling.")
 
 
-def _ws_guard(admin_only: bool = False):
+def _ws_guard(needs_pin: bool = True):
+    """Foreldre-kommandoer krever at brukeren er forelder (eller admin) og, med needs_pin, at PIN er tastet inn."""
     def deco(fn):
         async def wrapper(hass, connection, msg):
             mgr = get_manager(hass)
@@ -149,17 +134,20 @@ def _ws_guard(admin_only: bool = False):
                 connection.send_error(msg["id"], "ikke_klar", "Systemet er ikke klart ennå.")
                 return
             uid = connection.user.id
-            if admin_only:
-                ok = connection.user.is_admin
-            else:
-                ok = connection.user.is_admin or await mgr.is_parent(uid)
-            if not ok:
+            if not (connection.user.is_admin or await mgr.is_parent(uid)):
                 connection.send_error(msg["id"], "ingen_tilgang", "Bare foreldre kan gjøre dette.")
                 return
+            if needs_pin and not mgr.pin.is_unlocked(uid):
+                connection.send_error(msg["id"], "pin_kreves", "Skriv inn PIN for å åpne Oppdrag.")
+                return
             try:
-                connection.send_result(msg["id"], await fn(hass, mgr, uid, msg))
+                result = await fn(hass, mgr, uid, msg)
             except EngineError as err:
                 connection.send_error(msg["id"], err.code, err.message)
+                return
+            if needs_pin and msg.get("type") != "familie_oppdrag/state":
+                mgr.pin.touch(uid)  # bare handlinger forlenger opplåsingen, ikke automatisk henting
+            connection.send_result(msg["id"], result)
         return wrapper
     return deco
 
@@ -172,7 +160,6 @@ async def ws_state(hass, mgr, uid, msg):
     snap["history"] = mgr.history(80)
     snap["all_tasks"] = list(mgr.engine.tasks.values())
     snap["is_admin"] = (await hass.auth.async_get_user(uid)).is_admin
-    snap["tokens"] = [{"id": t["id"], "name": t["name"], "created": t["created"], "revoked": t["revoked"]} for t in mgr.tokens]
     return snap
 
 
@@ -200,47 +187,49 @@ WS_SIMPLE = [
 ]
 
 
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_create", vol.Required("name"): str})
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pin_status"})
 @websocket_api.async_response
-@_ws_guard(admin_only=True)
-async def ws_token_create(hass, mgr, uid, msg):
-    token = mgr.create_token(msg["name"])
-    await mgr.save_tokens()
-    return {"token": token, "note": "Vises bare én gang. Legg den inn på barnets enhet."}
+@_ws_guard(needs_pin=False)
+async def ws_pin_status(hass, mgr, uid, msg):
+    return {"has_pin": mgr.pin.has_pin, "unlocked": mgr.pin.is_unlocked(uid)}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_revoke", vol.Required("token_id"): str})
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pin_setup", vol.Required("pin"): str})
 @websocket_api.async_response
-@_ws_guard(admin_only=True)
-async def ws_token_revoke(hass, mgr, uid, msg):
-    for t in mgr.tokens:
-        if t["id"] == msg["token_id"]:
-            t["revoked"] = True
-    await mgr.save_tokens()
+@_ws_guard(needs_pin=False)
+async def ws_pin_setup(hass, mgr, uid, msg):
+    if mgr.pin.has_pin:
+        raise EngineError("pin_finnes", "Det finnes allerede en PIN.")
+    if not valid_format(msg["pin"]):
+        raise EngineError("ugyldig_pin", "PIN må være 4 til 8 siffer.")
+    mgr.pin.set_record(await hass.async_add_executor_job(make_record, msg["pin"]))
+    await mgr.save_pin()
+    mgr.pin.unlock(uid)
     return {"ok": True}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/token_rename", vol.Required("token_id"): str, vol.Required("name"): str})
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pin_unlock", vol.Required("pin"): str})
 @websocket_api.async_response
-@_ws_guard(admin_only=True)
-async def ws_token_rename(hass, mgr, uid, msg):
-    name = msg["name"].strip()[:40]
-    if not name:
-        raise ValueError("Navnet kan ikke være tomt.")
-    for t in mgr.tokens:
-        if t["id"] == msg["token_id"]:
-            t["name"] = name
-    await mgr.save_tokens()
+@_ws_guard(needs_pin=False)
+async def ws_pin_unlock(hass, mgr, uid, msg):
+    res = await hass.async_add_executor_job(mgr.pin.attempt, uid, msg["pin"])
+    if res == "ok":
+        return {"ok": True}
+    if res == "ingen_pin":
+        raise EngineError("ingen_pin", "Det er ikke satt noen PIN ennå.")
+    if res == "last":
+        raise EngineError("last", "For mange forsøk. Vent ti minutter og prøv igjen.")
+    raise EngineError("feil_pin", "Feil PIN.")
+
+
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pin_lock"})
+@websocket_api.async_response
+@_ws_guard(needs_pin=False)
+async def ws_pin_lock(hass, mgr, uid, msg):
+    mgr.pin.lock(uid)
     return {"ok": True}
-
-
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pairing_create", vol.Required("name"): str})
-@websocket_api.async_response
-@_ws_guard(admin_only=True)
-async def ws_pairing_create(hass, mgr, uid, msg):
-    return mgr.create_pairing(msg["name"])
 
 
 def register_websocket(hass: HomeAssistant) -> None:
-    for cmd in [ws_state, ws_pairing_create, ws_token_create, ws_token_revoke, ws_token_rename, *WS_SIMPLE]:
+    for cmd in [ws_pin_status, ws_pin_setup, ws_pin_unlock, ws_pin_lock, ws_state, *WS_SIMPLE]:
         websocket_api.async_register_command(hass, cmd)

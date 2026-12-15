@@ -14,24 +14,45 @@
   var ACT_NAMES = { aeresord: "Æresord", delvis: "Delvis", "med foreldrehjelp": "Med foreldrehjelp", automatisk: "Automatisk" };
 
   class Panel extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.pair = null; this.renameId = null; this.pairName = ""; }
-    set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.load(); this._t = setInterval(this.load.bind(this, true), 15000); } }
+    constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.gate = null; this.pinMsg = null; }
+    set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.start(); this._t = setInterval(this.load.bind(this, true), 15000); } }
     set narrow(v) {} set panel(v) {} set route(v) {}
     disconnectedCallback() { clearInterval(this._t); this._started = false; }
     ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, extra || {})); }
-    load(poll) { var s = this; return this.ws("state").then(function (d) { s.data = d; if (poll && (s.edit || (s.shadowRoot.activeElement && ["INPUT", "SELECT"].indexOf(s.shadowRoot.activeElement.tagName) >= 0))) { return; } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
+    start() { var s = this; return this.ws("pin_status").then(function (g) { s.gate = g.has_pin ? (g.unlocked ? "open" : "unlock") : "setup"; if (s.gate === "open") { return s.load(); } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
+    vGate() {
+      var setup = this.gate === "setup";
+      return "<style>" + CSS + "</style><div class='wrap'><h1>Oppdrag</h1><div class='sub'>" + (setup ? "Velg en PIN på 4 til 8 siffer. Den trengs hver gang voksne åpner denne siden." : "Skriv inn PIN for å åpne.") + "</div>" +
+        (this.pinMsg ? "<div class='msg bad'>" + esc(this.pinMsg) + "</div>" : "") +
+        "<div class='card'><label>" + (setup ? "Ny PIN" : "PIN") + "</label><input type='password' inputmode='numeric' autocomplete='off' maxlength='8' id='pin1'>" +
+        (setup ? "<label>Skriv PIN en gang til</label><input type='password' inputmode='numeric' autocomplete='off' maxlength='8' id='pin2'>" : "") +
+        "<div class='row'><button class='btn' data-pingo='1'>" + (setup ? "Lagre PIN" : "Åpne") + "</button></div></div></div>";
+    }
+    bindGate() {
+      var s = this, go = function () {
+        var a = s.shadowRoot.getElementById("pin1").value, b = s.gate === "setup" ? s.shadowRoot.getElementById("pin2").value : a;
+        if (!/^[0-9]{4,8}$/.test(a)) { s.pinMsg = "PIN må være 4 til 8 siffer."; s.render(); return; }
+        if (a !== b) { s.pinMsg = "De to PIN-ene er ikke like."; s.render(); return; }
+        s.ws(s.gate === "setup" ? "pin_setup" : "pin_unlock", { pin: a }).then(function () { s.pinMsg = null; s.gate = "open"; s.load(); }, function (e) { s.pinMsg = (e && e.message) || "Det gikk ikke."; s.render(); });
+      };
+      var btn = s.shadowRoot.querySelector("[data-pingo]"); if (btn) { btn.addEventListener("click", go); }
+      [].forEach.call(s.shadowRoot.querySelectorAll("input"), function (el) { el.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { go(); } }); });
+      var f = s.shadowRoot.getElementById("pin1"); if (f) { f.focus(); }
+    }
+    load(poll) { var s = this; if (s.gate !== "open") { return Promise.resolve(); } return this.ws("state").then(function (d) { s.data = d; if (poll && (s.edit || (s.shadowRoot.activeElement && ["INPUT", "SELECT"].indexOf(s.shadowRoot.activeElement.tagName) >= 0))) { return; } s.render(); }, function (e) { if (e && e.code === "pin_kreves") { s.gate = "unlock"; s.data = null; s.pinMsg = "Låst etter en stund uten bruk. Skriv PIN igjen."; s.render(); return; } s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     run(type, extra, okText) {
       var s = this; s.msg = null;
       return this.ws(type, extra).then(function (r) { if (okText) { s.msg = { c: "good", t: okText }; } return s.load().then(function () { return r; }); },
-        function (e) { s.msg = { c: "bad", t: (e && e.message) || "Det gikk ikke." }; s.render(); });
+        function (e) { if (e && e.code === "pin_kreves") { s.gate = "unlock"; s.data = null; s.pinMsg = "Låst etter en stund uten bruk. Skriv PIN igjen."; s.render(); return; } s.msg = { c: "bad", t: (e && e.message) || "Det gikk ikke." }; s.render(); });
     }
     render() {
       var d = this.data, sr = this.shadowRoot, scroll = this.scrollTop;
+      if (this.gate === "setup" || this.gate === "unlock") { sr.innerHTML = this.vGate(); this.bindGate(); return; }
       if (!d) { sr.innerHTML = "<style>" + CSS + "</style><div class='wrap'>" + (this.msg ? "<div class='msg bad'>" + esc(this.msg.t) + "</div>" : "Laster …") + "</div>"; return; }
       var sm = d.summary, pending = d.submissions.filter(function (x) { return x.status === "venter"; }),
         carries = d.carries.filter(function (x) { return x.status === "venter"; }), books = d.books.filter(function (x) { return x.status === "venter"; }),
         n = pending.length + carries.length + books.length;
-      var h = "<style>" + CSS + "</style><div class='wrap'><h1>Oppdrag – " + esc(d.child) + "</h1><div class='sub'>Godkjenn, rediger oppdrag og se uka.</div>";
+      var h = "<style>" + CSS + "</style><div class='wrap'><h1>Oppdrag – " + esc(d.child) + "</h1><div class='sub'>Godkjenn, rediger oppdrag og se uka. <a href='#' data-lock='1' style='color:var(--primary-color)'>Lås</a></div>";
       h += "<div class='chips'><div class='chip'><b>" + sm.remaining_minutes + " min</b><span>skjermtid igjen i dag</span></div><div class='chip'><b>" + sm.kr_today + " / " + sm.money_day_cap + " kr</b><span>i dag</span></div><div class='chip'><b>" + sm.kr_week_total + " kr</b><span>denne uka</span></div></div>";
       if (sm.active_session) { h += "<div class='msg warn'>Økt i gang: " + esc((d.device_info[sm.active_session.device] || {}).name || sm.active_session.device) + ", " + sm.active_session.minutes + " min.</div>"; }
       if (this.msg) { h += "<div class='msg " + this.msg.c + "'>" + esc(this.msg.t) + "</div>"; }
@@ -96,25 +117,12 @@
       var d = this.data, h = "<div class='name'>Hva systemet kan styre</div>";
       Object.keys(d.device_info).forEach(function (k) { var i = d.device_info[k]; h += "<div class='card'><div class='name'>" + esc(i.name) + "</div><div class='meta'>Nå: <span class='lvl'>" + esc(ACT_NAMES[i.level] || i.level) + "</span> · Planlagt: " + esc(ACT_NAMES[i.planned] || i.planned) + "</div></div>"; });
       h += "<div class='msg warn'>«Æresord» betyr at Isak må stoppe selv. Systemet kan ikke stenge enheten ennå.</div>";
-      if (!d.is_admin) { return h + "<div class='meta'>Bare administratorer kan koble til eller fjerne enheter.</div>"; }
-      h += "<div class='name' style='margin-top:14px'>Tilkoblede barneenheter</div>";
-      d.tokens.forEach(function (t) {
-        h += "<div class='card'>";
-        if (this.renameId === t.id) {
-          h += "<label>Navn på enheten</label><input type='text' id='rn_" + esc(t.id) + "' maxlength='40' value='" + esc(t.name) + "'><div class='row'><button class='btn' data-rensave='" + esc(t.id) + "'>Lagre</button><button class='btn alt' data-rencancel='1'>Avbryt</button></div>";
-        } else {
-          h += "<div class='name'>" + esc(t.name) + (t.revoked ? " <span class='lvl'>trukket tilbake</span>" : "") + "</div><div class='meta'>Koblet " + this.when(t.created) + "</div>";
-          h += "<div class='row'><button class='btn alt' data-ren='" + esc(t.id) + "'>Gi nytt navn</button>" + (t.revoked ? "" : "<button class='btn red' data-run='token_revoke' data-p='" + esc(JSON.stringify({ token_id: t.id })) + "' data-ok='Enheten er koblet fra.'>Koble fra</button>") + "</div>";
-        }
-        h += "</div>";
-      }, this);
-      h += "<label>Navn på ny enhet</label><input type='text' id='pairname' maxlength='40' placeholder='F.eks. iPad Air, Isaks telefon' value='" + esc(this.pairName || "") + "'>";
-      h += "<div class='row'><button class='btn' data-pair='1'>Lag ny kode</button></div>";
-      if (this.pair) { h += "<div class='card'><div class='meta'>Skriv inn på barnets enhet under «Isak». Gjelder i " + this.pair.valid_minutes + " minutter, brukes én gang.</div><div class='code'>" + esc(this.pair.code) + "</div></div>"; }
+      h += "<div class='msg good'>Isaks side trenger ingen kode. Den kan bare melde oppdrag og starte eller stoppe skjermtid innenfor reglene, aldri godkjenne.</div>";
       return h;
     }
     bind() {
       var s = this, q = function (sel, fn) { [].forEach.call(s.shadowRoot.querySelectorAll(sel), function (el) { el.addEventListener("click", function () { fn(el); }); }); };
+      q("[data-lock]", function () { s.ws("pin_lock").then(function () { s.gate = "unlock"; s.data = null; s.pinMsg = null; s.render(); }); });
       q("[data-tab]", function (el) { s.tab = el.getAttribute("data-tab"); s.msg = null; s.render(); });
       q("[data-run]", function (el) { s.run(el.getAttribute("data-run"), JSON.parse(el.getAttribute("data-p") || "{}"), el.getAttribute("data-ok")); });
       q("[data-new]", function () { s.edit = { id: "", name: "", description: "", category: "", minutes: 10, kr: 5, max_per_day: 1, weekdays_only: false, active: true }; s.render(); });
@@ -126,18 +134,6 @@
       });
       q("[data-reset]", function () { if (s.confirmReset) { s.confirmReset = false; s.run("reset", {}, "Alt er nullstilt."); } else { s.confirmReset = true; s.render(); } });
       q("[data-del]", function (el) { var id = el.getAttribute("data-del"); if (s.confirmDel === id) { s.confirmDel = null; s.run("task_delete", { id: id }, "Oppdraget er slettet."); } else { s.confirmDel = id; s.render(); } });
-      q("[data-pair]", function () {
-        var nm = (s.shadowRoot.getElementById("pairname").value || "").trim() || "Isak sin enhet"; s.pairName = "";
-        s.ws("pairing_create", { name: nm }).then(function (r) { s.pair = r; s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Det gikk ikke." }; s.render(); });
-      });
-      q("[data-ren]", function (el) { s.renameId = el.getAttribute("data-ren"); s.render(); });
-      q("[data-rencancel]", function () { s.renameId = null; s.render(); });
-      q("[data-rensave]", function (el) {
-        var id = el.getAttribute("data-rensave"), v = (s.shadowRoot.getElementById("rn_" + id).value || "").trim();
-        if (!v) { s.msg = { c: "bad", t: "Navnet kan ikke være tomt." }; s.render(); return; }
-        s.renameId = null; s.run("token_rename", { token_id: id, name: v }, "Navnet er lagret.");
-      });
-      var pn = s.shadowRoot.getElementById("pairname"); if (pn) { pn.addEventListener("input", function () { s.pairName = pn.value; }); }
       q("[data-save]", function () {
         var g = function (id) { return s.shadowRoot.getElementById(id); };
         var t = { name: g("f_name").value, description: g("f_desc").value, category: g("f_cat").value, minutes: parseInt(g("f_min").value || "0", 10), kr: parseInt(g("f_kr").value || "0", 10), max_per_day: parseInt(g("f_max").value || "1", 10), weekdays_only: g("f_wd").checked, active: g("f_act").checked };

@@ -4,6 +4,13 @@
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
 
+## 0.2.0
+- Isaks side trenger ikke lenger kode. Parkoblingen med engangskode, enhetsnøklene og tjenestene `create_pairing_code`, `create_child_token` og `revoke_child_token` er fjernet, og «Tilkoblede barneenheter» er borte fra Enheter-fanen. Barne-API-et er fortsatt smalt: det kan bare melde oppdrag, starte og stoppe økter, be om sparing og melde bøker, aldri godkjenne eller endre saldo.
+- Voksensiden «Oppdrag» har nå PIN (4–8 siffer) i tillegg til Home Assistant-innlogging. Første voksne som åpner siden velger PIN. PIN lagres bare som saltet scrypt-hash. Opplåsingen gjelder per bruker, holdes i minnet (HA-omstart låser igjen) og forlenges av handlinger, ikke av automatisk oppdatering. Den utløper etter 10 minutter uten handlinger. Fem feil PIN-forsøk sperrer alle forsøk i 10 minutter. Knappen «Lås» låser med en gang.
+- Alle foreldrekommandoer (godkjenn, bonustid, nullstill, oppdrag) krever opplåst PIN på serveren, ikke bare i panelet. Nye kommandoer: `pin_status`, `pin_setup`, `pin_unlock`, `pin_lock`. Ny tjeneste `familie_oppdrag.reset_pin` (bare administrator) fjerner PIN-en hvis den er glemt.
+- Godkjenning fra varsel på telefonen (handlingsknapper) kontrolleres fortsatt med forelder-bruker og krever ikke PIN.
+- Gamle enhetsnøkler i lagringen ignoreres og fjernes ved neste lagring.
+
 ## 0.1.12
 - Nintendo Switch vises som «Stoppes automatisk» på barnesiden (huset låser konsollen når tiden er ute), og teksten under økta og i bunnen er tilpasset. Andre enheter viser fortsatt «Du stopper selv». Cache-nøkkelen for panelet (PANEL_VERSION) er oppdatert, ellers viser nettleseren den gamle barnesiden. «Mamma» er byttet ut med «Stine» i tekstene på barnesiden.
 

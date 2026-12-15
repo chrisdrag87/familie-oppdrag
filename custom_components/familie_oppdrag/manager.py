@@ -2,12 +2,8 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import hmac
 import json
 import logging
-import secrets
-import time
 from datetime import datetime
 from typing import Any, Callable
 
@@ -21,6 +17,7 @@ from .const import (
     HISTORY_FILE, STORAGE_KEY, STORAGE_VERSION,
 )
 from .engine import Engine, EngineError, default_tasks
+from .pin import PinGate
 
 _LOGGER = logging.getLogger(__name__)
 PANEL_PATH = "/familie-oppdrag"
@@ -34,10 +31,6 @@ DEVICE_INFO = {
 CONFIG_EVENT_TYPES = {"task_config_changed", "task_deleted"}
 
 
-def _hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
 class Manager:
     def __init__(self, hass: HomeAssistant, options: dict[str, Any]):
         self.hass = hass
@@ -45,11 +38,8 @@ class Manager:
         self._store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self._lock = asyncio.Lock()
         self.engine = Engine()
-        self.tokens: list[dict] = []
+        self.pin = PinGate()
         self.history_path = hass.config.path(HISTORY_DIR, HISTORY_FILE)
-        self.failed_token_attempts = 0
-        self._pairings: dict[str, dict] = {}  # kode -> {name, expires}
-        self._pair_fail: list[float] = []
         self._listeners: list[Callable[[], None]] = []
         self._warned: set[str] = set()  # økter som allerede har fått 10-minuttersvarsel
 
@@ -59,7 +49,7 @@ class Manager:
         tasks = data.get("tasks") or default_tasks()
         events = await self.hass.async_add_executor_job(self._read_history)
         self.engine = Engine(tasks=tasks, settings=data.get("settings"), events=events)
-        self.tokens = data.get("tokens", [])
+        self.pin = PinGate(data.get("pin"))
         if not data:
             await self._save_store()
 
@@ -90,7 +80,7 @@ class Manager:
 
     async def _save_store(self) -> None:
         await self._store.async_save({
-            "tasks": self.engine.tasks, "settings": self.engine.settings, "tokens": self.tokens,
+            "tasks": self.engine.tasks, "settings": self.engine.settings, "pin": self.pin.record,
         })
 
     # ---------- tilgang ----------
@@ -114,41 +104,6 @@ class Manager:
             if user:
                 return user.name or "forelder"
         return "forelder"
-
-    def create_token(self, name: str) -> str:
-        token = secrets.token_urlsafe(32)
-        self.tokens.append({"id": secrets.token_hex(4), "name": name[:40], "hash": _hash(token),
-                            "created": dt_util.utcnow().isoformat(), "revoked": False})
-        return token
-
-    # ---------- paring (kort engangskode i stedet for å skrive en lang nøkkel) ----------
-    def create_pairing(self, name: str) -> dict:
-        code = f"{secrets.randbelow(10**6):06d}"
-        self._pairings[code] = {"name": name[:40], "expires": time.time() + 600}
-        return {"code": code, "valid_minutes": 10}
-
-    def redeem_pairing(self, code: str) -> str | None:
-        """Bytt en gyldig engangskode mot en enhetsnøkkel. Låses etter 5 feil på 10 minutter."""
-        now = time.time()
-        self._pair_fail = [t for t in self._pair_fail if now - t < 600]
-        self._pairings = {c: p for c, p in self._pairings.items() if p["expires"] > now}
-        if len(self._pair_fail) >= 5:
-            return None
-        p = self._pairings.pop(str(code).strip(), None)
-        if p is None:
-            self._pair_fail.append(now)
-            return None
-        return self.create_token(p["name"])
-
-    def verify_token(self, token: str | None) -> dict | None:
-        if not token:
-            return None
-        h = _hash(token)
-        for t in self.tokens:
-            if not t["revoked"] and hmac.compare_digest(t["hash"], h):
-                return t
-        self.failed_token_attempts += 1
-        return None
 
     # ---------- handlinger ----------
     def add_listener(self, cb: Callable[[], None]) -> Callable[[], None]:
@@ -183,7 +138,7 @@ class Manager:
         self._notify_listeners()
         return result
 
-    async def save_tokens(self) -> None:
+    async def save_pin(self) -> None:
         async with self._lock:
             await self._save_store()
 

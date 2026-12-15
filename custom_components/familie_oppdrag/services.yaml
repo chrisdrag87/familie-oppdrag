@@ -19,13 +19,5 @@ grant_bonus:
     minutes: {required: true, example: 15, selector: {number: {min: 5, max: 120, step: 5, unit_of_measurement: min}}}
     reason: {required: false, example: "Hjalp til med oppvasken", selector: {text: {}}}
 mark_payout: {}
-create_child_token:
-  fields:
-    name: {required: true, example: "iPad stue", selector: {text: {}}}
-revoke_child_token:
-  fields:
-    id: {required: true, selector: {text: {}}}
-create_pairing_code:
-  fields:
-    name: {required: true, example: "iPad stue", selector: {text: {}}}
+reset_pin: {}
 reset_child: {}

@@ -115,13 +115,10 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   var API = '/api/familie_oppdrag/barn/';
   var inHA = false;
   try { inHA = window.top !== window.self; } catch (e) { inHA = true; }
-  var LS = 'fo_token';
   var root = document.getElementById('root');
   var state = null, tab = 'oppdrag', offset = 0, err = '', info = '', busy = false;
   var pendingSid = {}, pick = { device: null, minutes: null }, modal = null, bookText = '';
 
-  function store(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) {} }
-  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
   function h(tag, attrs, kids) {
     var el = document.createElement(tag);
@@ -143,7 +140,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   }
 
   function call(path, body) {
-    var opt = { headers: { 'X-Familie-Token': load(LS) || '' }, cache: 'no-store' };
+    var opt = { headers: {}, cache: 'no-store' };
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     return fetch(API + path, opt).then(function (r) {
       return r.json().then(function (j) { return { status: r.status, json: j }; }, function () { return { status: r.status, json: {} }; });
@@ -151,7 +148,6 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   }
 
   function apply(res) {
-    if (res.status === 401) { store(LS, null); state = null; err = ''; render(); return false; }
     if (res.status >= 400) { err = (res.json && res.json.message) || 'Noe gikk galt.'; return false; }
     state = res.json; err = '';
     offset = Date.parse(state.now) - Date.now();
@@ -159,7 +155,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   }
 
   function refresh() {
-    if (!load(LS) || busy) { return; }
+    if (busy) { return; }
     call('state').then(function (r) { if (apply(r)) { err = ''; } render(); }, function () { err = 'Får ikke kontakt. Prøver igjen straks.'; render(); });
   }
 
@@ -179,29 +175,6 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     if (d.toDateString() === n.toDateString()) { return 'I dag ' + hhmm(iso); }
     var names = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
     return names[d.getDay()] + ' ' + hhmm(iso);
-  }
-
-  // ---------- paring ----------
-  function renderPair() {
-    var inp = h('input', { type: 'tel', 'class': 'code', maxlength: '6', placeholder: '000000', autocomplete: 'off' });
-    var m = h('div', { 'class': 'msg bad hide' });
-    function go() {
-      var code = inp.value.replace(/\D/g, '');
-      if (code.length !== 6) { m.textContent = 'Skriv inn alle 6 sifrene.'; m.className = 'msg bad'; return; }
-      fetch(API + 'pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
-        .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
-        .then(function (r) {
-          if (r.status === 200 && r.json.token) { store(LS, r.json.token); refresh(); }
-          else { m.textContent = (r.json && r.json.message) || 'Det gikk ikke.'; m.className = 'msg bad'; }
-        }, function () { m.textContent = 'Får ikke kontakt med huset.'; m.className = 'msg bad'; });
-    }
-    return h('div', { 'class': 'center' }, [
-      inHA ? null : h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }),
-      h('div', { 'class': 'h2', text: 'Koble til denne iPaden' }),
-      h('p', { 'class': 'note', text: 'Be Stine eller pappa lage en kode. Skriv den inn her.' }),
-      inp, h('div', { style: 'height:12px' }), m,
-      h('button', { 'class': 'btn', onclick: go, text: 'Koble til' })
-    ]);
   }
 
   // ---------- deler ----------
@@ -379,7 +352,6 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     var scroll = root.firstChild && root.firstChild.querySelector ? root.firstChild.querySelector('.body') : null;
     var keep = scroll ? scroll.scrollTop : 0;
     root.innerHTML = '';
-    if (!load(LS)) { root.appendChild(renderPair()); return; }
     if (!state) { root.appendChild(h('div', { 'class': 'center' }, [h('p', { 'class': 'note', text: err || 'Laster …' })])); return; }
     var waiting = state.submissions.filter(function (s) { return s.status === 'venter'; }).length;
     var tabs = [['oppdrag', 'Oppdrag'], ['spille', 'Spille'], ['bok', 'Bok'], ['hist', 'Historikk']].map(function (t) {

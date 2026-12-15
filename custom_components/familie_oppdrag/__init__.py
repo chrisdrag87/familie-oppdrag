@@ -11,7 +11,7 @@ from pathlib import Path
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import Event, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
@@ -48,7 +48,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 PANEL_URL = "familie-oppdrag"
 CHILD_PANEL_URL = "isak"
 STATIC_URL = "/familie_oppdrag_static"
-PANEL_VERSION = "0.1.12"
+PANEL_VERSION = "0.2.0"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -86,21 +86,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def reset(call):
         await _run(call, "reset", {})
 
-    async def token_create(call: ServiceCall) -> ServiceResponse:
+    async def pin_reset(call: ServiceCall) -> None:
         mgr = _mgr(hass)
-        token = mgr.create_token(call.data["name"])
-        await mgr.save_tokens()
-        return {"token": token, "note": "Vises bare én gang. Legg den inn på barnets enhet."}
-
-    async def pairing_create(call: ServiceCall) -> ServiceResponse:
-        return _mgr(hass).create_pairing(call.data["name"])
-
-    async def token_revoke(call: ServiceCall) -> None:
-        mgr = _mgr(hass)
-        for t in mgr.tokens:
-            if t["id"] == call.data["id"]:
-                t["revoked"] = True
-        await mgr.save_tokens()
+        mgr.pin.clear()
+        await mgr.save_pin()
 
     for name, fn, schema in (
         ("approve_task", approve, {vol.Required("sid"): cv.string}),
@@ -112,15 +101,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                                 vol.Optional("reason"): cv.string}),
         ("mark_payout", payout, {}),
         ("reset_child", reset, {}),
-        ("revoke_child_token", token_revoke, {vol.Required("id"): cv.string}),
+        ("reset_pin", pin_reset, {}),
     ):
         async_register_admin_service(hass, DOMAIN, name, fn, vol.Schema(schema))
-    async_register_admin_service(hass, DOMAIN, "create_pairing_code", pairing_create,
-                                 vol.Schema({vol.Required("name"): cv.string}),
-                                 supports_response=SupportsResponse.ONLY)
-    async_register_admin_service(hass, DOMAIN, "create_child_token", token_create,
-                                 vol.Schema({vol.Required("name"): cv.string}),
-                                 supports_response=SupportsResponse.ONLY)
     return True
 
 
