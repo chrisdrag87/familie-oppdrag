@@ -198,7 +198,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     return h('div', { 'class': 'center' }, [
       inHA ? null : h('a', { 'class': 'back', href: '/ipad/', text: '\u2039 Hjem' }),
       h('div', { 'class': 'h2', text: 'Koble til denne iPaden' }),
-      h('p', { 'class': 'note', text: 'Be mamma eller pappa lage en kode. Skriv den inn her.' }),
+      h('p', { 'class': 'note', text: 'Be Stine eller pappa lage en kode. Skriv den inn her.' }),
       inp, h('div', { style: 'height:12px' }), m,
       h('button', { 'class': 'btn', onclick: go, text: 'Koble til' })
     ]);
@@ -316,12 +316,12 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     var sm = state.summary, st = state.settings, box = h('div', { style: 'margin-top:22px;border-top:2px solid #EEE9DB;padding-top:14px' });
     box.appendChild(h('div', { 'class': 'h2', text: 'Spare tid til i morgen' }));
     var pend = state.carries.filter(function (c) { return c.status === 'venter'; });
-    if (pend.length) { box.appendChild(h('div', { 'class': 'msg warn', text: 'Du har spurt om å spare ' + pend[0].minutes + ' min. Venter på mamma eller pappa.' })); return box; }
+    if (pend.length) { box.appendChild(h('div', { 'class': 'msg warn', text: 'Du har spurt om å spare ' + pend[0].minutes + ' min. Venter på Stine eller pappa.' })); return box; }
     var opts = [10, 20, 30].filter(function (m) { return m <= st.carryover_max_per_day && m <= sm.remaining_minutes; });
     if (!opts.length) { box.appendChild(h('p', { 'class': 'note', text: 'Du har ikke tid nok å spare akkurat nå.' })); return box; }
-    box.appendChild(h('p', { 'class': 'note', text: 'Mamma eller pappa må si ja. Spart tid kan brukes de neste ' + st.carryover_expiry_days + ' dagene, og du kan aldri få mer enn ' + sm.daily_max + ' min på én dag.' }));
+    box.appendChild(h('p', { 'class': 'note', text: 'Stine eller pappa må si ja. Spart tid kan brukes de neste ' + st.carryover_expiry_days + ' dagene, og du kan aldri få mer enn ' + sm.daily_max + ' min på én dag.' }));
     var row = h('div', { 'class': 'row' }, opts.map(function (m) {
-      return h('button', { 'class': 'min', onclick: function () { act('carry', { minutes: m }, 'Sendt til mamma og pappa.'); }, text: 'Spar ' + m + ' min' });
+      return h('button', { 'class': 'min', onclick: function () { act('carry', { minutes: m }, 'Sendt til Stine og pappa.'); }, text: 'Spar ' + m + ' min' });
     }));
     box.appendChild(row);
     return box;
@@ -330,14 +330,14 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   function bookView() {
     var kids = [
       h('div', { 'class': 'h2', text: 'Jeg har lest en bok' }),
-      h('p', { 'class': 'note', text: 'Skriv tittelen. Mamma eller pappa godkjenner, og så får du ' + state.settings.book_bonus_kr + ' kr. Det telles ikke med i maks for uka.' })
+      h('p', { 'class': 'note', text: 'Skriv tittelen. Stine eller pappa godkjenner, og så får du ' + state.settings.book_bonus_kr + ' kr. Det telles ikke med i maks for uka.' })
     ];
     var inp = h('input', { type: 'text', placeholder: 'Boktittel', value: bookText, maxlength: '120' });
     inp.addEventListener('input', function () { bookText = inp.value; });
     kids.push(inp);
     kids.push(h('button', { 'class': 'btn', onclick: function () {
       if (!bookText.trim()) { err = 'Skriv tittelen først.'; render(); return; }
-      var t = bookText; bookText = ''; act('book', { title: t }, 'Sendt til mamma og pappa.');
+      var t = bookText; bookText = ''; act('book', { title: t }, 'Sendt til Stine og pappa.');
     }, text: 'Send inn' }));
     var books = state.books.map(function (b) {
       var s = b.status === 'godkjent' ? 'Godkjent' : (b.status === 'avslatt' ? 'Ikke godkjent' : 'Venter');
@@ -406,18 +406,18 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
 
   function modalView() {
     var t = modal.task;
-    var ta = h('textarea', { rows: '2', placeholder: 'Vil du si noe til mamma eller pappa? (valgfritt)', maxlength: '200' });
+    var ta = h('textarea', { rows: '2', placeholder: 'Vil du si noe til Stine eller pappa? (valgfritt)', maxlength: '200' });
     ta.value = modal.msg;
     ta.addEventListener('input', function () { modal.msg = ta.value; });
     return h('div', { 'class': 'modal' }, [h('div', { 'class': 'sheet' }, [
       h('div', { 'class': 'h2', text: t.name }),
-      h('p', { 'class': 'note', text: 'Har du gjort dette? Mamma eller pappa ser på det og godkjenner. Du får tid og penger først når de har sagt ja.' }),
+      h('p', { 'class': 'note', text: 'Har du gjort dette? Stine eller pappa ser på det og godkjenner. Du får tid og penger først når de har sagt ja.' }),
       ta,
       h('div', { 'class': 'row', style: 'margin-top:8px' }, [
         h('button', { 'class': 'btn', style: 'margin-right:10px', onclick: function () {
           var sid = pendingSid[t.id] || (pendingSid[t.id] = rid());
           var msg = modal.msg; modal = null;
-          act('submit', { sid: sid, task_id: t.id, message: msg }, 'Sendt! Nå venter vi på mamma eller pappa.').then(function () { delete pendingSid[t.id]; });
+          act('submit', { sid: sid, task_id: t.id, message: msg }, 'Sendt! Nå venter vi på Stine eller pappa.').then(function () { delete pendingSid[t.id]; });
         }, text: 'Ja, send' }),
         h('button', { 'class': 'btn alt', onclick: function () { modal = null; render(); }, text: 'Avbryt' })
       ])
