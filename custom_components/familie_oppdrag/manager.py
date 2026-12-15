@@ -24,9 +24,9 @@ from .engine import Engine, EngineError, default_tasks
 
 _LOGGER = logging.getLogger(__name__)
 PANEL_PATH = "/familie-oppdrag"
-# Ærlig status per enhet. "aeresord" = systemet kan ikke stoppe enheten selv (ennå).
+# Ærlig status per enhet. "aeresord" = systemet kan ikke stoppe enheten selv (ennå); "automatisk" = huset låser enheten når tiden er ute.
 DEVICE_INFO = {
-    "switch": {"name": "Nintendo Switch", "level": "aeresord", "planned": "automatisk"},
+    "switch": {"name": "Nintendo Switch", "level": "automatisk", "planned": "automatisk"},
     "ps5": {"name": "PlayStation 5", "level": "aeresord", "planned": "delvis"},
     "pc": {"name": "PC", "level": "aeresord", "planned": "delvis"},
     "iphone": {"name": "iPhone", "level": "aeresord", "planned": "med foreldrehjelp"},

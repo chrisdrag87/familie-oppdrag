@@ -247,7 +247,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
       var nm = (state.device_info[s.device] || {}).name || s.device;
       kids.push(h('div', { 'class': 'h2', text: 'Du spiller nå: ' + nm }));
       kids.push(h('div', { 'class': 'big', id: 'cd', text: countdown(s) }));
-      kids.push(h('p', { 'class': 'note', text: 'Når tiden er ute, skal du stoppe selv. Stopper du tidligere, får du resten tilbake.' }));
+      kids.push(h('p', { 'class': 'note', text: ((state.device_info[s.device] || {}).level === 'automatisk') ? 'Når tiden er ute, låser Switchen seg selv. Stopper du tidligere, får du resten tilbake.' : 'Når tiden er ute, skal du stoppe selv. Stopper du tidligere, får du resten tilbake.' }));
       kids.push(h('button', { 'class': 'btn red', onclick: function () { act('session/stop', {}, 'Økten er stoppet.'); }, text: 'Stopp nå' }));
       return h('div', null, kids);
     }
@@ -259,7 +259,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     var devs = state.settings.devices.map(function (d) {
       var di = state.device_info[d] || { name: d, level: 'aeresord' };
       return h('button', { 'class': 'dev' + (pick.device === d ? ' on' : ''), onclick: function () { pick.device = d; render(); } }, [
-        h('b', { text: di.name }), h('span', { 'class': 'lvl', text: 'Du stopper selv' })
+        h('b', { text: di.name }), h('span', { 'class': 'lvl', text: di.level === 'automatisk' ? 'Stoppes automatisk' : 'Du stopper selv' })
       ]);
     });
     kids.push(h('div', { 'class': 'grid devgrid' }, devs));
@@ -307,7 +307,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
       kids.push(startBtn);
       paint();
     }
-    kids.push(h('p', { 'class': 'note', style: 'margin-top:14px', text: 'Foreldrene stoler på at du stopper når tiden er ute. Huset kan ikke stenge spillet for deg ennå.' }));
+    kids.push(h('p', { 'class': 'note', style: 'margin-top:14px', text: 'Nintendo Switch låser seg selv når tiden er ute. På de andre enhetene stoler foreldrene på at du stopper selv.' }));
     kids.push(carryView());
     return h('div', null, kids);
   }
