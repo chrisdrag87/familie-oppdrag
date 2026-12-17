@@ -33,6 +33,8 @@ def switch(input_name):
             ["ssh", "-i", KEY, "-o", "UserKnownHostsFile=" + KNOWN_HOSTS,
              "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5",
              "-o", "BatchMode=yes",
+             "-o", "ControlMaster=auto", "-o", "ControlPath=/tmp/ipad-tv-%C.sock",
+             "-o", "ControlPersist=600",
              "root@" + HOST, input_name],
             capture_output=True, timeout=10, text=True,
         )
@@ -188,3 +190,13 @@ def start(ha, body):
             t.start()
             _thread["t"] = t
     return 200, {"ok": True}
+
+
+def stop(ha):
+    """Isak forlot HDMI-inngangen (Hjem-tasten): avslutt oekten, tiden som er igjen gaar tilbake."""
+    _track["device"] = None
+    try:
+        code, resp, _ = ha("POST", "/api/familie_oppdrag/barn/session/stop", {})
+    except Exception:
+        return 502, {"error": "ha"}
+    return 200, {"ok": True, "ha": code}

@@ -30,3 +30,9 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 - TV-en kan ikke fortelle at en HDMI-inngang har «ingen signal», så skjermspareren avgjøres bare av at LG-appen er i forgrunnen.
 - Hvis TV-en slås av midt i en økt, går tiden likevel videre i Familie-oppdrag.
 - Sikkerhetskopier etter utlegg 2026-12-17: `index.html.bak-1217b`, `tv.py.bak-1217b` og `bff.py.bak-1217b` på CT 110.
+
+## Hjem-tasten og hendelsesbasert vakt (0.3.1)
+
+- `isakhome-watch.sh` abonnerer paa `getForegroundAppInfo` (webOS sender en linje hver gang forgrunnsappen byttes), saa TV-en sendes hjem naermest umiddelbart. Et sikkerhetsnett sjekker i tillegg hvert 15. sekund.
+- Under en aktiv okt finnes `/tmp/isakhdmi` (tillatt inngang). Naar Isak har sett inngangen (`/tmp/isakseen`) og saa forlater den (Hjem-tast, annen app, hjemskjermen), kaller vakten `POST /tv/api/stop`, som avslutter oekten i Familie-oppdrag. Tid som ikke er brukt gaar tilbake, som paa kjokken-iPaden.
+- Ny BFF-rute: `POST /tv/stop` (`tv.stop(ha)`).
