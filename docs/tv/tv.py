@@ -200,3 +200,75 @@ def stop(ha):
     except Exception:
         return 502, {"error": "ha"}
     return 200, {"ok": True, "ha": code}
+
+
+# ---------- telemetri fra TV-en -> HA-sensorer + 10-minutters-varsel paa skjermen ----------
+_tele = {"seen": 0.0, "off_sent": True, "toast_sid": None, "wd": False}
+
+
+def _put(ha, entity, state, attrs):
+    try:
+        ha("POST", "/api/states/" + entity, {"state": state, "attributes": attrs})
+    except Exception:
+        pass
+
+
+def _tele_watchdog(ha):
+    """Faar vi ikke noe fra TV-en paa 150 s (av/standby/frakoblet), settes TV-en til av."""
+    while True:
+        time.sleep(30)
+        if not _tele["off_sent"] and time.time() - _tele["seen"] > 150:
+            _tele["off_sent"] = True
+            _put(ha, "binary_sensor.isak_tv_pa", "off", {"friendly_name": "Isak TV på", "device_class": "power"})
+            _put(ha, "sensor.isak_tv_app", "frakoblet", {"friendly_name": "Isak TV app", "icon": "mdi:television-off"})
+
+
+def _due_toast(ha):
+    """Gir teksten som skal vises paa TV-en naar det er 10 min igjen av en okt (en gang per okt)."""
+    barn = _barn(ha)
+    act = ((barn or {}).get("summary") or {}).get("active_session")
+    if not act or act.get("minutes", 0) <= 10 or act.get("session_id") == _tele["toast_sid"]:
+        return None
+    try:
+        from datetime import datetime
+        ends = datetime.fromisoformat(act["ends"])
+        rem = (ends - datetime.now(ends.tzinfo)).total_seconds()
+    except Exception:
+        return None
+    if 0 < rem <= 600:
+        _tele["toast_sid"] = act.get("session_id")
+        return "Det er 10 minutter skjermtid igjen!"
+    return None
+
+
+def telemetry(ha, body):
+    try:
+        up = float(body.get("uptime", 0))
+        load = float(body.get("load", 0))
+        mem = float(body.get("mem_used_pct", 0))
+        temp = float(body.get("temp", 0))
+    except Exception:
+        return 400, {"error": "ugyldig"}
+    power = str(body.get("power", ""))[:20]
+    app = str(body.get("app", ""))[:60] or "ukjent"
+    on = power == "Active"
+    _put(ha, "binary_sensor.isak_tv_pa", "on" if on else "off", {"friendly_name": "Isak TV på", "device_class": "power"})
+    _put(ha, "sensor.isak_tv_oppetid", round(up / 3600.0, 1),
+         {"friendly_name": "Isak TV oppetid", "unit_of_measurement": "h", "device_class": "duration", "state_class": "measurement"})
+    _put(ha, "sensor.isak_tv_minnebruk", round(mem, 0),
+         {"friendly_name": "Isak TV minnebruk", "unit_of_measurement": "%", "state_class": "measurement", "icon": "mdi:memory"})
+    _put(ha, "sensor.isak_tv_temperatur", round(temp, 0),
+         {"friendly_name": "Isak TV temperatur", "unit_of_measurement": "°C", "device_class": "temperature", "state_class": "measurement"})
+    _put(ha, "sensor.isak_tv_belastning", round(load, 1),
+         {"friendly_name": "Isak TV belastning", "state_class": "measurement", "icon": "mdi:chip"})
+    _put(ha, "sensor.isak_tv_app", app, {"friendly_name": "Isak TV app", "icon": "mdi:television"})
+    _tele["seen"] = time.time()
+    _tele["off_sent"] = False
+    if not _tele["wd"]:
+        _tele["wd"] = True
+        threading.Thread(target=_tele_watchdog, args=(ha,), daemon=True).start()
+    res = {"ok": True}
+    toast = _due_toast(ha)
+    if toast:
+        res["toast"] = toast
+    return 200, res

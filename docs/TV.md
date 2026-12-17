@@ -36,3 +36,8 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 - `isakhome-watch.sh` abonnerer paa `getForegroundAppInfo` (webOS sender en linje hver gang forgrunnsappen byttes), saa TV-en sendes hjem naermest umiddelbart. Et sikkerhetsnett sjekker i tillegg hvert 15. sekund.
 - Under en aktiv okt finnes `/tmp/isakhdmi` (tillatt inngang). Naar Isak har sett inngangen (`/tmp/isakseen`) og saa forlater den (Hjem-tast, annen app, hjemskjermen), kaller vakten `POST /tv/api/stop`, som avslutter oekten i Familie-oppdrag. Tid som ikke er brukt gaar tilbake, som paa kjokken-iPaden.
 - Ny BFF-rute: `POST /tv/stop` (`tv.stop(ha)`).
+
+## TV-sensorer og 10-minuttersvarsel paa TV-en
+
+- `isakhome-telemetry.sh` (startes fra `isakhome-start.sh`) sender hvert minutt oppetid, belastning, minnebruk, temperatur, stroemtilstand og forgrunnsapp til `POST /tv/api/telemetry` (CT 110). Serveren oppretter `binary_sensor.isak_tv_pa` og `sensor.isak_tv_*` i HA via states-APIet (forsvinner ved HA-omstart til neste melding). Ingen melding paa 150 s => TV av.
+- Svaret kan inneholde `toast`: naar det er 10 minutter igjen av en okt viser TV-en en melding (`luna-send -a com.webos.app.notificationcenter ... createToast`; uten `-a` gir webOS "Unknown Source").
