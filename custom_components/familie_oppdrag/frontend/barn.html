@@ -220,7 +220,9 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
       var nm = (state.device_info[s.device] || {}).name || s.device;
       kids.push(h('div', { 'class': 'h2', text: 'Du spiller nå: ' + nm }));
       kids.push(h('div', { 'class': 'big', id: 'cd', text: countdown(s) }));
-      kids.push(h('p', { 'class': 'note', text: ((state.device_info[s.device] || {}).level === 'automatisk') ? 'Når tiden er ute, låser Switchen seg selv. Stopper du tidligere, får du resten tilbake.' : 'Når tiden er ute, skal du stoppe selv. Stopper du tidligere, får du resten tilbake.' }));
+      var notes = { 'switch': 'Når tiden er ute, låser Switchen seg selv.', appletv: 'Når tiden er ute, går TV-en tilbake til hjemskjermen.' };
+      var back = ' Stopper du tidligere, får du resten tilbake.';
+      kids.push(h('p', { 'class': 'note', text: (notes[s.device] || 'Når tiden er ute, skal du stoppe selv.') + back }));
       kids.push(h('button', { 'class': 'btn red', onclick: function () { act('session/stop', {}, 'Økten er stoppet.'); }, text: 'Stopp nå' }));
       return h('div', null, kids);
     }
