@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Isaks rom</title></head>
+<body style="margin:0;background:#070817;color:#b8b9e6;font-family:Arial,sans-serif">
+<div id="m" style="position:absolute;left:0;top:480px;width:1920px;text-align:center;font-size:40px">Starter ...</div>
+<script>
+var U="http://192.168.68.156/tv/";
+function go(){var i=new Image();
+i.onload=function(){location.replace(U);};
+i.onerror=function(){setTimeout(go,3000);};
+i.src=U+"bg.jpg?"+(new Date().getTime());}
+go();
+</script></body></html>

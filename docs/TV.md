@@ -51,3 +51,11 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 - Fargen paa skolefri-dager settes i visningen (roed), ikke i HA-kalenderen.
 - TV av/paa: `turnOffScreen`/`turnOnScreen` (luna `com.webos.service.tvpower/power/`) gir tilstandene `ScreenOff`/`Active` og er testet. Ekte standby (strøm av) og vekking derfra er ikke testet. Apple TV `remote.turn_off` slo ikke av TV-en naar den stod paa hjemskjermen.
 - Telemetri sendes hvert 5. sekund naar en HDMI-inngang er aktiv (raskere retur til hjem etter paaslaa).
+
+## Morgenskjerm (TV)
+
+- `docs/tv/morgen.py` ligger i `/opt/ipad-dash/` paa CT 110 og leverer `GET /tv/morgen` (data fra `calendar.skole_isak`, `weather.hjem` og Familie-oppdrag) og `POST /tv/morgen_done`. `bff.py` har to ekstra ruter. Forhandsvisning: `/tv/?morgen=1` (viser morgendagens data).
+- `docs/tv/index.html` (hjemsiden paa CT 110, `/var/www/html/tv/`) viser morgenskjermen paa skoledager mellom 06:00 og skolestart. OK eller Tilbake paa fjernkontrollen lukker den for resten av dagen.
+- Skoleveien: kjort november-mars, ellers gaar/sykler (enkel maanedsregel).
+- TV-appen `com.chris.isakhome` (`docs/tv/isakhome-app-index.html`) venter til CT 110 svarer foer den apner siden, saa feilen -106 ikke blir staaende naar TV-en vekkes. Virker fra neste kalde oppstart av appen.
+- Vekking fra standby: ikke fullfort. TV-en melder `isWakeOnWifiEnabled: false`, og "av" paa fjernkontrollen satte den ikke i standby i testen.
