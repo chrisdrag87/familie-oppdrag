@@ -207,6 +207,15 @@ _tele = {"seen": 0.0, "off_sent": True, "toast_sid": None, "wd": False}
 
 
 def _put(ha, entity, state, attrs):
+    obj = _MQ_IDS.get(entity)
+    if obj and _MQ.get("ok"):
+        val = str(state)
+        if entity.startswith("binary_sensor."):
+            val = "ON" if str(state).lower() == "on" else "OFF"
+        _mq_pub("isak_tv/" + obj + "/state", val)
+        return
+    if obj and _MQ.get("started"):
+        return
     try:
         ha("POST", "/api/states/" + entity, {"state": state, "attributes": attrs})
     except Exception:
@@ -241,6 +250,26 @@ def _due_toast(ha):
     return None
 
 
+def _tele_home(ha, app):
+    """Sikkerhetsnett uavhengig av minnet: staar TV-en paa en HDMI-inngang uten pagaende okt, skru av Apple TV og send TV-en hjem."""
+    if app not in ("com.webos.app.hdmi1", "com.webos.app.hdmi2"):
+        return
+    now = time.time()
+    if now - _tele.get("home_t", 0) < 30 or (_track["device"] and now - _track["t"] < 20):
+        return
+    barn = _barn(ha)
+    if barn is None or (barn.get("summary") or {}).get("active_session"):
+        return
+    _tele["home_t"] = now
+    if app == "com.webos.app.hdmi1":
+        try:
+            ha("POST", "/api/services/remote/turn_off", {"entity_id": "remote.soverom_isak_appletv_isak"})
+        except Exception:
+            pass
+    _track["device"] = None
+    switch("home")
+
+
 def telemetry(ha, body):
     try:
         up = float(body.get("uptime", 0))
@@ -267,7 +296,11 @@ def telemetry(ha, body):
     if not _tele["wd"]:
         _tele["wd"] = True
         threading.Thread(target=_tele_watchdog, args=(ha,), daemon=True).start()
-        threading.Thread(target=_msg_watch, args=(ha,), daemon=True).start()
+        _mq_start(ha)
+    try:
+        _tele_home(ha, app)
+    except Exception:
+        pass
     res = {"ok": True}
     toast = _due_toast(ha)
     if toast:
@@ -315,3 +348,117 @@ def _msg_watch(ha):
             ha("POST", "/api/services/input_text/set_value", {"entity_id": MSG_ENTITY, "value": ""})
         except Exception:
             pass
+
+
+# ---------- MQTT (egne entiteter med unik ID + meldingsfelt) ----------
+try:
+    import paho.mqtt.client as _mqtt
+except Exception:  # pragma: no cover
+    _mqtt = None
+
+_MQ = {"c": None, "ok": False, "started": False}
+_DEV = {"identifiers": ["isak_tv"], "name": "Isak TV", "manufacturer": "LG", "model": "UJ635V (webOS 3.5)"}
+_AVAIL = "isak_tv/tilgjengelig"
+_ENTS = [
+    ("binary_sensor", "pa", "P\u00e5", {"device_class": "power", "payload_on": "ON", "payload_off": "OFF"}),
+    ("sensor", "oppetid", "Oppetid", {"device_class": "duration", "unit_of_measurement": "h", "state_class": "measurement"}),
+    ("sensor", "minnebruk", "Minnebruk", {"unit_of_measurement": "%", "state_class": "measurement", "icon": "mdi:memory"}),
+    ("sensor", "temperatur", "Temperatur", {"device_class": "temperature", "unit_of_measurement": "\u00b0C", "state_class": "measurement"}),
+    ("sensor", "belastning", "Belastning", {"state_class": "measurement", "icon": "mdi:chip"}),
+    ("sensor", "app", "App", {"icon": "mdi:television"}),
+]
+_MQ_IDS = {c + ".isak_tv_" + o: o for c, o, _n, _e in _ENTS}
+
+
+def _mq_env():
+    d = {}
+    try:  # samme innlogging som nettbrett-modulen (/etc/ipad-dash/mqtt.json + passordfil)
+        cj = json.load(open("/etc/ipad-dash/mqtt.json", encoding="utf-8"))
+        d["MQTT_HOST"] = cj["host"]
+        d["MQTT_PORT"] = str(cj.get("port", 1883))
+        d["MQTT_USER"] = cj["user"]
+        d["MQTT_PASS"] = open(cj["password_file"], encoding="utf-8").read().strip()
+        return d
+    except Exception:
+        d = {}
+    try:
+        with open("/etc/ipad-dash/mqtt.env", encoding="utf-8") as f:
+            for ln in f:
+                if "=" in ln:
+                    k, v = ln.rstrip("\n").split("=", 1)
+                    d[k.strip()] = v
+    except Exception:
+        pass
+    return d
+
+
+def _mq_pub(topic, payload, retain=True):
+    try:
+        if _MQ["c"] is not None:
+            _MQ["c"].publish(topic, payload, qos=0, retain=retain)
+    except Exception:
+        pass
+
+
+def _mq_connect(client, userdata, flags, rc, props=None):
+    try:
+        ok = (rc == 0) or getattr(rc, "value", 1) == 0
+    except Exception:
+        ok = False
+    if not ok:
+        return
+    for comp, obj, name, extra in _ENTS:
+        cfg = {"name": name, "unique_id": "isak_tv_" + obj, "state_topic": "isak_tv/" + obj + "/state",
+               "availability_topic": _AVAIL, "device": _DEV}
+        cfg.update(extra)
+        client.publish("homeassistant/%s/isak_tv/%s/config" % (comp, obj), json.dumps(cfg), qos=0, retain=True)
+    txt = {"name": "Melding", "unique_id": "isak_tv_melding", "command_topic": "isak_tv/melding/set",
+           "state_topic": "isak_tv/melding/state", "availability_topic": _AVAIL, "device": _DEV,
+           "min": 0, "max": 100, "mode": "text", "icon": "mdi:message-text"}
+    client.publish("homeassistant/text/isak_tv/melding/config", json.dumps(txt), qos=0, retain=True)
+    client.publish(_AVAIL, "online", qos=0, retain=True)
+    client.publish("isak_tv/melding/state", "", qos=0, retain=True)
+    client.subscribe("isak_tv/melding/set")
+    _MQ["ok"] = True
+
+
+def _mq_disconnect(client, userdata, *args):
+    _MQ["ok"] = False
+
+
+def _mq_message(client, userdata, msg):
+    try:
+        clean = _clean(msg.payload.decode("utf-8", "ignore").strip())
+    except Exception:
+        return
+    if clean:
+        threading.Thread(target=_toast, args=(clean,), daemon=True).start()
+    client.publish("isak_tv/melding/state", "", qos=0, retain=True)
+
+
+def _mq_start(ha):
+    """Kobler til Mosquitto (bruker/passord fra /etc/ipad-dash/mqtt.env) og rydder bort de gamle REST-sensorene."""
+    if _MQ["started"] or _mqtt is None:
+        return
+    env = _mq_env()
+    if not env.get("MQTT_HOST") or not env.get("MQTT_USER"):
+        return
+    _MQ["started"] = True
+    for eid in list(_MQ_IDS):
+        try:
+            ha("DELETE", "/api/states/" + eid)
+        except Exception:
+            pass
+    try:
+        c = _mqtt.Client(_mqtt.CallbackAPIVersion.VERSION2, client_id="ipad-dash-tv")
+        c.username_pw_set(env["MQTT_USER"], env.get("MQTT_PASS", ""))
+        c.will_set(_AVAIL, "offline", qos=0, retain=True)
+        c.on_connect = _mq_connect
+        c.on_disconnect = _mq_disconnect
+        c.on_message = _mq_message
+        c.reconnect_delay_set(min_delay=2, max_delay=60)
+        c.connect_async(env["MQTT_HOST"], int(env.get("MQTT_PORT", "1883")), 30)
+        c.loop_start()
+        _MQ["c"] = c
+    except Exception:
+        _MQ["started"] = False

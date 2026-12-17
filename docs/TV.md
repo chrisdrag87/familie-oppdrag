@@ -37,11 +37,9 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 - Under en aktiv okt finnes `/tmp/isakhdmi` (tillatt inngang). Naar Isak har sett inngangen (`/tmp/isakseen`) og saa forlater den (Hjem-tast, annen app, hjemskjermen), kaller vakten `POST /tv/api/stop`, som avslutter oekten i Familie-oppdrag. Tid som ikke er brukt gaar tilbake, som paa kjokken-iPaden.
 - Ny BFF-rute: `POST /tv/stop` (`tv.stop(ha)`).
 
-## TV-sensorer og 10-minuttersvarsel paa TV-en
+## TV-sensorer, melding og sikkerhetsnett (MQTT)
 
-- `isakhome-telemetry.sh` (startes fra `isakhome-start.sh`) sender hvert minutt oppetid, belastning, minnebruk, temperatur, stroemtilstand og forgrunnsapp til `POST /tv/api/telemetry` (CT 110). Serveren oppretter `binary_sensor.isak_tv_pa` og `sensor.isak_tv_*` i HA via states-APIet (forsvinner ved HA-omstart til neste melding). Ingen melding paa 150 s => TV av.
+- `isakhome-telemetry.sh` sender hvert minutt oppetid, belastning, minnebruk, temperatur, stroemtilstand og forgrunnsapp til `POST /tv/api/telemetry` (CT 110). Serveren publiserer dem via MQTT discovery (enhet "Isak TV": `binary_sensor.isak_tv_pa`, `sensor.isak_tv_oppetid/_minnebruk/_temperatur/_belastning/_app`) med samme innlogging som nettbrett-modulen (`/etc/ipad-dash/mqtt.json` + passordfil). Uten MQTT-oppsett brukes states-APIet som reserve. Ingen melding paa 150 s => TV av.
 - Svaret kan inneholde `toast`: naar det er 10 minutter igjen av en okt viser TV-en en melding (`luna-send -a com.webos.app.notificationcenter ... createToast`; uten `-a` gir webOS "Unknown Source").
-
-## Melding til TV-en fra HA
-
-`input_text.isak_tv_melding` (HA-hjelper): skriv en tekst og trykk Enter. CT 110 sjekker feltet hvert 3. sekund, viser teksten som melding paa Isaks TV (`toast <tekst>` i `tv-switch.sh`, bare A-Z, 0-9 og ` .,!?:-`; aeoeaa erstattes) og toemmer feltet.
+- `text.isak_tv_melding` (MQTT text-entitet): tekst som skrives der vises paa TV-en (`toast <tekst>` i `tv-switch.sh`; bare A-Z, 0-9 og ` .,!?:-`, aeoeaa erstattes, maks 100 tegn).
+- Sikkerhetsnett: staar TV-en paa HDMI uten pagaende okt (sjekkes ved hver telemetrimelding), skrus Apple TV av og TV-en sendes hjem. Fungerer uavhengig av serverens minne (omstart).
