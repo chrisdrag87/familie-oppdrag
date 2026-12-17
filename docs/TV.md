@@ -8,7 +8,7 @@ Hjemskjermen på Isaks LG-TV (UJ635V, webOS 3.5, rootet) viser klokke, temperatu
 | `docs/tv/index.html` | nginx på CT 110, `/var/www/html/tv/` | Selve TV-siden (ES5, Chromium 38). Bakgrunnen er ett ferdigrendret bilde `base.jpg`; bare tekst og fokusramme ligger oppå, ellers blir TV-en treg. |
 | `docs/tv/tv.py` | `/opt/ipad-dash/tv.py` (tjenesten `ipad-dash`) | Henter tilstand fra HA og Familie-oppdrag, starter økter, bytter inngang og sender TV-en hjem når økten er over. |
 | `docs/tv/tv-switch.sh` | TV-en, `/home/root/bin/` | Tvungen SSH-kommando. Tillater bare `hdmi1`, `hdmi2` og `home`. |
-| `docs/tv/isakhome-watch.sh` | TV-en, `/home/root/bin/` | Går til hjemskjermen når LG-skjermspareren dukker opp, men ikke mens en økt på HDMI pågår. |
+| `docs/tv/isakhome-watch.sh` | TV-en, `/home/root/bin/` | Holder TV-en på hjemskjermen: sender HDMI, TV-kanaler, LG-hjem, skjermsparer og andre apper tilbake hjem, bortsett fra HDMI-inngangen en pågående økt har åpnet. Sjekker hvert 4. sekund, også etter at TV-en er vekket fra standby. |
 | App `com.chris.isakhome` | TV-en | Liten app som peker på `http://<CT 110>/tv/`. Startes etter oppstart og når LG-skjermspareren dukker opp. |
 
 nginx (kun lokalnett): `/tv/api/` går til `http://127.0.0.1:8099/tv/` i `ipad-dash`, `/tv/` er statiske filer. Ruter i `ipad-dash`: `GET /tv/state`, `POST /tv/start`, `POST /tv/light`, `POST /tv/act`.
