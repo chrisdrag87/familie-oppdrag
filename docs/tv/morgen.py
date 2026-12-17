@@ -207,3 +207,59 @@ def morgen(ha, force=False, now=None, plus=0):
 def done(ha):
     _done["date"] = datetime.now(TZ).strftime("%Y-%m-%d")
     return 200, {"ok": True}
+
+
+# ---------- morgenvekking av TV-en (Wake-on-LAN over Wi-Fi) ----------
+import socket
+import threading
+import time
+
+TV_MAC = "7c:1c:4e:5f:c2:76"   # TV-ens Wi-Fi-adresse (wlan0)
+TV_IP = "192.168.68.132"
+BCAST = "192.168.68.255"
+WAKE_AT = (6, 40)               # samme tid som vekkingen av Isak
+WAKE_UNTIL = (8, 0)
+_w = {"date": None, "started": False}
+
+
+def wake_tv():
+    """Sender flere runder med vekkepakker (over Wi-Fi maa det ofte flere til)."""
+    pkt = b"\xff" * 6 + bytes.fromhex(TV_MAC.replace(":", "")) * 16
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    try:
+        for _ in range(5):
+            for ip in (BCAST, TV_IP):
+                for port in (9, 7):
+                    s.sendto(pkt, (ip, port))
+            time.sleep(0.4)
+    finally:
+        s.close()
+
+
+def _wake_loop(ha):
+    while True:
+        time.sleep(30)
+        try:
+            now = datetime.now(TZ)
+            today = now.strftime("%Y-%m-%d")
+            hm = (now.hour, now.minute)
+            if _w["date"] == today or not (WAKE_AT <= hm < WAKE_UNTIL):
+                continue
+            s = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            q = urllib.parse.urlencode({"start": s.isoformat(), "end": (s + timedelta(days=1)).isoformat()})
+            evs = _get(ha, "/api/calendars/%s?%s" % (CAL, q))
+            if evs is None:
+                continue          # kalenderen svarte ikke: proev igjen om 30 s
+            _w["date"] = today
+            if any((e.get("summary") or "").strip().upper().startswith("SKOLE")
+                   and not (e.get("summary") or "").strip().upper().startswith("SKOLEFRI") for e in evs):
+                wake_tv()
+        except Exception:
+            pass
+
+
+def start(ha):
+    if not _w["started"]:
+        _w["started"] = True
+        threading.Thread(target=_wake_loop, args=(ha,), daemon=True).start()
