@@ -33,6 +33,8 @@ def switch(input_name):
             ["ssh", "-i", KEY, "-o", "UserKnownHostsFile=" + KNOWN_HOSTS,
              "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5",
              "-o", "BatchMode=yes",
+             "-o", "ControlMaster=auto", "-o", "ControlPath=/tmp/ipad-tv-%C.sock",
+             "-o", "ControlPersist=600",
              "root@" + HOST, input_name],
             capture_output=True, timeout=10, text=True,
         )
@@ -168,9 +170,18 @@ def start(ha, body):
             return 409, {"error": j.get("code", "avvist"), "message": j.get("message", "Kan ikke starte nå.")}
         except Exception:
             return 409, {"error": "avvist", "message": "Kan ikke starte nå."}
-    code2, res = switch(inp)
-    if code2 != 200:
-        return code2, {"error": "tv", "message": "Timeren startet, men TV-en byttet ikke inngang."}
+    def _go():
+        if dev == "appletv":
+            try:
+                ha("POST", "/api/services/remote/turn_on", {"entity_id": "remote.soverom_isak_appletv_isak"})
+            except Exception:
+                pass
+        for _ in range(2):
+            c, _r = switch(inp)
+            if c == 200:
+                return
+            time.sleep(1)
+    threading.Thread(target=_go, daemon=True).start()
     _track["device"] = dev
     _track["t"] = time.time()
     with _lock:
