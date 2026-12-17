@@ -1,7 +1,12 @@
 #!/bin/sh
-# Sender TV-ens tilstand til Home Assistant (via CT 110) hvert minutt og viser varsel paa skjermen naar serveren ber om det.
+# Sender TV-ens tilstand til Home Assistant (via CT 110) hvert minutt (hver 5. sekund naar en HDMI-inngang er aktiv) og viser varsel paa skjermen naar serveren ber om det.
 URL=http://192.168.68.156/tv/api/telemetry
+N=99
 while true; do
+  APP=$(luna-send -n 1 -f luna://com.webos.applicationManager/getForegroundAppInfo '{}' 2>/dev/null < /dev/null | grep '"appId"' | cut -d'"' -f4)
+  case "$APP" in *hdmi*) N=99 ;; esac
+  if [ $N -lt 12 ]; then N=$((N+1)); sleep 5; continue; fi
+  N=0
   UP=$(cut -d. -f1 /proc/uptime)
   LOAD=$(cut -d' ' -f1 /proc/loadavg)
   MT=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo)
@@ -18,5 +23,5 @@ while true; do
       MSG=$(echo "$RESP" | sed 's/.*"toast": *"\([^"]*\)".*/\1/')
       luna-send -n 1 -a com.webos.app.notificationcenter -f luna://com.webos.notification/createToast "{\"sourceId\":\"com.webos.app.notificationcenter\",\"message\":\"$MSG\"}" > /dev/null 2>&1 < /dev/null ;;
   esac
-  sleep 60
+  sleep 5
 done
