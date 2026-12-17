@@ -1,0 +1,27 @@
+# Hjemskjerm på Isaks TV (LG webOS)
+
+Hjemskjermen på Isaks LG-TV (UJ635V, webOS 3.5, rootet) viser klokke, temperatur, tre lys, skjermtid og gjøremål, og bytter til Apple TV (HDMI 1) eller PS5 (HDMI 2). Den bruker reglene i Familie-oppdrag. Ingen passord eller tokens i denne filen eller i `docs/tv/`.
+
+## Deler
+| Del | Hvor | Oppgave |
+|---|---|---|
+| `docs/tv/index.html` | nginx på CT 110, `/var/www/html/tv/` | Selve TV-siden (ES5, Chromium 38). Bakgrunnen er ett ferdigrendret bilde `base.jpg`; bare tekst og fokusramme ligger oppå, ellers blir TV-en treg. |
+| `docs/tv/tv.py` | `/opt/ipad-dash/tv.py` (tjenesten `ipad-dash`) | Henter tilstand fra HA og Familie-oppdrag, starter økter, bytter inngang og sender TV-en hjem når økten er over. |
+| `docs/tv/tv-switch.sh` | TV-en, `/home/root/bin/` | Tvungen SSH-kommando. Tillater bare `hdmi1`, `hdmi2` og `home`. |
+| App `com.chris.isakhome` | TV-en | Liten app som peker på `http://<CT 110>/tv/`. Startes etter oppstart og når LG-skjermspareren dukker opp. |
+
+nginx (kun lokalnett): `/tv/api/` går til `http://127.0.0.1:8099/tv/` i `ipad-dash`, `/tv/` er statiske filer. Ruter i `ipad-dash`: `GET /tv/state`, `POST /tv/start`, `POST /tv/light`, `POST /tv/act`.
+
+## Slik fungerer skjermtid på TV-en
+1. Isak trykker OK på Apple TV eller PS5. En dialog viser hvor mye tid han har igjen på akkurat den enheten (`remaining_by_device`).
+2. Han taster antall minutter med tallene på fjernkontrollen og trykker OK.
+3. `POST /tv/start` kaller barne-API-et `session/start` (enhet `appletv` eller `ps5`). Hvis det går bra, bytter TV-en inngang. Hvis ikke vises meldingen fra Familie-oppdrag (for eksempel «Gratistiden kan bare brukes på Apple TV»), og inngangen byttes ikke.
+4. `ipad-dash` sjekker hvert 10. sekund om økten fortsatt er aktiv. Når den er ferdig eller stoppet, sendes `home` til TV-en, som åpner hjemskjermen igjen.
+5. Varsel 10 min før slutt er ikke koblet til TV-en. Det går som før via `session_warning` og Nest Hub.
+
+Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Ledig, Venter på godkjenning, Ferdig). Knappen «Tilbake» eller Tilbake/OK på fjernkontrollen går tilbake.
+
+## Kjente begrensninger
+- TV-en kan ikke fortelle at en HDMI-inngang har «ingen signal», så skjermspareren avgjøres bare av at LG-appen er i forgrunnen.
+- Hvis TV-en slås av midt i en økt, går tiden likevel videre i Familie-oppdrag.
+- Sikkerhetskopier etter utlegg 2026-12-17: `index.html.bak-1217b`, `tv.py.bak-1217b` og `bff.py.bak-1217b` på CT 110.

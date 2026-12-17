@@ -1,5 +1,14 @@
 # Endringslogg
 
+## 0.3.0
+- Ny enhet **Apple TV** (`appletv`, merket «automatisk»). Eksisterende innstillinger får den lagt til ved oppstart.
+- **Gratistiden (20 min per dag) kan bare brukes på Apple TV.** Ny innstilling `free_devices` (standard `["appletv"]`). Andre enheter, blant annet PS5, krever opptjent tid (oppdrag, bonus eller sparing).
+- `summary` har to nye felt: `free_left_minutes` og `remaining_by_device` (hvor mange minutter som gjenstår per enhet). Gratis brukt på Apple TV trekkes ikke fra det som er igjen til PS5.
+- `session/start` avviser med feilkoden `gratis_kun_appletv` når den eneste grunnen er at gratistiden ikke gjelder enheten, ellers `ikke_nok_tid`.
+- Barnesiden på kjøkken-iPaden trenger ingen endring: den lister enheter fra innstillingene.
+- Tester: 39 (3 nye: `test_gratistid_kun_appletv`, `test_opptjent_tid_gjelder_ps5`, `test_gratis_brukt_pa_appletv_trekker_ikke_fra_ps5`).
+- Ny dokumentasjon: `docs/TV.md` og kildekode i `docs/tv/` for hjemskjermen på Isaks LG-TV, som bruker disse reglene.
+
 ## 0.1.0-dev (ikke utgitt)
 - Regelmotor (`engine.py`): oppdrag, godkjenning, dags- og ukestak for penger, skjermtid-økter, overføring, bokbonus, utbetaling. Hendelseslogg som aldri endres. 22 enhetstester.
 - Ikke ferdig ennå: Home Assistant-laget (lagring, tjenester, API, varsler), barnesiden og foreldrepanelet.
