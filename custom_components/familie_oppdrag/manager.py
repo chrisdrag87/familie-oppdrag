@@ -27,6 +27,7 @@ DEVICE_INFO = {
     "ps5": {"name": "PlayStation 5", "level": "aeresord", "planned": "delvis"},
     "pc": {"name": "PC", "level": "aeresord", "planned": "delvis"},
     "iphone": {"name": "iPhone", "level": "aeresord", "planned": "med foreldrehjelp"},
+    "appletv": {"name": "Apple TV", "level": "automatisk", "planned": "automatisk"},
 }
 CONFIG_EVENT_TYPES = {"task_config_changed", "task_deleted"}
 
@@ -260,7 +261,7 @@ class Manager:
             "carries": sorted(rp["carries"].values(), key=lambda c: c["ts"], reverse=True)[:10],
             "books": sorted(rp["books"].values(), key=lambda b: b["ts"], reverse=True)[:10],
             "device_info": DEVICE_INFO,
-            "settings": {k: e.settings[k] for k in ("session_options", "devices", "carryover_max_per_day",
+            "settings": {k: e.settings[k] for k in ("session_options", "devices", "free_devices", "carryover_max_per_day",
                                                    "carryover_bank_max", "carryover_expiry_days", "book_bonus_kr")},
         }
 

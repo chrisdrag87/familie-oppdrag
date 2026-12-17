@@ -28,7 +28,9 @@ DEFAULT_SETTINGS = {
     "carryover_max_per_day": 30,  # FORSLAG
     "carryover_bank_max": 60,  # FORSLAG
     "carryover_expiry_days": 7,  # FORSLAG
-    "devices": ["switch", "ps5", "pc", "iphone"],
+    "devices": ["switch", "ps5", "pc", "iphone", "appletv"],
+    # Gratisminuttene (free_minutes_*) kan bare brukes på disse enhetene. Opptjent tid, bonus og bank gjelder overalt.
+    "free_devices": ["appletv"],
     "session_options": [15, 30, 45, 60],
 }
 
@@ -84,6 +86,9 @@ class Engine:
     def __init__(self, tasks: dict | None = None, settings: dict | None = None,
                  events: list | None = None):
         self.settings = {**DEFAULT_SETTINGS, **(settings or {})}
+        # Eldre lagrede innstillinger mangler Apple TV
+        if "appletv" not in self.settings["devices"]:
+            self.settings["devices"] = list(self.settings["devices"]) + ["appletv"]
         self.tasks = copy.deepcopy(tasks) if tasks is not None else default_tasks()
         self.events: list[dict] = list(events or [])
 
@@ -177,7 +182,7 @@ class Engine:
         days: dict[date, dict] = {}
 
         def day(d):
-            return days.setdefault(d, {"earned": 0, "used": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0, "bonus": 0})
+            return days.setdefault(d, {"earned": 0, "used": 0, "used_free": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0, "bonus": 0})
 
         for s in rp["subs"].values():
             if s["status"] == "godkjent":
@@ -191,6 +196,8 @@ class Engine:
             d = self.local_date(_parse(s["ts"]))
             if s["ended"]:
                 day(d)["used"] += s["used"]
+                if s["device"] in self.settings["free_devices"]:
+                    day(d)["used_free"] += s["used"]
         for b in rp["bonuses"]:
             day(self.local_date(_parse(b["ts"])))["bonus"] += b["minutes"]
         for c in rp["carries"].values():
@@ -231,7 +238,7 @@ class Engine:
         rp = self.replay(now)
         today = self.local_date(now)
         days = self._day_stats(rp)
-        st = days.get(today, {"earned": 0, "used": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0, "bonus": 0})
+        st = days.get(today, {"earned": 0, "used": 0, "used_free": 0, "carry_out": 0, "kr_tasks": 0, "kr_books": 0, "bonus": 0})
         bank = self._bank(rp, today, days)
         base = self.free_minutes(today) + st["earned"]
         # Bonustid fra voksne kommer i tillegg og er ikke begrenset av dagsmaksen
@@ -243,6 +250,11 @@ class Engine:
         elif active:
             reserved = active["minutes"]
         remaining = max(0, allowed - st["used"] - st["carry_out"] - reserved)
+        # Gratisdelen kan bare brukes på free_devices. Resten av tiden gjelder alle enheter.
+        free_used = st.get("used_free", 0) + (reserved if active and active["device"] in self.settings["free_devices"] else 0)
+        free_left = max(0, self.free_minutes(today) - free_used)
+        by_device = {d: (remaining if d in self.settings["free_devices"] else max(0, remaining - free_left))
+                     for d in self.settings["devices"]}
         ws = self.week_start(today)
         week_kr_tasks = week_kr_books = 0
         for d, v in days.items():
@@ -256,6 +268,7 @@ class Engine:
             "bank_minutes": bank["available_today"], "allowed_minutes": allowed,
             "daily_max": self.daily_max(today), "used_minutes": st["used"], "reserved_minutes": reserved,
             "carried_out_minutes": st["carry_out"], "remaining_minutes": remaining,
+            "free_left_minutes": free_left, "remaining_by_device": by_device,
             "kr_today": st["kr_tasks"], "kr_week_tasks": week_kr_tasks, "kr_week_books": week_kr_books,
             "kr_week_total": week_kr_tasks + week_kr_books, "kr_paid_out_week": paid_out,
             "week_start": ws.isoformat(), "money_day_cap": self.settings["money_day_cap"],
@@ -343,7 +356,10 @@ class Engine:
         s = self.summary(now)
         if s["active_session"]:
             raise EngineError("okt_pagar", "Du har allerede en økt i gang. Stopp den først.")
-        if minutes > s["remaining_minutes"]:
+        limit = s["remaining_by_device"].get(device, s["remaining_minutes"])
+        if minutes > limit:
+            if limit < s["remaining_minutes"] and minutes <= s["remaining_minutes"]:
+                raise EngineError("gratis_kun_appletv", "Gratistiden kan bare brukes på Apple TV. Tjen mer tid for å bruke dette.")
             raise EngineError("ikke_nok_tid", "Du har ikke nok skjermtid igjen til dette.")
         return self._event(now, "session_started", session_id=uuid.uuid4().hex[:10], device=device, minutes=minutes)
 

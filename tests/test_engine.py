@@ -62,13 +62,13 @@ def test_reject_then_resubmit_allowed():
     assert e.summary(TUE)["remaining_minutes"] == 20
 
 def test_session_escrow_stop_and_expiry():
-    e = Engine(); e.start_session(TUE, "switch", 15)
+    e = Engine(); e.start_session(TUE, "appletv", 15)
     assert e.summary(TUE)["remaining_minutes"] == 5
-    with pytest.raises(EngineError): e.start_session(TUE, "ps5", 5)
+    with pytest.raises(EngineError): e.start_session(TUE, "appletv", 5)
     t5 = TUE + timedelta(minutes=5)
     e.stop_session(t5)
     assert e.summary(t5)["remaining_minutes"] == 15
-    e.start_session(t5, "ps5", 15)
+    e.start_session(t5, "appletv", 15)
     t_after = t5 + timedelta(minutes=20)
     assert e.summary(t_after)["remaining_minutes"] == 0
     assert e.summary(t_after)["active_session"] is None
@@ -76,7 +76,7 @@ def test_session_escrow_stop_and_expiry():
     assert len(ev) == 1 and ev[0]["used_minutes"] == 15 and e.tick(t_after) == []
 
 def test_cannot_exceed_remaining():
-    with pytest.raises(EngineError) as x: Engine().start_session(TUE, "switch", 25)
+    with pytest.raises(EngineError) as x: Engine().start_session(TUE, "appletv", 25)
     assert x.value.code == "ikke_nok_tid"
 
 def test_max_180_cap():
@@ -114,7 +114,7 @@ def test_carryover_limits():
 def test_bank_expires_and_is_drawn_fifo():
     e = Engine(); r = e.request_carryover(TUE, 20); e.decide_carryover(TUE, r["rid"], "c", True)
     wed = TUE + timedelta(days=1)
-    e.start_session(wed, "switch", 40)
+    e.start_session(wed, "appletv", 40)
     e.tick(wed + timedelta(minutes=60))
     thu = TUE + timedelta(days=2)
     assert e.summary(thu)["bank_minutes"] == 0 and e.summary(thu)["remaining_minutes"] == 20
@@ -166,7 +166,7 @@ def test_task_admin():
 
 def test_reset_clears_everything_but_keeps_log():
     e = Engine(); do(e, TUE, "matpakke", "a"); e.submit_task(TUE, "b", "re_seng")
-    e.start_session(TUE, "ps5", 15)
+    e.start_session(TUE, "appletv", 15)
     n = len(e.events)
     e.reset_all(TUE, "chris")
     s = e.summary(TUE)
@@ -182,10 +182,10 @@ def test_after_reset_new_work_counts_and_tasks_can_be_redone():
 
 
 def test_free_minutes_any_whole_number():
-    e = Engine(); ev = e.start_session(TUE, "ps5", 7)
+    e = Engine(); ev = e.start_session(TUE, "appletv", 7)
     assert ev["minutes"] == 7
     e2 = Engine()
-    with pytest.raises(EngineError) as x: e2.start_session(TUE, "ps5", 0)
+    with pytest.raises(EngineError) as x: e2.start_session(TUE, "appletv", 0)
     assert x.value.code == "ugyldig_tid"
 
 
@@ -212,4 +212,33 @@ def test_bonus_can_be_used_in_session():
     e = Engine()
     rem = e.summary(TUE)["remaining_minutes"]
     e.grant_bonus(TUE, 15, "", "chris")
-    e.start_session(TUE, "pc", rem + 15)
+    e.start_session(TUE, "appletv", rem + 15)
+
+
+def test_gratistid_kun_appletv():
+    e = Engine()
+    s = e.summary(TUE)
+    assert s["remaining_minutes"] == 20 and s["free_left_minutes"] == 20
+    assert s["remaining_by_device"]["appletv"] == 20 and s["remaining_by_device"]["ps5"] == 0
+    with pytest.raises(EngineError) as ex:
+        e.start_session(TUE, "ps5", 10)
+    assert ex.value.code == "gratis_kun_appletv"
+    e.start_session(TUE, "appletv", 20)
+
+
+def test_opptjent_tid_gjelder_ps5():
+    e = Engine()
+    do(e, TUE, "middag_hjelp", "a")          # +20 min opptjent
+    s = e.summary(TUE)
+    assert s["remaining_minutes"] == 40
+    assert s["remaining_by_device"]["ps5"] == 20 and s["remaining_by_device"]["appletv"] == 40
+    e.start_session(TUE, "ps5", 20)
+
+
+def test_gratis_brukt_pa_appletv_trekker_ikke_fra_ps5():
+    e = Engine()
+    do(e, TUE, "middag_hjelp", "a")
+    e.start_session(TUE, "appletv", 20)
+    s = e.summary(TUE + timedelta(minutes=21))
+    assert s["remaining_minutes"] == 20 and s["free_left_minutes"] == 0
+    assert s["remaining_by_device"]["ps5"] == 20
