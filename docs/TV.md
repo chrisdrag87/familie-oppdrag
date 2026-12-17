@@ -64,3 +64,10 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 - `morgen.py` starter en bakgrunnstraad i BFF (`morgen.start(ha)` i `main()`): paa dager med en `Skole`-avtale i `calendar.skole_isak` sendes Wake-on-LAN (5 runder) til TV-ens Wi-Fi-adresse kl. 06:40-08:00, en gang per dag. Krever "Slaa paa via Wi-Fi" under Generelt > Mobile TV On i TV-en (slaatt paa).
 - Testet fra PC: TV i ekte standby (ingen ping/SSH) vaknet paa ca. 6 s og viste hjemskjermen.
 - Vekkeautomasjonen `automation.isak_vekking_skoledager` hopper naa over dager uten `Skole`-avtale (ferie, fridager).
+
+### Av/paa-knapper (MQTT) og standby
+- `tv.py` publiserer to MQTT-knapper: `button.isak_tv_sla_av` (standby) og `button.isak_tv_sla_pa` (Wake-on-LAN). BFF starter MQTT ved oppstart.
+- Standby: `luna://com.webos.service.tvpower/power/powerOff` med `{"reason":"remoteKey"}` (kommandoen `off` i `tv-switch.sh` paa TV-en, kjoert i bakgrunnen fordi kallet henger). `machineOff` i sleep-tjenesten gjorde ingenting.
+- `automation.isak_sovemodus_fra_fjernkontroll` trykker `isak_tv_sla_av`; `automation.isak_vekking_skoledager` trykker `isak_tv_sla_pa` i 06:40-grenen (etter kalendersjekken).
+- Testet 17.12: sovemodus -> TV i standby; 60 s senere vekkeknappen -> TV svarte etter ca. 6 s.
+- Den separate vekketraaden i `morgen.py` er ikke lenger startet.
