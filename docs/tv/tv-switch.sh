@@ -9,5 +9,8 @@ case "$SSH_ORIGINAL_COMMAND" in
   *) echo "not allowed" >&2; exit 1 ;;
 esac
 echo "$(date) [$SSH_ORIGINAL_COMMAND] $ID" >> /tmp/tvswitch.log
-luna-send -n 1 -f luna://com.webos.applicationManager/launch "{\"id\":\"$ID\"}" >> /tmp/tvswitch.log 2>&1
+# < /dev/null er viktig: uten den henger luna-send på stdin fra SSH og launch skjer aldri.
+OUT=$(luna-send -n 1 -f luna://com.webos.applicationManager/launch "{\"id\":\"$ID\"}" 2>&1 < /dev/null)
+echo "rc=$? out=$OUT" | tr '\n' ' ' >> /tmp/tvswitch.log
+echo >> /tmp/tvswitch.log
 echo ok

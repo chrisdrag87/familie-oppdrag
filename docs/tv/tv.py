@@ -33,8 +33,6 @@ def switch(input_name):
             ["ssh", "-i", KEY, "-o", "UserKnownHostsFile=" + KNOWN_HOSTS,
              "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5",
              "-o", "BatchMode=yes",
-             "-o", "ControlMaster=auto", "-o", "ControlPath=/tmp/ipad-tv-%C.sock",
-             "-o", "ControlPersist=600",
              "root@" + HOST, input_name],
             capture_output=True, timeout=10, text=True,
         )

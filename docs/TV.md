@@ -16,11 +16,15 @@ nginx (kun lokalnett): `/tv/api/` går til `http://127.0.0.1:8099/tv/` i `ipad-d
 ## Slik fungerer skjermtid på TV-en
 1. Isak trykker OK på Apple TV eller PS5. En dialog viser hvor mye tid han har igjen på akkurat den enheten (`remaining_by_device`).
 2. Han taster antall minutter med tallene på fjernkontrollen og trykker OK.
-3. `POST /tv/start` kaller barne-API-et `session/start` (enhet `appletv` eller `ps5`). Hvis det går bra, svarer siden med en gang, Apple TV vekkes (`remote.turn_on`), og TV-en bytter inngang i bakgrunnen (SSH holdes åpen i 10 min for rask bytte). Hvis ikke vises meldingen fra Familie-oppdrag (for eksempel «Gratistiden kan bare brukes på Apple TV»), og inngangen byttes ikke.
+3. `POST /tv/start` kaller barne-API-et `session/start` (enhet `appletv` eller `ps5`). Hvis det går bra, svarer siden med en gang, Apple TV vekkes (`remote.turn_on`), og TV-en bytter inngang i bakgrunnen. Hvis ikke vises meldingen fra Familie-oppdrag (for eksempel «Gratistiden kan bare brukes på Apple TV»), og inngangen byttes ikke.
 4. `ipad-dash` sjekker hvert 10. sekund om økten fortsatt er aktiv. Når den er ferdig eller stoppet, sendes `home` til TV-en, som åpner hjemskjermen igjen.
 5. Varsel 10 min før slutt er ikke koblet til TV-en. Det går som før via `session_warning` og Nest Hub.
 
 Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Ledig, Venter på godkjenning, Ferdig). Knappen «Tilbake» eller Tilbake/OK på fjernkontrollen går tilbake.
+
+## Feilsøking
+- `/tmp/tvswitch.log` på TV-en viser hver kommando og svaret fra `luna-send`. `/tmp/isakwatch.log` viser når vakten sendte TV-en hjem.
+- `luna-send` må ha `< /dev/null` når den kjøres fra den tvungne SSH-kommandoen, ellers skjer ikke launch.
 
 ## Kjente begrensninger
 - TV-en kan ikke fortelle at en HDMI-inngang har «ingen signal», så skjermspareren avgjøres bare av at LG-appen er i forgrunnen.
