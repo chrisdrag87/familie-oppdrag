@@ -43,3 +43,11 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 - Svaret kan inneholde `toast`: naar det er 10 minutter igjen av en okt viser TV-en en melding (`luna-send -a com.webos.app.notificationcenter ... createToast`; uten `-a` gir webOS "Unknown Source").
 - `text.isak_tv_melding` (MQTT text-entitet): tekst som skrives der vises paa TV-en (`toast <tekst>` i `tv-switch.sh`; bare A-Z, 0-9 og ` .,!?:-`, aeoeaa erstattes, maks 100 tegn).
 - Sikkerhetsnett: staar TV-en paa HDMI uten pagaende okt (sjekkes ved hver telemetrimelding), skrus Apple TV av og TV-en sendes hjem. Fungerer uavhengig av serverens minne (omstart).
+
+## Skolekalender og morgenskjerm (grunnlag)
+
+- HA har en lokal kalender `calendar.skole_isak` ("Skole Isak"): skole 08:15-14:00 (tirsdag 08:15-12:00), Gym hver fredag, og skolefri-dager som heldagshendelser med navn som starter med `SKOLEFRI` og aarsak i beskrivelsen (juleferie, planleggingsdag, vinterferie, paaskeferie, Kristi himmelfart, 17. mai). Skole og Gym er lagt inn i bolker som hopper over fridager, saa det ligger ingen skole eller gym paa skolefri-dager.
+- Kilde for datoer: Trondheim kommunes skoleruter 2026/27 (siste skoledag for jul fredag 18. desember, 12:00; foerste skoledag etter jul tirsdag 5. januar; siste skoledag 18. juni 2027). Slutten paa vinter- og paaskeferie er utledet fra uke 8 og uke 12.
+- Fargen paa skolefri-dager settes i visningen (roed), ikke i HA-kalenderen.
+- TV av/paa: `turnOffScreen`/`turnOnScreen` (luna `com.webos.service.tvpower/power/`) gir tilstandene `ScreenOff`/`Active` og er testet. Ekte standby (strøm av) og vekking derfra er ikke testet. Apple TV `remote.turn_off` slo ikke av TV-en naar den stod paa hjemskjermen.
+- Telemetri sendes hvert 5. sekund naar en HDMI-inngang er aktiv (raskere retur til hjem etter paaslaa).
