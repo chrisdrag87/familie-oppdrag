@@ -41,3 +41,7 @@ Flisen «Gjøremål i dag» åpner en side med alle dagens oppdrag og status (Le
 
 - `isakhome-telemetry.sh` (startes fra `isakhome-start.sh`) sender hvert minutt oppetid, belastning, minnebruk, temperatur, stroemtilstand og forgrunnsapp til `POST /tv/api/telemetry` (CT 110). Serveren oppretter `binary_sensor.isak_tv_pa` og `sensor.isak_tv_*` i HA via states-APIet (forsvinner ved HA-omstart til neste melding). Ingen melding paa 150 s => TV av.
 - Svaret kan inneholde `toast`: naar det er 10 minutter igjen av en okt viser TV-en en melding (`luna-send -a com.webos.app.notificationcenter ... createToast`; uten `-a` gir webOS "Unknown Source").
+
+## Melding til TV-en fra HA
+
+`input_text.isak_tv_melding` (HA-hjelper): skriv en tekst og trykk Enter. CT 110 sjekker feltet hvert 3. sekund, viser teksten som melding paa Isaks TV (`toast <tekst>` i `tv-switch.sh`, bare A-Z, 0-9 og ` .,!?:-`; aeoeaa erstattes) og toemmer feltet.

@@ -267,8 +267,51 @@ def telemetry(ha, body):
     if not _tele["wd"]:
         _tele["wd"] = True
         threading.Thread(target=_tele_watchdog, args=(ha,), daemon=True).start()
+        threading.Thread(target=_msg_watch, args=(ha,), daemon=True).start()
     res = {"ok": True}
     toast = _due_toast(ha)
     if toast:
         res["toast"] = toast
     return 200, res
+
+
+# ---------- melding til Isaks TV (input_text.isak_tv_melding -> toast paa skjermen) ----------
+MSG_ENTITY = "input_text.isak_tv_melding"
+_TRANS = {ord("\u00e6"): "ae", ord("\u00f8"): "oe", ord("\u00e5"): "aa",
+          ord("\u00c6"): "Ae", ord("\u00d8"): "Oe", ord("\u00c5"): "Aa"}
+
+
+def _clean(s):
+    t = s.translate(_TRANS)
+    return "".join(c for c in t if c.isascii() and (c.isalnum() or c in " .,!?:-"))[:100].strip()
+
+
+def _toast(msg):
+    try:
+        r = subprocess.run(
+            ["ssh", "-i", KEY, "-o", "UserKnownHostsFile=" + KNOWN_HOSTS,
+             "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=5", "-o", "BatchMode=yes",
+             "root@" + HOST, "toast " + msg],
+            capture_output=True, timeout=10, text=True)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def _msg_watch(ha):
+    """Skriver noen i input_text.isak_tv_melding, vises teksten paa TV-en og feltet toemmes."""
+    while True:
+        time.sleep(3)
+        try:
+            code, body, _ = ha("GET", "/api/states/" + MSG_ENTITY)
+            if code != 200:
+                continue
+            txt = (json.loads(body.decode("utf-8")).get("state") or "").strip()
+            if txt in ("", "unknown", "unavailable"):
+                continue
+            clean = _clean(txt)
+            if clean:
+                _toast(clean)
+            ha("POST", "/api/services/input_text/set_value", {"entity_id": MSG_ENTITY, "value": ""})
+        except Exception:
+            pass
