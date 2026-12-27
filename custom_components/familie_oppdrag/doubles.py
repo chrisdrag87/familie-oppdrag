@@ -20,6 +20,9 @@ SAME = tuple((k, re.compile(v)) for k, v in (
     ("høstferie", r"høstferie|efterårsferie|autumn (half term|break|holiday)|fall break"), ("vinterferie", r"vinterferie|winter break|february half term|mid.?winter break"), ("påskeferie", r"påskeferie|easter (break|holiday)|spring break"),
     ("sommerferie", r"sommerferie|summer (break|holiday|vacation)"), ("juleferie", r"juleferie|christmas (break|holiday)"), ("planlegging", r"planleggingsdag|pædagogisk dag|inset|teacher (training|work ?day)|staff day")))
 
+# Familien skriver gjerne bare «Ferie». Da trenger ikke barna å stå en gang til med «Juleferie» samme dag
+FREE = {"ferie", "fri", "fridag", "feriedag", "skolefri", "skoleferie", "holiday", "holidays", "vacation", "day off", "no school", "school holiday", "school holidays", "school break", "feriefri", "lukkedag"}
+
 
 def plain(title: str) -> str:
     return re.sub(r"[^\w ]+", " ", str(title or "").casefold().replace("’", "")).strip()
@@ -66,5 +69,11 @@ def merge(events: list[dict[str, Any]], own: list[dict[str, Any]], people: list[
                 if same["people"]:  # tom liste betyr allerede hele familien
                     same["people"] += [i for i in o["people"] if i not in same["people"]]
                 continue
+            if not o.get("red") and o["people"]:
+                away = [e for _, a, b, e in whole if a <= date.fromisoformat(day) <= b and re.sub(r"\s+", " ", plain(e["title"])) in FREE]
+                left = [i for i in o["people"] if not any(not e["people"] or i in e["people"] for e in away)]
+                if not left:
+                    continue
+                o = {**o, "people": left}
         out.append(o)
     return keep + out, sorted(set(hidden))

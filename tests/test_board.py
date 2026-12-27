@@ -472,3 +472,14 @@ def test_look_of_the_pages():
     for f in (lambda: again.set_look("x"), lambda: again.set_kid_look("1", "x")):
         with pytest.raises(EngineError):
             f()
+
+
+def test_family_holiday_covers_the_school_holiday():
+    people = [{"id": "a", "name": "Alex", "school": {"0": ["08:30", "14:00"]}}, {"id": "s", "name": "Sam", "school": {"0": ["08:30", "14:00"]}}]
+    day = lambda title, who, **k: {"title": title, "people": who, "all_day": True, "start": "2026-12-28", "end": "2026-12-29", **k}  # noqa: E731
+    names = lambda events, own: [(e["title"], e["people"]) for e in doubles.merge(events, own, people)[0]]  # noqa: E731
+    assert names([day("Ferie", [])], [day("Juleferie", ["a", "s"])]) == [("Ferie", [])]
+    assert names([day("Ferie!", ["a"])], [day("Juleferie", ["a", "s"])]) == [("Ferie!", ["a"]), ("Juleferie", ["s"])]
+    assert names([day("Ferie", ["p"])], [day("Juleferie", ["a"])]) == [("Ferie", ["p"]), ("Juleferie", ["a"])]  # bare pappa har ferie
+    assert names([day("Hyttetur", [])], [day("Juleferie", ["a"])]) == [("Hyttetur", []), ("Juleferie", ["a"])]
+    assert names([day("Ferie", [])], [day("1. juledag", ["a"], red=True)]) == [("Ferie", []), ("1. juledag", ["a"])]
