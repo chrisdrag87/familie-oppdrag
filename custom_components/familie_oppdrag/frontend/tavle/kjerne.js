@@ -99,7 +99,7 @@
     return 'linear-gradient(to bottom,' + f.map(function (c, i) { return c + ' ' + d * i + '%,' + c + ' ' + d * (i + 1) + '%'; }).join(',') + ')';
   }
   function samme(e, dag) { return e.all_day ? e.start.slice(0, 10) <= dag && dag < e.end.slice(0, 10) : iso(new Date(e.start)) <= dag && dag <= iso(new Date(Date.parse(e.end) - 1)); }
-  function avtaler(dag) { return st.events.filter(function (e) { return samme(e, dag); }); }
+  function avtaler(dag) { return st.events.filter(function (e) { return samme(e, dag) && !(e.skip && e.skip.indexOf(dag) >= 0); }); }
   function middagEtter(dag) { return st.dinners[dag]; }
 
   var IK = {

@@ -50,6 +50,10 @@ def _days(event: dict[str, Any]) -> tuple[date, date]:
     return date.fromisoformat(event["start"][:10]), date.fromisoformat(event["end"][:10]) - timedelta(days=1)
 
 
+def _just_free(event: dict[str, Any]) -> bool:
+    return re.sub(r"\s+", " ", plain(event["title"])) in FREE
+
+
 def merge(events: list[dict[str, Any]], own: list[dict[str, Any]], people: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
     """Avtalene fra kalenderne og det tavla lager selv, uten dobbelt opp. Gir også navnene på det som er skjult, så foreldrene kan se det."""
     hidden: list[str] = []
@@ -59,6 +63,20 @@ def merge(events: list[dict[str, Any]], own: list[dict[str, Any]], people: list[
             hidden.append(e["title"])
         else:
             keep.append({**e, "people": list(e["people"])})
+    # Skoleruta vet hva ferien heter og hvem den gjelder. «Ferie» på ett barn de samme dagene sier ikke noe mer
+    off = {(i, o["start"][:10]) for o in own if o.get("all_day") and not o.get("red") for i in o["people"]}
+    window, rest = {o["start"][:10] for o in own}, []
+    for e in keep:
+        if e["all_day"] and e["people"] and not e.get("place") and not e.get("notes") and _just_free(e):
+            a, b = _days(e)
+            days = [(a + timedelta(days=n)).isoformat() for n in range((b - a).days + 1)]
+            if skip := [d for d in days if all((i, d) in off for i in e["people"])]:
+                if not any(min(window) <= d <= max(window) and d not in skip for d in days):
+                    hidden.append(e["title"])
+                    continue
+                e["skip"] = skip  # helga, for eksempel, står ikke i skoleruta
+        rest.append(e)
+    keep = rest
     whole = [(day_key(e["title"]), *_days(e), e) for e in keep if e["all_day"]]
     out = []
     for o in own:
@@ -70,7 +88,7 @@ def merge(events: list[dict[str, Any]], own: list[dict[str, Any]], people: list[
                     same["people"] += [i for i in o["people"] if i not in same["people"]]
                 continue
             if not o.get("red") and o["people"]:
-                away = [e for _, a, b, e in whole if a <= date.fromisoformat(day) <= b and re.sub(r"\s+", " ", plain(e["title"])) in FREE]
+                away = [e for _, a, b, e in whole if a <= date.fromisoformat(day) <= b and _just_free(e) and day not in e.get("skip", ())]
                 left = [i for i in o["people"] if not any(not e["people"] or i in e["people"] for e in away)]
                 if not left:
                     continue

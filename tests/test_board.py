@@ -479,7 +479,12 @@ def test_family_holiday_covers_the_school_holiday():
     day = lambda title, who, **k: {"title": title, "people": who, "all_day": True, "start": "2026-12-28", "end": "2026-12-29", **k}  # noqa: E731
     names = lambda events, own: [(e["title"], e["people"]) for e in doubles.merge(events, own, people)[0]]  # noqa: E731
     assert names([day("Ferie", [])], [day("Juleferie", ["a", "s"])]) == [("Ferie", [])]
-    assert names([day("Ferie!", ["a"])], [day("Juleferie", ["a", "s"])]) == [("Ferie!", ["a"]), ("Juleferie", ["s"])]
+    assert names([day("Ferie!", ["a"])], [day("Juleferie", ["a", "s"])]) == [("Juleferie", ["a", "s"])]  # én rad med begge
+    assert names([day("Ferie", ["a"], place="Hytta")], [day("Juleferie", ["a", "s"])]) == [("Ferie", ["a"]), ("Juleferie", ["s"])]
+    assert names([day("Ferie", ["a", "p"])], [day("Juleferie", ["a", "s"])]) == [("Ferie", ["a", "p"]), ("Juleferie", ["s"])]
+    long = {**day("Ferie", ["a"]), "start": "2026-12-25", "end": "2026-12-29"}  # helga står ikke i skoleruta
+    got = doubles.merge([long], [day("Juleferie", ["a", "s"], start="2026-12-25", end="2026-12-26"), day("Juleferie", ["a", "s"])], people)[0]
+    assert got[0]["skip"] == ["2026-12-25", "2026-12-28"] and [e["people"] for e in got[1:]] == [["a", "s"]] * 2
     assert names([day("Ferie", ["p"])], [day("Juleferie", ["a"])]) == [("Ferie", ["p"]), ("Juleferie", ["a"])]  # bare pappa har ferie
     assert names([day("Hyttetur", [])], [day("Juleferie", ["a"])]) == [("Hyttetur", []), ("Juleferie", ["a"])]
     assert names([day("Ferie", [])], [day("1. juledag", ["a"], red=True)]) == [("Ferie", []), ("1. juledag", ["a"])]
