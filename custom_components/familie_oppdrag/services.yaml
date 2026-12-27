@@ -18,6 +18,11 @@ grant_bonus:
   fields:
     minutes: {required: true, example: 15, selector: {number: {min: 5, max: 120, step: 5, unit_of_measurement: min}}}
     reason: {required: false, example: "Hjalp til med oppvasken", selector: {text: {}}}
-mark_payout: {}
+    child: {required: false, example: "Alex", selector: {text: {}}}
+mark_payout:
+  fields:
+    child: {required: false, example: "Alex", selector: {text: {}}}
 reset_pin: {}
-reset_child: {}
+reset_child:
+  fields:
+    child: {required: false, example: "Alex", selector: {text: {}}}

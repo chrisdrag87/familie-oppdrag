@@ -12,6 +12,7 @@ from homeassistant.components import websocket_api
 from homeassistant.components.http import KEY_AUTHENTICATED, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import is_cloud_connection
+from homeassistant.util import dt as dt_util
 from homeassistant.util.network import is_local
 
 from .const import DOMAIN
@@ -67,43 +68,46 @@ class BarnView(HomeAssistantView):
             except ValueError:
                 return self.json({"code": "ugyldig", "message": "Ugyldig forespørsel."}, HTTPStatus.BAD_REQUEST)
         try:
-            return self.json(await self._fn(mgr, body))
+            return self.json(await self._fn(mgr, mgr.kid(request.query.get("barn")), body))
         except EngineError as err:
             return self.json({"code": err.code, "message": err.message}, HTTPStatus.BAD_REQUEST)
         except (KeyError, TypeError, ValueError):
             return self.json({"code": "ugyldig", "message": "Ugyldig forespørsel."}, HTTPStatus.BAD_REQUEST)
 
 
-async def _state(mgr, body):
-    snap = mgr.snapshot()
-    snap["history"] = mgr.history(40)
+async def _state(mgr, kid, body):
+    snap = mgr.snapshot(kid)
+    snap["history"] = kid.history(40)
     return snap
 
 
-async def _submit(mgr, body):
+async def _submit(mgr, kid, body):
     sid = str(body["sid"])[:40]
-    await mgr.act(lambda e, now: e.submit_task(now, sid, str(body["task_id"]), str(body.get("message", ""))))
-    return await _state(mgr, {})
+    owner = mgr.owner("subs", sid)
+    if owner is not kid and owner.owns(dt_util.utcnow(), "subs", sid):
+        raise EngineError("ugyldig", "Prøv en gang til.")  # nummeret er brukt av et annet barn
+    await mgr.act(kid, lambda e, now: e.submit_task(now, sid, str(body["task_id"]), str(body.get("message", ""))))
+    return await _state(mgr, kid, {})
 
 
-async def _session_start(mgr, body):
-    await mgr.act(lambda e, now: e.start_session(now, str(body["device"]), int(body["minutes"])))
-    return await _state(mgr, {})
+async def _session_start(mgr, kid, body):
+    await mgr.act(kid, lambda e, now: e.start_session(now, str(body["device"]), int(body["minutes"])))
+    return await _state(mgr, kid, {})
 
 
-async def _session_stop(mgr, body):
-    await mgr.act(lambda e, now: e.stop_session(now, "barn"))
-    return await _state(mgr, {})
+async def _session_stop(mgr, kid, body):
+    await mgr.act(kid, lambda e, now: e.stop_session(now, "barn"))
+    return await _state(mgr, kid, {})
 
 
-async def _carry(mgr, body):
-    await mgr.act(lambda e, now: e.request_carryover(now, int(body["minutes"])))
-    return await _state(mgr, {})
+async def _carry(mgr, kid, body):
+    await mgr.act(kid, lambda e, now: e.request_carryover(now, int(body["minutes"])))
+    return await _state(mgr, kid, {})
 
 
-async def _book(mgr, body):
-    await mgr.act(lambda e, now: e.submit_book(now, str(body["title"])))
-    return await _state(mgr, {})
+async def _book(mgr, kid, body):
+    await mgr.act(kid, lambda e, now: e.submit_book(now, str(body["title"])))
+    return await _state(mgr, kid, {})
 
 
 def register_views(hass: HomeAssistant) -> None:
@@ -117,26 +121,37 @@ def register_views(hass: HomeAssistant) -> None:
 
 # ------------------------------------------------- foreldre: handlinger (delt av ws og tjenester)
 async def parent_action(mgr, name: str, data: dict, user_id: str | None) -> Any:
-    """Utfør en forelder-handling. Kaster EngineError ved regelbrudd."""
+    """Utfør en forelder-handling. Kaster EngineError ved regelbrudd.
+
+    Oppdrag, bøker og sparing finner selv barnet de hører til. Resten gjelder barnet i data["barn"].
+    """
     who = await mgr.user_name(user_id)
-    if name == "approve":
-        return await mgr.act(lambda e, now: e.approve_task(now, data["sid"], who))
-    if name == "reject":
-        return await mgr.act(lambda e, now: e.reject_task(now, data["sid"], who, data.get("reason", "")))
+    if name in ("approve", "reject"):
+        kid = mgr.owner("subs", data["sid"])
+        if name == "approve":
+            return await mgr.act(kid, lambda e, now: e.approve_task(now, data["sid"], who))
+        return await mgr.act(kid, lambda e, now: e.reject_task(now, data["sid"], who, data.get("reason", "")))
+    if name == "adult":
+        screen = mgr.screens.get(data["screen"])
+        if not screen or not screen.controlled:
+            raise EngineError("ukjent_skjerm", "Denne skjermen styres ikke av integrasjonen.")
+        return await screen.set_adult(bool(data["on"]))
     if name == "carry_decide":
-        return await mgr.act(lambda e, now: e.decide_carryover(now, data["rid"], who, bool(data["approve"])))
+        return await mgr.act(mgr.owner("carries", data["rid"]), lambda e, now: e.decide_carryover(now, data["rid"], who, bool(data["approve"])))
     if name == "book_decide":
-        return await mgr.act(lambda e, now: e.decide_book(now, data["bid"], who, bool(data["approve"]), bool(data.get("override", False))))
+        return await mgr.act(mgr.owner("books", data["bid"]), lambda e, now: e.decide_book(
+            now, data["bid"], who, bool(data["approve"]), bool(data.get("override", False))))
+    kid = mgr.kid_for(data.get("barn"))
     if name == "bonus":
-        return await mgr.act(lambda e, now: e.grant_bonus(now, int(data["minutes"]), data.get("reason", ""), who))
+        return await mgr.act(kid, lambda e, now: e.grant_bonus(now, int(data["minutes"]), data.get("reason", ""), who))
     if name == "payout":
-        return await mgr.act(lambda e, now: e.mark_payout(now, who))
+        return await mgr.act(kid, lambda e, now: e.mark_payout(now, who))
     if name == "reset":
-        return await mgr.act(lambda e, now: e.reset_all(now, who))
+        return await mgr.act(kid, lambda e, now: e.reset_all(now, who))
     if name == "task_save":
-        return await mgr.act(lambda e, now: e.upsert_task(now, data["task"], who))
+        return await mgr.act(kid, lambda e, now: e.upsert_task(now, data["task"], who))
     if name == "task_delete":
-        return await mgr.act(lambda e, now: e.delete_task(now, data["id"], who))
+        return await mgr.act(kid, lambda e, now: e.delete_task(now, data["id_oppdrag"], who))
     raise EngineError("ukjent_handling", "Ukjent handling.")
 
 
@@ -167,19 +182,21 @@ def _ws_guard(needs_pin: bool = True):
     return deco
 
 
-@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/state"})
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/state", vol.Optional("barn"): str})
 @websocket_api.async_response
 @_ws_guard()
 async def ws_state(hass, mgr, uid, msg):
-    snap = mgr.snapshot()
-    snap["history"] = mgr.history(80)
-    snap["all_tasks"] = list(mgr.engine.tasks.values())
+    kid = mgr.kids.get(msg.get("barn")) or mgr.kid()
+    snap = mgr.snapshot(kid)
+    snap["history"] = kid.history(80)
+    snap["all_tasks"] = list(kid.engine.tasks.values())
+    snap["waiting"] = mgr.waiting()
     snap["is_admin"] = (await hass.auth.async_get_user(uid)).is_admin
     return snap
 
 
 def _simple(name: str, schema: dict, action: str):
-    @websocket_api.websocket_command({vol.Required("type"): f"familie_oppdrag/{name}", **schema})
+    @websocket_api.websocket_command({vol.Required("type"): f"familie_oppdrag/{name}", vol.Optional("barn"): str, **schema})
     @websocket_api.async_response
     @_ws_guard()
     async def handler(hass, mgr, uid, msg):
@@ -195,10 +212,11 @@ WS_SIMPLE = [
     _simple("carry_decide", {vol.Required("rid"): str, vol.Required("approve"): bool}, "carry_decide"),
     _simple("book_decide", {vol.Required("bid"): str, vol.Required("approve"): bool, vol.Optional("override", default=False): bool}, "book_decide"),
     _simple("bonus", {vol.Required("minutes"): int, vol.Optional("reason", default=""): str}, "bonus"),
+    _simple("adult", {vol.Required("screen"): str, vol.Required("on"): bool}, "adult"),
     _simple("payout", {}, "payout"),
     _simple("reset", {}, "reset"),
     _simple("task_save", {vol.Required("task"): dict}, "task_save"),
-    _simple("task_delete", {vol.Required("id"): str}, "task_delete"),
+    _simple("task_delete", {vol.Required("id_oppdrag"): str}, "task_delete"),
 ]
 
 

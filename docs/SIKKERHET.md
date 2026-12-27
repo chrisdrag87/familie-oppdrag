@@ -13,7 +13,7 @@ Reglene kontrolleres på serveren. Barnet kan ikke godkjenne noe eller endre sal
 
 ## Barnets side er åpen hjemme
 
-På nettverket hjemme har barnets API (`/api/familie_oppdrag/barn/`) ingen innlogging, så et nettbrett på veggen virker uten bruker. Alle på nettverket kan lese barnets fornavn, oppdrag, beskjeder og historikk, og melde oppdrag i barnets navn. Gi gjester et eget gjestenett, og bruk bare fornavn eller et kallenavn.
+På nettverket hjemme har barnets API (`/api/familie_oppdrag/barn/`) ingen innlogging, så et nettbrett på veggen virker uten bruker. Alle på nettverket kan lese fornavn, oppdrag, beskjeder og historikk for alle barna, og melde oppdrag i navnet deres. Gi gjester et eget gjestenett, og bruk bare fornavn eller et kallenavn.
 
 Utenfra kreves en innlogget Home Assistant-bruker. Det gjelder både Nabu Casa og adresser som ikke hører til et hjemmenett. Selve siden `barn.html` kan lastes uten innlogging, men den inneholder ingenting om familien.
 

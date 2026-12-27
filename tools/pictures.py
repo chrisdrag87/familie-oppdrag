@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 U, OUT = "http://127.0.0.1:8098", Path("docs/img")
 BRAND = Path("custom_components/familie_oppdrag/brand")
-BARN, VOKSEN = "/barn/", "/voksen/#apen"
+BARN, VOKSEN = "/barn/?barn=1", "/voksen/#apen"
 STAR = ('<path d="M128 46l24.6 50 55.2 8-40 39 9.5 55L128 172l-49.3 26 9.5-55-40-39 55.2-8z" fill="#fbd35c" stroke="#fbd35c" stroke-width="14" stroke-linejoin="round"/>'
         '<path d="M99 128l21 21 39-41" fill="none" stroke="#1f6f5c" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>')
 ICON = f'<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><rect width="256" height="256" rx="58" fill="#1f6f5c"/>{STAR}</svg>'
@@ -26,10 +26,10 @@ def server():
     return p
 
 
-def tablet(b):
+def tablet(b, path=BARN, ready=".card"):
     p = b.new_page(viewport={"width": 1024, "height": 768}, device_scale_factor=1.5)
-    p.goto(U + BARN)
-    p.wait_for_selector(".card")
+    p.goto(U + path)
+    p.wait_for_selector(ready)
     return p
 
 
@@ -91,10 +91,20 @@ def main():
             t.click("text=Historikk")
             shots.append(grab(t))
             pos = ((40, 40), (820, 40), (40, 646), (820, 646))
+            v = tablet(b, "/barn/", ".person")
+            shots2 = [grab(v)]
+            v.click("text=Sam")
+            v.wait_for_selector(".card")
+            shots2.append(grab(v))
+            f2 = phone(b, VOKSEN)
+            f2.click(".kid:has-text('Sam')")
+            f2.wait_for_selector("h1:has-text('Sam')")
+            sheet(b, "flere-barn.png", frame(shots2[0], "left:40px;top:40px;width:600px") + frame(shots2[1], "left:680px;top:40px;width:600px")
+                  + frame(grab(f2), "left:1320px;top:40px;width:240px", "phone"), 1600, 580)
             sheet(b, "barnesiden.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:740px") for x, (l, y) in zip(shots, pos)), 1600, 1250)
 
             shots = [grab(phone(b, "/voksen/")), grab(f)]
-            for tab in ("oppdrag", "uke"):
+            for tab in ("oppdrag", "enheter"):
                 f.click(f"[data-tab={tab}]")
                 shots.append(grab(f))
             sheet(b, "foreldresiden.png", "".join(frame(x, f"left:{40 + i * 390}px;top:40px;width:350px", "phone") for i, x in enumerate(shots)), 1600, 780)

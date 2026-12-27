@@ -242,3 +242,29 @@ def test_gratis_brukt_pa_appletv_trekker_ikke_fra_ps5():
     s = e.summary(TUE + timedelta(minutes=21))
     assert s["remaining_minutes"] == 20 and s["free_left_minutes"] == 0
     assert s["remaining_by_device"]["ps5"] == 20
+
+
+# ---------- uten skjermtid ----------
+def test_uten_skjermtid_gir_oppdrag_bare_penger():
+    e = Engine(settings={"screen_time": False})
+    e.submit_task(TUE, "a", "tomme_oppvask")
+    ev = e.approve_task(TUE, "a", "pappa")
+    assert ev["minutes"] == 0 and ev["kr_paid"] == 5
+    s = e.summary(TUE)
+    assert s["earned_minutes"] == 0 and s["screen_time"] is False
+
+
+def test_uten_skjermtid_er_okter_sparing_og_bonus_stengt():
+    e = Engine(settings={"screen_time": False})
+    for call in (lambda: e.start_session(TUE, "appletv", 5), lambda: e.request_carryover(TUE, 5), lambda: e.grant_bonus(TUE, 15, "", "pappa")):
+        with pytest.raises(EngineError) as x:
+            call()
+        assert x.value.code == "uten_skjermtid"
+
+
+def test_skjermtid_kan_slas_pa_senere():
+    e = Engine(settings={"screen_time": False})
+    e.submit_task(TUE, "a", "matpakke")
+    e.approve_task(TUE, "a", "pappa")
+    later = Engine(tasks=e.tasks, settings={"screen_time": True}, events=e.events)
+    assert later.summary(TUE)["remaining_minutes"] == 20  # bare gratistiden, ikke minutter fra før

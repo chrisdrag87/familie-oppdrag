@@ -2,11 +2,16 @@
 
 | Hva | Hvor |
 |---|---|
-| Alt som har skjedd: oppdrag, økter, penger | `config/familie_oppdrag/historikk.jsonl` |
+| Alt som har skjedd med det første barnet | `config/familie_oppdrag/historikk.jsonl` |
+| Alt som har skjedd med de andre barna | `config/familie_oppdrag/historikk-….jsonl`, én fil per barn |
 | Oppdragene, reglene fra eldre utgaver og PIN-en (som hash) | `config/.storage/familie_oppdrag` |
 | Navn, tilgang, varsler og regler | `config/.storage/core.config_entries` |
 
 Alt er med i en vanlig sikkerhetskopi av Home Assistant.
+
+## Tilbake til 0.4
+
+Home Assistant kan ikke laste 0.4 etter at oppsettet er flyttet til 0.5. Skal du tilbake, må du gjenopprette en sikkerhetskopi av Home Assistant fra før oppdateringen.
 
 ## Gjenopprette
 

@@ -21,6 +21,10 @@ button { font-family: inherit; cursor: pointer; }
 .back { display: inline-block; background: #fff; color: #1F6F5C; border: 2px solid #1F6F5C; border-radius: 14px; font-size: 19px; font-weight: 800; padding: 12px 18px; margin-right: 18px; text-decoration: none; }
 .left { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .sub { font-size: 16px; color: #4B5563; margin-top: 2px; }
+.velger { padding: 40px 28px; overflow-y: auto; }
+.navn { margin: 22px -8px; }
+.person { display: inline-block; background: #fff; color: #1F6F5C; border: 3px solid #1F6F5C; border-radius: 22px; font-size: 34px; font-weight: 800; padding: 34px 44px; margin: 8px; min-width: 220px; }
+.velger .back { -webkit-align-self: flex-start; align-self: flex-start; margin-bottom: 18px; }
 .chips { display: -webkit-flex; display: flex; }
 .chip { background: #fff; border: 2px solid #E5DFD0; border-radius: 16px; padding: 8px 16px; min-width: 130px; margin-left: 10px; }
 .chip b { display: block; font-size: 26px; line-height: 1.1; }
@@ -118,6 +122,9 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   var inHA = false;
   try { inHA = window.top !== window.self; } catch (e) { inHA = true; }
   var HJEM = inHA ? '' : document.querySelector('meta[name=hjem]').getAttribute('content');
+  // Siden kan være låst til ett barn (?barn=...). Ellers velger barnet navnet sitt når det er flere.
+  var LAAST = (/[?&]barn=([^&]+)/.exec(location.search) || [])[1] || '';
+  var hvem = LAAST ? decodeURIComponent(LAAST) : '', sist = Date.now();
   var root = document.getElementById('root');
   var state = null, tab = 'oppdrag', offset = 0, err = '', info = '', busy = false;
   var pendingSid = {}, pick = { device: null, minutes: null }, modal = null, bookText = '';
@@ -143,18 +150,19 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   }
 
   function call(path, body) {
-    var opt = { headers: {}, cache: 'no-store' };
+    var opt = { headers: {}, cache: 'no-store' }, url = API + path + (hvem ? '?barn=' + encodeURIComponent(hvem) : ''), for_hvem = hvem;
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     // Inne i Home Assistant følger innloggingen med, så siden også virker utenfra.
     var ha = null;
     try { ha = inHA && window.parent.document.querySelector('home-assistant').hass; } catch (e) { ha = null; }
-    var send = ha && ha.fetchWithAuth ? ha.fetchWithAuth(API + path, opt) : fetch(API + path, opt);
+    var send = ha && ha.fetchWithAuth ? ha.fetchWithAuth(url, opt) : fetch(url, opt);
     return send.then(function (r) {
-      return r.json().then(function (j) { return { status: r.status, json: j }; }, function () { return { status: r.status, json: {} }; });
+      return r.json().then(function (j) { return { status: r.status, json: j, hvem: for_hvem }; }, function () { return { status: r.status, json: {} }; });
     });
   }
 
   function apply(res) {
+    if (res.hvem !== undefined && res.hvem !== hvem) { return false; }  // svaret gjelder et barn vi har gått bort fra
     if (res.status >= 400) { err = (res.json && res.json.message) || 'Noe gikk galt.'; return false; }
     state = res.json; err = '';
     offset = Date.parse(state.now) - Date.now();
@@ -179,6 +187,9 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   function voksne(ord) { return (state.adults && state.adults[ord]) || 'en voksen'; }
   function Voksne(ord) { var t = voksne(ord); return t.charAt(0).toUpperCase() + t.slice(1); }
   function stopper(d) { return (state.device_info[d] || {}).level === 'automatisk'; }
+  function flere() { return !LAAST && state && state.children && state.children.length > 1; }
+  function velg(id) { hvem = id; tab = 'oppdrag'; info = err = bookText = ''; modal = null; pick = { device: null, minutes: null }; sist = Date.now(); render(); refresh(); }
+  function medTid() { return !state.settings || state.settings.screen_time !== false; }
   function nowMs() { return Date.now() + offset; }
   function hhmm(iso) { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function dayLabel(iso) {
@@ -192,7 +203,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   function chips(s) {
     var sm = state.summary;
     return h('div', { 'class': 'chips' }, [
-      h('div', { 'class': 'chip' }, [h('b', { text: sm.remaining_minutes + ' min' }), h('span', { text: 'skjermtid igjen' })]),
+      medTid() ? h('div', { 'class': 'chip' }, [h('b', { text: sm.remaining_minutes + ' min' }), h('span', { text: 'skjermtid igjen' })]) : null,
       h('div', { 'class': 'chip' }, [h('b', { text: sm.kr_today + ' / ' + sm.money_day_cap + ' kr' }), h('span', { text: 'i dag' })]),
       h('div', { 'class': 'chip' }, [h('b', { text: sm.kr_week_total + ' kr' }), h('span', { text: 'denne uka (maks ' + sm.money_week_cap + ')' })])
     ]);
@@ -208,13 +219,13 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
         h('div', { 'class': 'cat', text: t.category || '' }),
         h('div', { 'class': 'name', text: t.name }),
         h('div', { 'class': 'desc', text: t.description || '' }),
-        h('div', { 'class': 'row' }, [h('span', { 'class': 'pill', text: '+' + t.minutes + ' min' }), h('span', { 'class': 'pill kr', text: '+' + t.kr + ' kr' })]),
+        h('div', { 'class': 'row' }, [medTid() ? h('span', { 'class': 'pill', text: '+' + t.minutes + ' min' }) : null, h('span', { 'class': 'pill kr', text: '+' + t.kr + ' kr' })]),
         t.rejected_today && t.available ? h('div', { 'class': 'msg warn', style: 'margin:8px 0 0', text: 'Ikke godkjent sist. Gjør det ferdig og meld på nytt.' }) : null,
         btn
       ]);
     });
     var kids = [];
-    if (state.summary.kr_today >= state.summary.money_day_cap) { kids.push(h('div', { 'class': 'msg good', text: 'Du har tjent maks penger i dag. Oppdrag gir fortsatt skjermtid.' })); }
+    if (state.summary.kr_today >= state.summary.money_day_cap) { kids.push(h('div', { 'class': 'msg good', text: 'Du har tjent maks penger i dag.' + (medTid() ? ' Oppdrag gir fortsatt skjermtid.' : '') })); }
     kids.push(h('div', { 'class': 'grid' }, cards));
     return h('div', null, kids);
   }
@@ -231,9 +242,8 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
       var nm = (state.device_info[s.device] || {}).name || s.device;
       kids.push(h('div', { 'class': 'h2', text: 'Du spiller nå: ' + nm }));
       kids.push(h('div', { 'class': 'big', id: 'cd', text: countdown(s) }));
-      var notes = { 'switch': 'Når tiden er ute, låser Switchen seg selv.', appletv: 'Når tiden er ute, går TV-en tilbake til hjemskjermen.' };
       var back = ' Stopper du tidligere, får du resten tilbake.';
-      kids.push(h('p', { 'class': 'note', text: (!stopper(s.device) ? 'Når tiden er ute, skal du stoppe selv.' : notes[s.device] || 'Når tiden er ute, stopper den av seg selv.') + back }));
+      kids.push(h('p', { 'class': 'note', text: (stopper(s.device) ? 'Når tiden er ute, stopper den av seg selv. Husk å lagre spillet før det.' : 'Når tiden er ute, skal du stoppe selv.') + back }));
       kids.push(h('button', { 'class': 'btn red', onclick: function () { act('session/stop', {}, 'Økten er stoppet.'); }, text: 'Stopp nå' }));
       return h('div', null, kids);
     }
@@ -241,7 +251,8 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     kids.push(h('div', { 'class': 'h2', text: sm.remaining_minutes + ' min igjen i dag' }));
     kids.push(h('div', { 'class': 'bar' }, [h('i', { style: 'width:' + pct + '%' })]));
     kids.push(h('p', { 'class': 'note', text: 'Brukt ' + sm.used_minutes + ' av ' + sm.allowed_minutes + ' min. Maks ' + sm.daily_max + ' min per dag totalt (' + sm.free_minutes + ' min er gratis).' }));
-    kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '1. Velg enhet' }));
+    if (!state.settings.devices.length) { kids.push(h('div', { 'class': 'msg warn', text: 'Ingen skjermer er lagt inn ennå. Spør ' + voksne('eller') + '.' })); return h('div', null, kids); }
+    kids.push(h('div', { 'class': 'h2', style: 'margin-top:18px', text: '1. Velg skjerm' }));
     var devs = state.settings.devices.map(function (d) {
       var di = state.device_info[d] || { name: d, level: 'aeresord' };
       return h('button', { 'class': 'dev' + (pick.device === d ? ' on' : ''), onclick: function () { pick.device = d; render(); } }, [
@@ -342,9 +353,9 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
       var t = e.type, txt = null;
       var nm = names[e.sid] || 'oppdrag';
       if (t === 'task_submitted') { txt = 'Meldt ferdig: ' + e.task_name; }
-      else if (t === 'task_approved') { txt = 'Godkjent: ' + nm + ' (+' + e.minutes + ' min' + (e.kr_paid ? ', +' + e.kr_paid + ' kr' : '') + ')'; }
+      else if (t === 'task_approved') { txt = 'Godkjent: ' + nm + ' (' + [e.minutes ? '+' + e.minutes + ' min' : '', e.kr_paid ? '+' + e.kr_paid + ' kr' : ''].filter(Boolean).join(', ') + ')'; }
       else if (t === 'task_rejected') { txt = 'Ikke godkjent: ' + nm + (e.reason ? ' – ' + e.reason : ''); }
-      else if (t === 'session_started') { txt = 'Startet ' + ((state.device_info[e.device] || {}).name || e.device) + ' i ' + e.minutes + ' min'; }
+      else if (t === 'session_started') { txt = 'Startet ' + (e.device_name || (state.device_info[e.device] || {}).name || e.device) + ' i ' + e.minutes + ' min'; }
       else if (t === 'session_ended') { txt = 'Økt ferdig (' + e.used_minutes + ' min brukt)'; }
       else if (t === 'carry_requested') { txt = 'Ba om å spare ' + e.minutes + ' min'; }
       else if (t === 'carry_approved') { txt = 'Sparing godkjent: ' + e.minutes + ' min'; }
@@ -367,8 +378,14 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     var keep = scroll ? scroll.scrollTop : 0;
     root.innerHTML = '';
     if (!state) { root.appendChild(h('div', { 'class': 'center' }, [h('p', { 'class': 'note', text: err || 'Laster …' })])); return; }
+    if (flere() && !hvem) {
+      root.appendChild(h('div', { 'class': 'app velger' }, [HJEM ? h('a', { 'class': 'back', href: HJEM, text: '\u2039 Hjem' }) : null, h('div', { 'class': 'hi', text: 'Hvem er du?' }),
+        h('div', { 'class': 'navn' }, state.children.map(function (c) { return h('button', { 'class': 'person', onclick: function () { velg(c.id); }, text: c.name }); }))]));
+      return;
+    }
+    if (hvem && state.child_id && state.child_id !== hvem) { root.appendChild(h('div', { 'class': 'center' }, [h('p', { 'class': 'note', text: err || 'Laster …' })])); return; }
     var waiting = state.submissions.filter(function (s) { return s.status === 'venter'; }).length;
-    var tabs = [['oppdrag', 'Oppdrag'], ['spille', 'Spille'], ['bok', 'Bok'], ['hist', 'Historikk']].map(function (t) {
+    var tabs = [['oppdrag', 'Oppdrag'], ['spille', 'Spille'], ['bok', 'Bok'], ['hist', 'Historikk']].filter(function (t) { return t[0] !== 'spille' || medTid(); }).map(function (t) {
       return h('button', { 'class': 'tab' + (tab === t[0] ? ' on' : ''), onclick: function () { tab = t[0]; info = ''; err = ''; render(); } },
         [t[1], t[0] === 'oppdrag' && waiting ? h('span', { 'class': 'badge', text: String(waiting) }) : null]);
     });
@@ -380,7 +397,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     ]);
     root.appendChild(h('div', { 'class': 'app' }, [
       h('div', { 'class': 'top' }, [
-        h('div', { 'class': 'left' }, [!HJEM ? null : h('a', { 'class': 'back', href: HJEM, text: '\u2039 Hjem' }), h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: 'Velg et oppdrag, eller sjekk skjermtiden din.' })])]),
+        h('div', { 'class': 'left' }, [!HJEM ? null : h('a', { 'class': 'back', href: HJEM, text: '\u2039 Hjem' }), flere() ? h('button', { 'class': 'back', onclick: function () { velg(''); }, text: 'Bytt' }) : null, h('div', null, [h('div', { 'class': 'hi', text: 'Hei ' + state.child + '!' }), h('div', { 'class': 'sub', text: medTid() ? 'Velg et oppdrag, eller sjekk skjermtiden din.' : 'Velg et oppdrag.' })])]),
         chips()
       ]),
       h('div', { 'class': 'tabs' }, tabs),
@@ -397,7 +414,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     ta.addEventListener('input', function () { modal.msg = ta.value; });
     return h('div', { 'class': 'modal' }, [h('div', { 'class': 'sheet' }, [
       h('div', { 'class': 'h2', text: t.name }),
-      h('p', { 'class': 'note', text: 'Har du gjort dette? ' + Voksne('eller') + ' ser på det og godkjenner. Du får tid og penger først når de har sagt ja.' }),
+      h('p', { 'class': 'note', text: 'Har du gjort dette? ' + Voksne('eller') + ' ser på det og godkjenner. Du får ' + (medTid() ? 'tid og penger' : 'penger') + ' først når de har sagt ja.' }),
       ta,
       h('div', { 'class': 'row', style: 'margin-top:8px' }, [
         h('button', { 'class': 'btn', style: 'margin-right:10px', onclick: function () {
@@ -416,7 +433,12 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     var cd = document.getElementById('cd');
     if (cd && state && state.summary.active_session) { cd.textContent = countdown(state.summary.active_session); }
   }, 1000);
-  setInterval(function () { if (!modal) { refresh(); } }, 10000);
+  setInterval(function () {
+    // På et felles nettbrett går siden tilbake til navnene når ingen bruker den.
+    if (hvem && flere() && !modal && Date.now() - sist > 120000) { velg(''); return; }
+    if (!modal) { refresh(); }
+  }, 10000);
+  ['touchstart', 'mousedown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { sist = Date.now(); }, true); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); } });
 })();
 </script>

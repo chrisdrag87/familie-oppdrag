@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 DEFAULT_SETTINGS = {
     "timezone": "Europe/Oslo",
+    "screen_time": True,  # av: oppdrag gir bare penger, og ingen økter, sparing eller bonustid
     "free_minutes_weekday": 20,
     "free_minutes_weekend": 20,
     "daily_max_weekday": 180,
@@ -31,6 +32,7 @@ DEFAULT_SETTINGS = {
     "devices": ["switch", "ps5", "pc", "iphone", "appletv"],
     # Gratisminuttene (free_minutes_*) kan bare brukes på disse enhetene. Opptjent tid, bonus og bank gjelder overalt.
     "free_devices": ["appletv"],
+    "device_names": {},
     "session_options": [15, 30, 45, 60],
 }
 
@@ -110,6 +112,10 @@ class Engine:
 
     def daily_max(self, d: date) -> int:
         return self.settings["daily_max_weekend" if self.is_weekend(d) else "daily_max_weekday"]
+
+    def _need_screen_time(self) -> None:
+        if not self.settings["screen_time"]:
+            raise EngineError("uten_skjermtid", "Skjermtid er ikke i bruk.")
 
     def _event(self, now: datetime, etype: str, **data) -> dict:
         ev = {"id": uuid.uuid4().hex[:12], "ts": _utc(now).isoformat(), "type": etype, **data}
@@ -275,6 +281,7 @@ class Engine:
                 "started": active["ts"],
                 "ends": (_parse(active["ts"]) + timedelta(minutes=active["minutes"])).isoformat()},
             "bank_total_minutes": bank["total"],
+            "screen_time": self.settings["screen_time"],
         }
 
     # ---------- oppdrag ----------
@@ -327,6 +334,8 @@ class Engine:
             raise EngineError("allerede_behandlet", "Dette er allerede behandlet av en annen forelder.")
         d = self.local_date(now)
         minutes = s["minutes"] if (not self.is_weekend(d) or self.settings["weekend_tasks_give_minutes"]) else 0
+        if not self.settings["screen_time"]:
+            minutes = 0
         kr = s["kr"] if (not self.is_weekend(d) or self.settings["weekend_tasks_give_money"]) else 0
         days = self._day_stats(rp)
         day_left = self.settings["money_day_cap"] - days.get(d, {}).get("kr_tasks", 0)
@@ -346,6 +355,7 @@ class Engine:
 
     # ---------- skjermtid-økter ----------
     def start_session(self, now: datetime, device: str, minutes: int) -> dict:
+        self._need_screen_time()
         if device not in self.settings["devices"]:
             raise EngineError("ukjent_enhet", "Ukjent enhet.")
         if minutes < 1 or minutes > 600:
@@ -358,7 +368,8 @@ class Engine:
             if limit < s["remaining_minutes"] and minutes <= s["remaining_minutes"]:
                 raise EngineError("gratis_kun_appletv", "Gratistiden kan ikke brukes på denne enheten. Tjen mer tid for å bruke den.")
             raise EngineError("ikke_nok_tid", "Du har ikke nok skjermtid igjen til dette.")
-        return self._event(now, "session_started", session_id=uuid.uuid4().hex[:10], device=device, minutes=minutes)
+        return self._event(now, "session_started", session_id=uuid.uuid4().hex[:10], device=device,
+                           device_name=self.settings["device_names"].get(device, device), minutes=minutes)
 
     def stop_session(self, now: datetime, by: str = "barn") -> dict:
         rp = self.replay(now)
@@ -382,6 +393,7 @@ class Engine:
 
     # ---------- overføring ----------
     def request_carryover(self, now: datetime, minutes: int) -> dict:
+        self._need_screen_time()
         if minutes <= 0 or minutes % 5:
             raise EngineError("ugyldig_tid", "Velg et antall minutter som går opp i 5.")
         rp = self.replay(now)
@@ -405,6 +417,7 @@ class Engine:
             raise EngineError("allerede_behandlet", "Dette er allerede behandlet.")
         if not approve:
             return self._event(now, "carry_declined", rid=rid, by=by)
+        self._need_screen_time()
         s = self.summary(now)
         if c["minutes"] > s["remaining_minutes"]:
             raise EngineError("ikke_nok_tid", "Det er ikke så mye tid igjen i dag lenger.")
@@ -436,6 +449,7 @@ class Engine:
     # ---------- bonustid fra voksne ----------
     def grant_bonus(self, now: datetime, minutes: int, reason: str, by: str) -> dict:
         """Voksne gir barnet ekstra skjermtid i dag. Kommer i tillegg til dagsmaksen og følger ikke med til i morgen."""
+        self._need_screen_time()
         if not isinstance(minutes, int) or minutes < 5 or minutes > 120 or minutes % 5:
             raise EngineError("ugyldig_tid", "Velg 5 til 120 minutter, i steg på 5.")
         return self._event(now, "bonus_granted", bid=uuid.uuid4().hex[:10], minutes=minutes,

@@ -3,30 +3,33 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from pathlib import Path
+from types import MappingProxyType
 
 import voluptuous as vol
 
-from pathlib import Path
-
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.util import slugify
 
 from . import api
-from .const import DOMAIN, VERSION
+from .const import (
+    CHILD_KEYS, CONF_CHILD, CONF_FREE, CONF_KIND, CONF_NAME, CONF_OWN, CONF_SCREEN_TIME, DOMAIN, FIRST_CHILD, LEGACY_AUTOMATIC,
+    LEGACY_FREE, LEGACY_SCREENS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION,
+)
 from .engine import EngineError
 from .manager import Manager
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = ["binary_sensor"]
+PLATFORMS = ["binary_sensor", "switch"]
 
 # Handlingsknapper i varslene på foreldrenes telefon: prefiks -> (handling, parameter)
 ACTION_MAP = {
@@ -78,13 +81,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                                          "override": call.data.get("override", False)})
 
     async def bonus(call):
-        await _run(call, "bonus", {"minutes": call.data["minutes"], "reason": call.data.get("reason", "")})
+        await _run(call, "bonus", {"minutes": call.data["minutes"], "reason": call.data.get("reason", ""), "barn": call.data.get("child")})
 
     async def payout(call):
-        await _run(call, "payout", {})
+        await _run(call, "payout", {"barn": call.data.get("child")})
 
     async def reset(call):
-        await _run(call, "reset", {})
+        await _run(call, "reset", {"barn": call.data.get("child")})
 
     async def pin_reset(call: ServiceCall) -> None:
         mgr = _mgr(hass)
@@ -98,23 +101,55 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         ("decide_book", book, {vol.Required("bid"): cv.string, vol.Required("approve"): cv.boolean,
                                vol.Optional("override"): cv.boolean}),
         ("grant_bonus", bonus, {vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=5, max=120)),
-                                vol.Optional("reason"): cv.string}),
-        ("mark_payout", payout, {}),
-        ("reset_child", reset, {}),
+                                vol.Optional("reason"): cv.string, vol.Optional("child"): cv.string}),
+        ("mark_payout", payout, {vol.Optional("child"): cv.string}),
+        ("reset_child", reset, {vol.Optional("child"): cv.string}),
         ("reset_pin", pin_reset, {}),
     ):
         async_register_admin_service(hass, DOMAIN, name, fn, vol.Schema(schema))
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Før 0.5.0 var det bare ett barn og faste skjermer, og alt lå i valgene. Nå er hvert barn og hver skjerm en underoppføring."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        old = dict(entry.options)
+        if not any(s.unique_id == FIRST_CHILD for s in entry.subentries.values()):
+            name = old.get(CONF_CHILD) or "Barnet"
+            data = {**{k: old[k] for k in CHILD_KEYS if k in old}, CONF_CHILD: name, CONF_SCREEN_TIME: True}
+            child = ConfigSubentry(data=MappingProxyType(data), subentry_type=SUBENTRY_CHILD, title=name, unique_id=FIRST_CHILD)
+            hass.config_entries.async_add_subentry(entry, child)
+            devices = dr.async_get(hass)
+            for device in dr.async_entries_for_config_entry(devices, entry.entry_id):  # sensorene følger med
+                devices.async_update_device(
+                    device.id, new_config_entry_id=entry.entry_id, new_config_subentry_id=child.subentry_id)
+        stored = (await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_load() or {}).get("settings") or {}
+        devices = old.get("devices") or [*stored.get("devices", LEGACY_SCREENS), *(["appletv"] if "appletv" not in stored.get("devices", LEGACY_SCREENS) else [])]
+        free = old.get("free_devices") or stored.get("free_devices") or LEGACY_FREE
+        automatic = old.get("automatic_devices", LEGACY_AUTOMATIC)
+        have = {s.unique_id for s in entry.subentries.values() if s.subentry_type == SUBENTRY_SCREEN}
+        for key in devices:
+            if key in LEGACY_SCREENS and key not in have:
+                kind, name = LEGACY_SCREENS[key]
+                # De som var merket automatisk, stoppes av familiens egen automasjon. Den skal få fortsette.
+                data = {CONF_NAME: name, CONF_KIND: kind, CONF_FREE: key in free, CONF_OWN: key in automatic}
+                hass.config_entries.async_add_subentry(entry, ConfigSubentry(
+                    data=MappingProxyType(data), subentry_type=SUBENTRY_SCREEN, title=name, unique_id=key))
+        gone = {*CHILD_KEYS, "devices", "free_devices", "automatic_devices"}
+        hass.config_entries.async_update_entry(entry, version=2, options={k: v for k, v in old.items() if k not in gone})
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    mgr = Manager(hass, dict(entry.options))
+    mgr = Manager(hass, entry)
     await mgr.async_load()
     hass.data[DOMAIN]["manager"] = mgr
+    entry.async_on_unload(mgr.start_screens())
 
     async def _tick(now) -> None:
-        await mgr.act(lambda e, n: e.tick(n))
-        await mgr.check_warnings()
+        await mgr.tick()
 
     entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=30)))
 
@@ -141,19 +176,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Foreldrepanel i sidemenyen. Tilgangen styres av websocket-kommandoene (foreldre/admin), ikke av menyen.
     await panel_custom.async_register_panel(
         hass, webcomponent_name="familie-oppdrag-panel", frontend_url_path=PANEL_URL,
-        module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title="Oppdrag",
-        sidebar_icon="mdi:star-circle", require_admin=False, config={}, embed_iframe=False)
+        module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title="Foreldre",
+        sidebar_icon="mdi:account-star", require_admin=False, config={}, embed_iframe=False)
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_URL))
-    # Barnesiden som panel i HA (for barnets telefon/Companion-appen). Siden har ingen hemmeligheter og kan bare melde oppdrag
+    # Barnesiden som panel i HA, ett per barn. Siden har ingen hemmeligheter og kan bare melde oppdrag
     # og starte eller stoppe skjermtid. Adressen er barnets navn, for eksempel /alex.
-    child_url = slugify(mgr.child_name) or "barn"
-    if child_url in hass.data.get("frontend_panels", {}):  # aldri overta en annen side i menyen
-        child_url = f"barn-{child_url}"
-    frontend.async_register_built_in_panel(
-        hass, "iframe", sidebar_title=mgr.child_name, sidebar_icon="mdi:gamepad-variant",
-        frontend_url_path=child_url, config={"url": f"{STATIC_URL}/barn.html?v={PANEL_VERSION}"},
-        require_admin=False, update=True)
-    entry.async_on_unload(lambda: frontend.async_remove_panel(hass, child_url))
+    for kid in mgr.kids.values():
+        url = kid.slug
+        if url in hass.data.get("frontend_panels", {}):  # aldri overta en annen side i menyen
+            url = f"barn-{url}"
+        if url in hass.data.get("frontend_panels", {}):  # to barn med samme navn
+            url = f"barn-{kid.key.lower()}"
+        frontend.async_register_built_in_panel(
+            hass, "iframe", sidebar_title=kid.name, sidebar_icon="mdi:gamepad-variant", frontend_url_path=url,
+            config={"url": f"{STATIC_URL}/barn.html?v={PANEL_VERSION}&barn={kid.key}"}, require_admin=False, update=True)
+        entry.async_on_unload(lambda url=url: frontend.async_remove_panel(hass, url))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True

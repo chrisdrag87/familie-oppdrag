@@ -3,69 +3,206 @@
     "step": {
       "user": {
         "title": "Familie-oppdrag",
-        "description": "Alt kan endres senere under Konfigurer.",
+        "description": "Du kan legge til flere barn og endre alt senere.",
         "data": {
           "child_name": "Barnets fornavn",
           "adults": "Hvem barnet kan spørre",
-          "devices": "Skjermene barnet bruker"
+          "screen_time": "Barnet har skjermtid"
         },
         "data_description": {
-          "adults": "For eksempel «Mamma, Pappa». Vises på barnesiden. Tomt felt gir «en voksen»."
+          "adults": "For eksempel «Mamma, Pappa». Vises på barnesiden. Tomt felt gir «en voksen».",
+          "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere."
+        }
+      },
+      "enheter": {
+        "title": "Skjermer",
+        "description": "Velg skjermene barnet bruker. Auto-stopp setter du opp etterpå, med tannhjulet ved hver skjerm.",
+        "data": {
+          "kinds": "Skjermene barnet bruker"
         }
       }
+    },
+    "error": {
+      "minst_en": "Velg minst én skjerm."
     }
   },
   "options": {
-    "error": {
-      "minst_en": "Velg minst én enhet."
-    },
     "step": {
       "init": {
-        "title": "Familie-oppdrag",
-        "menu_options": {
-          "familie": "Familien: navn, tilgang og varsler",
-          "regler": "Reglene: tid, penger og enheter"
-        }
-      },
-      "familie": {
         "title": "Familien",
+        "description": "Navn og regler for hvert barn endres på barnet i listen over oppføringer.",
         "data": {
-          "child_name": "Barnets fornavn",
           "adults": "Hvem barnet kan spørre",
           "parent_user_ids": "Foreldre (Home Assistant-brukere)",
-          "notify_services": "Varsler til foreldrene",
-          "child_notify_service": "Varsler til barnets telefon"
+          "notify_services": "Varsler til foreldrene"
         },
         "data_description": {
           "adults": "For eksempel «Mamma, Pappa». Tomt felt gir «en voksen».",
           "parent_user_ids": "Bare disse kan godkjenne. Velger du ingen, gjelder administratorene.",
-          "notify_services": "Varseltjenester med komma mellom, for eksempel mobile_app_mammas_telefon.",
-          "child_notify_service": "For eksempel mobile_app_barnets_telefon. Tomt felt gir ingen varsler."
+          "notify_services": "Varseltjenester med komma mellom, for eksempel mobile_app_mammas_telefon."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "barn": {
+      "initiate_flow": {
+        "user": "Legg til barn",
+        "reconfigure": "Endre barnet"
+      },
+      "entry_type": "Barn",
+      "step": {
+        "user": {
+          "title": "Nytt barn",
+          "data": {
+            "child_name": "Barnets fornavn",
+            "screen_time": "Barnet har skjermtid",
+            "child_notify_service": "Varsler til barnets telefon"
+          },
+          "data_description": {
+            "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere.",
+            "child_notify_service": "For eksempel mobile_app_barnets_telefon. Tomt felt gir ingen varsler."
+          }
+        },
+        "reconfigure": {
+          "title": "Endre barnet",
+          "menu_options": {
+            "barnet": "Navn, skjermtid av eller på, og varsler",
+            "penger": "Penger",
+            "tid": "Skjermtid"
+          }
+        },
+        "barnet": {
+          "title": "Barnet",
+          "data": {
+            "child_name": "Barnets fornavn",
+            "screen_time": "Barnet har skjermtid",
+            "child_notify_service": "Varsler til barnets telefon"
+          },
+          "data_description": {
+            "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere.",
+            "child_notify_service": "For eksempel mobile_app_barnets_telefon. Tomt felt gir ingen varsler."
+          }
+        },
+        "penger": {
+          "title": "Penger",
+          "data": {
+            "money_day_cap": "Mest penger per dag",
+            "money_week_cap": "Mest penger per uke",
+            "book_bonus_kr": "Bonus for en lest bok",
+            "weekend_tasks_give_money": "Oppdrag i helgen gir penger"
+          },
+          "data_description": {
+            "book_bonus_kr": "Kommer utenom ukas maks."
+          }
+        },
+        "tid": {
+          "title": "Skjermtid",
+          "data": {
+            "free_minutes_weekday": "Gratis skjermtid på hverdager",
+            "free_minutes_weekend": "Gratis skjermtid i helgen",
+            "daily_max_weekday": "Mest skjermtid på hverdager",
+            "daily_max_weekend": "Mest skjermtid i helgen",
+            "carryover_max_per_day": "Mest tid som kan spares per dag",
+            "carryover_bank_max": "Mest tid spart til sammen",
+            "carryover_expiry_days": "Spart tid varer i",
+            "weekend_tasks_give_minutes": "Oppdrag i helgen gir skjermtid"
+          }
         }
       },
-      "regler": {
-        "title": "Reglene",
-        "data": {
-          "free_minutes_weekday": "Gratis skjermtid på hverdager",
-          "free_minutes_weekend": "Gratis skjermtid i helgen",
-          "daily_max_weekday": "Mest skjermtid på hverdager",
-          "daily_max_weekend": "Mest skjermtid i helgen",
-          "money_day_cap": "Mest penger per dag",
-          "money_week_cap": "Mest penger per uke",
-          "book_bonus_kr": "Bonus for en lest bok",
-          "carryover_max_per_day": "Mest tid som kan spares per dag",
-          "carryover_bank_max": "Mest tid spart til sammen",
-          "carryover_expiry_days": "Spart tid varer i",
-          "weekend_tasks_give_minutes": "Oppdrag i helgen gir skjermtid",
-          "weekend_tasks_give_money": "Oppdrag i helgen gir penger",
-          "devices": "Skjermene barnet bruker",
-          "free_devices": "Enheter gratistiden kan brukes på",
-          "automatic_devices": "Enheter huset stopper av seg selv"
+      "error": {
+        "navn_brukt": "Skriv et navn som ikke er brukt fra før."
+      },
+      "abort": {
+        "reconfigure_successful": "Lagret."
+      }
+    },
+    "skjerm": {
+      "initiate_flow": {
+        "user": "Legg til skjerm",
+        "reconfigure": "Endre skjermen"
+      },
+      "entry_type": "Skjerm",
+      "step": {
+        "user": {
+          "title": "Ny skjerm",
+          "data": {
+            "kind": "Type",
+            "name": "Navn",
+            "free": "Gratistiden kan brukes her",
+            "children": "Hvem bruker den"
+          },
+          "data_description": {
+            "name": "For eksempel «TV på soverommet». Tomt felt gir navnet på typen.",
+            "free": "Er den av, må barnet tjene seg opp tid for å bruke skjermen.",
+            "children": "Velger du ingen, gjelder den alle barna."
+          }
         },
-        "data_description": {
-          "book_bonus_kr": "Kommer utenom ukas maks.",
-          "automatic_devices": "Velg bare enheter der du selv har laget en automasjon som stopper dem. Valget endrer bare hva barnet får beskjed om."
+        "reconfigure": {
+          "title": "Endre skjermen",
+          "data": {
+            "kind": "Type",
+            "name": "Navn",
+            "free": "Gratistiden kan brukes her",
+            "children": "Hvem bruker den"
+          },
+          "data_description": {
+            "name": "For eksempel «TV på soverommet». Tomt felt gir navnet på typen.",
+            "free": "Er den av, må barnet tjene seg opp tid for å bruke skjermen.",
+            "children": "Velger du ingen, gjelder den alle barna."
+          }
+        },
+        "switch": {
+          "title": "Auto-stopp: {skjerm}",
+          "description": "Velg Switchen, så låser integrasjonen den når tiden er ute, og åpner den når barnet starter godkjent tid. **Den er låst når ingen har tid.**\n\nFinner du den ikke i listen? [Slik får du Switchen inn i Home Assistant]({guide}#nintendo-switch).",
+          "data": {
+            "device": "Nintendo Switch",
+            "own_automation": "Jeg har laget en egen automasjon som stopper den"
+          },
+          "data_description": {
+            "device": "La feltet stå tomt hvis barnet skal stoppe selv.",
+            "own_automation": "Da styrer ikke integrasjonen skjermen, men barnet får vite at den stopper av seg selv."
+          }
+        },
+        "konsoll": {
+          "title": "Auto-stopp: {skjerm}",
+          "description": "Velg enheten, så slår integrasjonen den av når tiden er ute. Du trenger ingen automasjon.\n\nFinner du den ikke i listen? [Slik får du PlayStation 5 og 4, Xbox og Apple TV inn i Home Assistant]({guide}).",
+          "data": {
+            "device": "Enhet",
+            "guard": "Stopp den også når den brukes uten godkjent tid",
+            "wake": "Slå den på når tiden starter",
+            "own_automation": "Jeg har laget en egen automasjon som stopper den"
+          },
+          "data_description": {
+            "device": "La feltet stå tomt hvis barnet skal stoppe selv.",
+            "guard": "Den stoppes etter 20 sekunder. Voksne slår på bryteren «Voksen bruker» først.",
+            "own_automation": "Da styrer ikke integrasjonen skjermen, men barnet får vite at den stopper av seg selv."
+          }
+        },
+        "styring": {
+          "title": "Auto-stopp: {skjerm}",
+          "description": "Velg det som skal slås av når tiden er ute: TV-en, en smartplugg, wifi for enheten i ruteren, eller et skript. Du trenger ingen automasjon. [Tips og eksempler]({guide}#tv-pc-og-andre-skjermer).",
+          "data": {
+            "stop_entities": "Slå av når tiden er ute",
+            "wake": "Slå på igjen når tiden starter",
+            "guard": "Stopp den også når den brukes uten godkjent tid",
+            "reverse": "Omvendt: slå på for å stoppe",
+            "own_automation": "Jeg har laget en egen automasjon som stopper den"
+          },
+          "data_description": {
+            "stop_entities": "La feltet stå tomt hvis barnet skal stoppe selv.",
+            "wake": "Trengs for smartplugg og wifi, ellers forblir de av.",
+            "guard": "Den stoppes etter 20 sekunder. Voksne slår på bryteren «Voksen bruker» først.",
+            "reverse": "For brytere som blokkerer når de er på, for eksempel «Blokker enhet» i noen rutere.",
+            "own_automation": "Da styrer ikke integrasjonen skjermen, men barnet får vite at den stopper av seg selv."
+          }
         }
+      },
+      "error": {
+        "feil_enhet": "Denne enheten mangler det som trengs for å stoppe den. Velg konsollen selv, ikke en konto eller en spiller."
+      },
+      "abort": {
+        "reconfigure_successful": "Lagret."
       }
     }
   }

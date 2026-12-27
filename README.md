@@ -4,13 +4,13 @@
 
 [![HACS](https://img.shields.io/badge/HACS-egendefinert-1f6f5c)](https://hacs.xyz) [![Utgave](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=utgave)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Kontroll](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-fbd35c)](LICENSE)
 
-Oppdrag, skjermtid og ukepenger for ett barn, som integrasjon i Home Assistant. Barnet melder fra når et oppdrag er gjort. En voksen godkjenner fra mobilen, og da kommer minuttene og kronene. Ingenting blir godkjent av seg selv.
+Oppdrag, skjermtid og ukepenger for barna i familien, som integrasjon i Home Assistant. Barnet melder fra når et oppdrag er gjort. En voksen godkjenner fra mobilen, og da kommer minuttene og kronene. Ingenting blir godkjent av seg selv.
 
 *A chores, screen time and pocket money integration for Home Assistant. The setup is available in English, but the pages for the child and the parents are in Norwegian only.*
 
 <p align="center"><img src="docs/img/slik-virker-det.gif" width="800" alt="Alex melder at bordet er dekket, en voksen godkjenner på telefonen, og Alex får ti minutter og fem kroner"></p>
 
-**Innhold:** [Installer](#installer) · [Barnets side](#barnets-side) · [De voksnes side](#de-voksnes-side) · [Reglene](#reglene) · [Stoppe skjermene](#stoppe-skjermene) · [Feilsøking](#feilsøking) · [Personvern](#personvern) · [For utviklere](#for-utviklere)
+**Innhold:** [Installer](#installer) · [Flere barn](#flere-barn) · [Barnets side](#barnets-side) · [De voksnes side](#de-voksnes-side) · [Reglene](#reglene) · [Auto-stopp](#auto-stopp) · [Feilsøking](#feilsøking) · [Personvern](#personvern) · [For utviklere](#for-utviklere)
 
 ## Installer
 
@@ -19,9 +19,21 @@ Oppdrag, skjermtid og ukepenger for ett barn, som integrasjon i Home Assistant. 
 1. Trykk på knappen over. Eller åpne HACS, velg **Egendefinerte repositorier** i menyen med tre prikker, og legg til `https://github.com/chrisdrag87/familie-oppdrag` med typen **Integrasjon**.
 2. Last ned **Familie-oppdrag**, og start Home Assistant på nytt.
 3. Gå til **Innstillinger → Enheter og tjenester → Legg til integrasjon**, og søk etter **Familie-oppdrag**.
-4. Skriv barnets fornavn, hvem barnet kan spørre, og hvilke skjermer barnet bruker.
+4. Skriv barnets fornavn og hvem barnet kan spørre. Velg om barnet skal ha skjermtid, og hvilke skjermer det bruker.
+5. Sett opp [auto-stopp](docs/KONSOLLER.md) med tannhjulet ved hver skjerm.
+6. Har du flere barn, trykker du **Legg til barn**.
 
-Sidemenyen får to nye punkter: ett med barnets navn, og **Oppdrag** for de voksne. Varsler, tilgang og oppsett av et eget nettbrett står i [installasjonsguiden](docs/INSTALL.md).
+Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voksne. Varsler, tilgang og oppsett av et eget nettbrett står i [installasjonsguiden](docs/INSTALL.md).
+
+## Flere barn
+
+![Hvem er du: barna velger navnet sitt, og hvert barn har sine egne oppdrag](docs/img/flere-barn.png)
+
+Hvert barn har egne oppdrag, penger, regler og historikk, og en egen side i menyen. På et felles nettbrett velger barnet navnet sitt først. Etter to minutter uten bruk går siden tilbake til navnene.
+
+**Skjermtid er valgfritt for hvert barn.** Uten skjermtid gir oppdrag bare penger, og alt om skjermer er skjult. Du kan slå det på når barnet blir større.
+
+Navn og regler endres med **tannhjulet** ved siden av barnet. Fjerner du et barn, blir historikken liggende i `config/familie_oppdrag`.
 
 ## Barnets side
 
@@ -38,20 +50,21 @@ Siden er laget for å virke på gamle nettbrett også, helt ned til Safari 12. E
 
 ## De voksnes side
 
-![De voksnes side på telefon: PIN, godkjenning, oppdrag og uka](docs/img/foreldresiden.png)
+![De voksnes side på telefon: PIN, godkjenning, oppdrag og skjermer](docs/img/foreldresiden.png)
 
 Den første voksne som åpner siden, velger en PIN på 4 til 8 siffer.
 
 - **Godkjenn:** oppdrag, bøker og sparing som venter. Her gir du også bonustid.
 - **Oppdrag:** lag, endre, slå av og slett oppdrag. Ti vanlige oppdrag ligger klare fra start.
 - **Uke:** hva du skylder, og en knapp for å markere at du har betalt. Integrasjonen flytter ingen penger.
-- **Enheter:** hvilke skjermer huset stopper, og hvilke barnet må stoppe selv.
+- **Navnene øverst:** bytt barn. Tallet viser hvor mye som venter.
+- **Skjermer:** hvilke som stopper av seg selv, og en knapp for når en voksen skal bruke dem.
 
 Med varsler satt opp får du beskjed med en gang barnet melder noe, og kan godkjenne rett fra varselet.
 
 ## Reglene
 
-Alt endres under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet**.
+Hvert barn har sine egne regler. De endres under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet ved barnet**.
 
 | Regel | Fra start |
 |---|---|
@@ -67,11 +80,23 @@ Alt endres under **Innstillinger → Enheter og tjenester → Familie-oppdrag �
 - Meldes samme bok to ganger, får den voksne beskjed om det før godkjenning.
 - Du kan bestemme at gratistiden bare gjelder noen av skjermene. De andre må barnet tjene seg opp til.
 
-## Stoppe skjermene
+## Auto-stopp
 
-**En nedtelling på en nettside låser ingen skjerm.** Fra start er derfor alle skjermer merket «Du stopper selv», og da er det tilliten hjemme som gjelder.
+Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automasjoner. Trykk **Legg til skjerm**, velg typen og så enheten.
 
-Vil du at huset skal stoppe en skjerm, lager du en automasjon. Hver skjerm har en sensor som er på mens en godkjent økt går. [Guiden om enheter](docs/ENHETER.md) har ferdige eksempler for Nintendo Switch, PlayStation 5 og TV. Merk skjermen som «stoppes av huset» i reglene når det virker, så får barnet riktig beskjed.
+| Skjerm | Hva som skjer når tiden er ute |
+|---|---|
+| Nintendo Switch | Den låses, og åpnes igjen når barnet starter godkjent tid |
+| PlayStation 5 og 4 | Den går i hvilemodus |
+| Xbox og Apple TV | De slås av |
+| TV, PC, nettbrett og annet | Det du velger slås av: TV-en, en smartplugg, wifi for enheten eller et skript |
+
+- **Vakt:** skjermen kan også stoppes når den brukes uten godkjent tid.
+- **Voksne:** trykk **Jeg skal bruke den** på Foreldre-siden, så får du være i fred.
+- **Flere barn på samme skjerm:** den stoppes først når ingen av dem har tid igjen.
+- **Stopper den ikke,** får foreldrene varsel.
+
+**[Guiden for konsoller](docs/KONSOLLER.md)** viser hvordan du får Switch, PlayStation 5 og 4, Xbox og Apple TV inn i Home Assistant. Setter du ikke opp auto-stopp, står det «Du stopper selv» på barnets side, og da er det tilliten hjemme som gjelder.
 
 ## Feilsøking
 
@@ -85,7 +110,7 @@ Vil du at huset skal stoppe en skjerm, lager du en automasjon. Hver skjerm har e
 </details>
 <details><summary><b>Jeg får ikke varsler</b></summary>
 
-Sjekk navnet på varseltjenesten i tannhjulet under **Familien**. Du finner det under **Utviklerverktøy → Handlinger** ved å søke på `notify.mobile_app`. Skriv det uten `notify.` foran, og med komma mellom flere telefoner.
+Sjekk navnet på varseltjenesten i **tannhjulet** på integrasjonen. Du finner det under **Utviklerverktøy → Handlinger** ved å søke på `notify.mobile_app`. Skriv det uten `notify.` foran, og med komma mellom flere telefoner.
 </details>
 <details><summary><b>Knappene i varselet gjør ingenting</b></summary>
 
@@ -97,7 +122,11 @@ Kjør handlingen `familie_oppdrag.reset_pin` under **Utviklerverktøy → Handli
 </details>
 <details><summary><b>Minuttene kan ikke brukes på en av skjermene</b></summary>
 
-Da er bare gratistiden igjen, og den er ikke tillatt på den skjermen. Se «Enheter gratistiden kan brukes på» i reglene.
+Da er bare gratistiden igjen, og den er ikke tillatt på den skjermen. Åpne skjermen med tannhjulet, og se «Gratistiden kan brukes her».
+</details>
+<details><summary><b>Skjermen stopper ikke</b></summary>
+
+Se [Når noe ikke stopper](docs/KONSOLLER.md#når-noe-ikke-stopper).
 </details>
 <details><summary><b>Siden ser gammel ut etter en oppdatering</b></summary>
 
@@ -122,6 +151,7 @@ python3 tools/demo.py
 |---|---|
 | `custom_components/familie_oppdrag/engine.py` | Regnskapet. Ren Python, uten Home Assistant |
 | `custom_components/familie_oppdrag/manager.py`, `api.py` | Lagring, varsler, barnets API og de voksnes kommandoer |
+| `custom_components/familie_oppdrag/control.py` | Auto-stopp og vakt for skjermene |
 | `custom_components/familie_oppdrag/frontend/` | De to sidene, uten byggesteg |
 | `tests/` | Kjør `python3 -m pytest -q` |
 | `tools/pictures.py` | Lager alle bildene her, bare med oppdiktet innhold |

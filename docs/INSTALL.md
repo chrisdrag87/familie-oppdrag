@@ -1,31 +1,36 @@
 # Installasjon
 
-Du trenger Home Assistant 2024.12 eller nyere, og HACS hvis du vil ha oppdateringer derfra. Prøvd på Home Assistant 2026.12.
+Du trenger Home Assistant 2026.8 eller nyere, og HACS hvis du vil ha oppdateringer derfra. Prøvd på Home Assistant 2026.12.
 
 ## 1. Legg inn integrasjonen
 
-Følg de fire stegene i [README](../README.md#installer).
+Følg stegene i [README](../README.md#installer).
 
 Uten HACS: kopier mappen `custom_components/familie_oppdrag` til `config/custom_components/`, start Home Assistant på nytt, og legg til integrasjonen.
 
 ## 2. Velg hvem som er voksne, og sett opp varsler
 
-Åpne **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familien**.
+Åpne **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet**.
 
 | Felt | Eksempel | Hva det gjør |
 |---|---|---|
 | Hvem barnet kan spørre | `Mamma, Pappa` | Navnene barnet ser på siden sin |
 | Foreldre | velg brukere | Bare disse kan godkjenne. Velger du ingen, gjelder administratorene |
 | Varsler til foreldrene | `mobile_app_mammas_telefon` | Hvem som får beskjed når barnet melder noe |
-| Varsler til barnets telefon | `mobile_app_barnets_telefon` | Beskjed ti minutter før tiden er ute, og når den er ute |
+
+Barnets egen telefon legges inn på barnet, med **tannhjulet** ved barnet: skriv for eksempel `mobile_app_barnets_telefon`. Da får barnet beskjed ti minutter før tiden er ute, og når den er ute.
 
 Prøv det: meld et oppdrag fra barnets side, og godkjenn det fra varselet.
 
 ## 3. Velg PIN
 
-Åpne **Oppdrag** i sidemenyen. Den første voksne velger PIN-en, som er felles for alle voksne.
+Åpne **Foreldre** i sidemenyen. Den første voksne velger PIN-en, som er felles for alle voksne.
 
-## 4. Gi barnet siden sin
+## 4. Sett opp auto-stopp
+
+Følg [guiden for konsoller](KONSOLLER.md). Du kan hoppe over dette og gjøre det senere.
+
+## 5. Gi barnet siden sin
 
 **På barnets telefon:** installer Home Assistant-appen og logg inn med en egen, vanlig bruker til barnet, ikke en administrator. Siden ligger i menyen under barnets navn.
 
@@ -37,7 +42,7 @@ Prøv det: meld et oppdrag fra barnets side, og godkjenn det fra varselet.
 http://homeassistant.local:8123/familie_oppdrag_static/barn.html
 ```
 
-Siden krever ingen innlogging hjemme, og virker bare der. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
+Siden krever ingen innlogging hjemme, og virker bare der. Med flere barn velger de navnet sitt først. Skal nettbrettet bare tilhøre ett barn, legger du til navnet: `barn.html?barn=Alex`. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
 
 ### Gjennom en egen webserver
 
@@ -51,4 +56,4 @@ Kopien blir ikke oppdatert av HACS. Kopier filen på nytt etter hver oppdatering
 
 ## Oppdatere
 
-Oppdater i HACS og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.
+Oppdater i HACS og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Fra 0.4 til 0.5 lages det også en kopi i `config/familie_oppdrag/kopi-for-0.5.0`. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.

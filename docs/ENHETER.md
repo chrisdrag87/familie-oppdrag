@@ -1,22 +1,20 @@
-# Stoppe skjermene
+# Egne automasjoner
 
-Integrasjonen holder regnskapet, men den låser ingen skjermer selv. Dette er veien videre for hver type.
+De fleste trenger ikke denne siden. [Auto-stoppen](KONSOLLER.md) er innebygd. Her står det du trenger hvis du vil lage noe eget i tillegg, eller styre en skjerm helt selv.
 
-| Skjerm | Kan huset stoppe den? | Hvordan |
-|---|---|---|
-| Nintendo Switch | Ja | Integrasjonen [Nintendo Switch Parental Controls](https://www.home-assistant.io/integrations/nintendo_parental_controls/) i Home Assistant |
-| PlayStation 5 | Delvis | Send konsollen i hvilemodus, for eksempel med tillegget PS5 MQTT eller en smartplugg. Barnet kan vekke den igjen med kontrolleren |
-| TV og Apple TV | Ja, i de fleste hus | Slå av TV-en, eller bytt til en annen kilde |
-| PC | Ikke herfra | Bruk Microsoft Family Safety |
-| iPhone | Ikke herfra | Bruk Skjermtid i iOS |
+Styrer du en skjerm selv, slår du på **Jeg har laget en egen automasjon som stopper den** på skjermen. Da lar integrasjonen den være i fred.
 
 ## Sensorene
 
-Hver skjerm du har valgt, får en sensor som er på mens en godkjent økt går:
+Hver skjerm får en sensor for hvert barn som er på mens en godkjent økt går:
 
 - `binary_sensor.familie_oppdrag_nintendo_switch_godkjent_okt`
 - `binary_sensor.familie_oppdrag_playstation_5_godkjent_okt`
 - `binary_sensor.familie_oppdrag_apple_tv_godkjent_okt`
+
+Dette er sensorene til det første barnet. Barn du legger til senere får navnet sitt i stedet, for eksempel `binary_sensor.sam_playstation_5_godkjent_okt`. Deler barna en skjerm, må automasjonen sjekke at ingen av dem har en økt før den slår av.
+
+Skjermer som integrasjonen styrer, har også en bryter, for eksempel `switch.playstation_5_voksen_bruker`.
 
 Attributtene `slutter` og `minutter` forteller når økten er ferdig, og hvor lang den er.
 
@@ -37,44 +35,9 @@ actions:
       entity_id: media_player.tv
 ```
 
-## Eksempel: vakt som også stopper bruk uten økt
-
-Voksne bruker ofte samme konsoll. Lag derfor først en bryter, `input_boolean.voksen_spiller`, under **Innstillinger → Enheter og tjenester → Hjelpere**. Når den er på, gjør vakten ingenting.
-
-```yaml
-alias: Konsollvakt
-triggers:
-  - trigger: state
-    entity_id: switch.konsoll
-    to: "on"
-    for: "00:00:20"
-  - trigger: state
-    entity_id: binary_sensor.familie_oppdrag_playstation_5_godkjent_okt
-    from: "on"
-    to: "off"
-  - trigger: time_pattern
-    minutes: "/2"
-conditions:
-  - condition: state
-    entity_id: switch.konsoll
-    state: "on"
-  - condition: state
-    entity_id: binary_sensor.familie_oppdrag_playstation_5_godkjent_okt
-    state: "off"
-  - condition: state
-    entity_id: input_boolean.voksen_spiller
-    state: "off"
-actions:
-  - action: switch.turn_off
-    target:
-      entity_id: switch.konsoll
-```
-
-Avtal med barnet at spillet må lagres før tiden er ute. En konsoll som slås av midt i et spill, kan miste det som ikke er lagret.
-
 ## Hendelser
 
-Alt som skjer, sendes også som hendelsen `familie_oppdrag_event`. Når det er ti minutter igjen, har den typen `session_warning`. Slik kan en høyttaler si fra:
+Alt som skjer, sendes også som hendelsen `familie_oppdrag_event`. Feltet `child` sier hvilket barn det gjelder. Når det er ti minutter igjen, har den typen `session_warning`. Slik kan en høyttaler si fra:
 
 ```yaml
 alias: Si fra når det er ti minutter igjen
@@ -97,7 +60,7 @@ En alarmlyd ligger klar på `/familie_oppdrag_static/alarm.mp3`.
 
 ## Handlinger
 
-Alle krever administrator når de kjøres av en bruker.
+Alle krever administrator når de kjøres av en bruker. Med flere barn må bonustid, utbetaling og nullstilling få feltet `child` med navnet til barnet.
 
 | Handling | Hva den gjør |
 |---|---|
