@@ -88,7 +88,7 @@ Search for the stop, choose the lines you care about, and enter how long it take
 
 ### Collection days
 
-- **Most places:** install [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) from HACS, and add your address there. The days show up on the board by themselves.
+- **Most places:** install [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) from the Marketplace, and add your address there. The days show up on the board by themselves.
 - **Trondheim in Norway:** search for the address on the board.
 - **If your place is not covered:** add the days yourself, for example every other Tuesday.
 

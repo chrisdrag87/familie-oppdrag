@@ -2,7 +2,7 @@
 
 # Familie-oppdrag
 
-[![HACS](https://img.shields.io/badge/HACS-egendefinert-1f6f5c)](https://hacs.xyz) [![Utgave](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=utgave)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Kontroll](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-fbd35c)](LICENSE)
+[![Marketplace](https://img.shields.io/badge/Marketplace-legg%20til%20fra%20lenke-1f6f5c)](https://www.home-assistant.io/integrations/marketplace) [![Utgave](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=utgave)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Kontroll](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-fbd35c)](LICENSE)
 
 **Norsk** · [English](README.md)
 
@@ -24,10 +24,10 @@ Demoen kjører den ekte tavla med en oppdiktet familie. Du trenger ikke installe
 
 ## Installer
 
-[![Åpne repoet i HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
+[![Åpne i Marketplace](https://img.shields.io/badge/%C3%85pne%20i-Marketplace-18bcf2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
 
-1. Trykk på knappen over. Eller åpne HACS, velg **Egendefinerte repositorier** i menyen med tre prikker, og legg til `https://github.com/chrisdrag87/familie-oppdrag` med typen **Integrasjon**.
-2. Last ned **Familie-oppdrag**, og start Home Assistant på nytt.
+1. Trykk på knappen over. Eller gå til **Innstillinger**, **Marketplace**, velg å legge til fra lenke (**Add from link**) øverst til høyre, og lim inn `https://github.com/chrisdrag87/familie-oppdrag`. Home Assistant ber deg koble til en gratis GitHub-konto første gang.
+2. Velg **Install** på siden til **Familie-oppdrag**, og start Home Assistant på nytt.
 3. Gå til **Innstillinger → Enheter og tjenester → Legg til integrasjon**, og søk etter **Familie-oppdrag**.
 4. Skriv barnets fornavn og hvem barnet kan spørre. Velg om barnet skal ha skjermtid, og hvilke skjermer det bruker.
 5. Sett opp [auto-stopp](docs/KONSOLLER.md) med tannhjulet ved hver skjerm.
@@ -134,7 +134,7 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 
 | Veiledning | Hva den handler om |
 |---|---|
-| [Installasjon](docs/INSTALL.md) | HACS, voksne, varsler, PIN og barnets side |
+| [Installasjon](docs/INSTALL.md) | Marketplace, voksne, varsler, PIN og barnets side |
 | [Familietavla](docs/TAVLA.md) | Oppsett steg for steg, alle fanene, og det foreldrene styrer |
 | [Kalendere](docs/KALENDERE.md) | Google, iCloud, synk med telefonene, og tavla i telefonens kalender |
 | [Utseender](docs/UTSEENDER.md) | De fire utseendene, dag og kveld |

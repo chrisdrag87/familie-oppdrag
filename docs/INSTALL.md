@@ -2,13 +2,13 @@
 
 **Norsk** · [English](en/INSTALL.md)
 
-Du trenger Home Assistant 2026.8 eller nyere, og HACS hvis du vil ha oppdateringer derfra. Prøvd på Home Assistant 2026.12.
+Du trenger Home Assistant 2026.8 eller nyere. Fra 2026.11 er Marketplace innebygd, og oppdateringene kommer derfra. På 2026.8 til 2026.10 heter det samme HACS og må installeres først. Prøvd på Home Assistant 2026.12.
 
 ## 1. Legg inn integrasjonen
 
 Følg stegene i [README](../README.nb.md#installer).
 
-Uten HACS: kopier mappen `custom_components/familie_oppdrag` til `config/custom_components/`, start Home Assistant på nytt, og legg til integrasjonen.
+Uten Marketplace: kopier mappen `custom_components/familie_oppdrag` til `config/custom_components/`, start Home Assistant på nytt, og legg til integrasjonen.
 
 ## 2. Velg hvem som er voksne, og sett opp varsler
 
@@ -59,10 +59,10 @@ Dette trenger du bare hvis barnesiden skal være en del av et dashbord du allere
 2. Legg [`nginx-barn.conf`](nginx-barn.conf) i server-blokken, og bytt ut adressen. Den slipper bare barnets API gjennom.
 3. Vil du ha en **Hjem**-knapp tilbake til dashbordet, skriver du adressen i linjen `<meta name="hjem" content="">` øverst i kopien.
 
-Kopien blir ikke oppdatert av HACS. Kopier filene på nytt etter hver oppdatering.
+Kopien blir ikke oppdatert av Marketplace. Kopier filene på nytt etter hver oppdatering.
 
 ## Oppdatere
 
-Oppdater i HACS og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Fra 0.4 til 0.5 lages det også en kopi i `config/familie_oppdrag/kopi-for-0.5.0`. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.
+Oppdater i Marketplace og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Fra 0.4 til 0.5 lages det også en kopi i `config/familie_oppdrag/kopi-for-0.5.0`. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.
 
 **Fra 0.5 til 0.6:** familietavla er av til du slår den på, og språket er norsk til du bytter det.

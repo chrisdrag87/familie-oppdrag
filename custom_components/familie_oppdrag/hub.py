@@ -41,7 +41,7 @@ PNG = b"\x89PNG\r\n\x1a\n"
 MAX_PHOTO = 500_000
 WASTE_SECONDS = 43_200  # to ganger i døgnet
 RETRY_SECONDS = 300
-WASTE_PLATFORM = "waste_collection_schedule"  # integrasjonen i HACS, med renovasjonen i mange land
+WASTE_PLATFORM = "waste_collection_schedule"  # integrasjonen i Marketplace, med renovasjonen i mange land
 SEP = "\x1f"
 
 

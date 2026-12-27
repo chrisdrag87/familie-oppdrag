@@ -2,7 +2,7 @@
 
 # Familie-oppdrag
 
-[![HACS](https://img.shields.io/badge/HACS-custom-1f6f5c)](https://hacs.xyz) [![Release](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=release)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Checks](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-fbd35c)](LICENSE)
+[![Marketplace](https://img.shields.io/badge/Marketplace-add%20from%20link-1f6f5c)](https://www.home-assistant.io/integrations/marketplace) [![Release](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=release)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Checks](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-fbd35c)](LICENSE)
 
 **English** · [Norsk](README.nb.md)
 
@@ -26,10 +26,10 @@ The name is Norwegian for "family chores". Everything is available in English an
 
 ## Install
 
-[![Open the repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
+[![Open in the Marketplace](https://img.shields.io/badge/Open%20in-Marketplace-18bcf2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
 
-1. Press the button above. Or open HACS, choose **Custom repositories** in the three-dot menu, and add `https://github.com/chrisdrag87/familie-oppdrag` with the type **Integration**.
-2. Download **Familie-oppdrag**, and restart Home Assistant.
+1. Press the button above. Or go to **Settings**, **Marketplace**, select **Add from link** in the upper-right corner, and paste `https://github.com/chrisdrag87/familie-oppdrag`. Home Assistant asks you to connect a free GitHub account the first time.
+2. Select **Install** on the **Familie-oppdrag** page, and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration**, and search for **Familie-oppdrag**.
 4. Enter the child's first name and who the child can ask. Choose whether the child has screen time, and which screens it uses.
 5. Set up [auto-stop](docs/en/CONSOLES.md) with the gear next to each screen.
@@ -138,7 +138,7 @@ The **[guide for consoles](docs/en/CONSOLES.md)** shows how to get Switch, PlayS
 
 | Guide | What it covers |
 |---|---|
-| [Installation](docs/en/INSTALL.md) | HACS, adults, notifications, PIN and the child's page |
+| [Installation](docs/en/INSTALL.md) | Marketplace, adults, notifications, PIN and the child's page |
 | [Family board](docs/en/BOARD.md) | Setup step by step, all the tabs, and what the parents control |
 | [Calendars](docs/en/CALENDARS.md) | Google, iCloud, sync with your phones, and the board in your phone's calendar |
 | [Looks](docs/en/LOOKS.md) | The four looks, day and evening |

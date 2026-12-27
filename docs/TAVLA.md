@@ -90,7 +90,7 @@ Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere g
 ### Tømmedager
 
 - **Trondheim:** søk opp adressen.
-- **Andre steder:** installer [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) fra HACS, og legg inn adressen der. Dagene kommer hit av seg selv.
+- **Andre steder:** installer [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) fra Marketplace, og legg inn adressen der. Dagene kommer hit av seg selv.
 - **Finnes ikke stedet deres:** legg inn dagene selv, for eksempel hver andre tirsdag.
 
 Trykk på en dunk for å gi den samme farge som hjemme hos dere. Med varsel på får foreldrene beskjed kvelden før.

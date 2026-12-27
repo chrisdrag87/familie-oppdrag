@@ -2,13 +2,13 @@
 
 **English** · [Norsk](../INSTALL.md)
 
-You need Home Assistant 2026.8 or newer, and HACS if you want updates from there. Tested on Home Assistant 2026.12.
+You need Home Assistant 2026.8 or newer. From 2026.11 the Marketplace is built in, and updates come from there. On 2026.8 to 2026.10 the same thing is called HACS and has to be installed first. Tested on Home Assistant 2026.12.
 
 ## 1. Add the integration
 
 Follow the steps in the [README](../../README.md#install).
 
-Without HACS: copy the folder `custom_components/familie_oppdrag` to `config/custom_components/`, restart Home Assistant, and add the integration.
+Without the Marketplace: copy the folder `custom_components/familie_oppdrag` to `config/custom_components/`, restart Home Assistant, and add the integration.
 
 ## 2. Choose the adults, and set up notifications
 
@@ -59,10 +59,10 @@ You only need this if the child's page is to be part of a dashboard you already 
 2. Put [`nginx-barn.conf`](../nginx-barn.conf) in the server block, and change the address. It only lets the child's API through.
 3. If you want a **Home** button back to the dashboard, write its address in the line `<meta name="hjem" content="">` at the top of the copy.
 
-HACS does not update the copy. Copy the files again after each update.
+The Marketplace does not update the copy. Copy the files again after each update.
 
 ## Updating
 
-Update in HACS and restart Home Assistant. The accounts, the chores and the PIN come along. It is a good idea to make a [backup](BACKUP.md) first.
+Update in the Marketplace and restart Home Assistant. The accounts, the chores and the PIN come along. It is a good idea to make a [backup](BACKUP.md) first.
 
 **From 0.5 to 0.6:** the family board is off until you turn it on, and the language stays Norwegian until you change it.
