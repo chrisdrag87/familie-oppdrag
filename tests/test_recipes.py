@@ -30,7 +30,7 @@ def test_reads_the_recipe_the_page_offers():
     assert (r["name"], r["portions"], r["minutes"], r["site"], r["picture"]) == ("Prøvegryte", 4, 80, "eksempel.no", "https://www.eksempel.no/bilde.webp?a=1&b=2")
     assert [s["text"] for s in r["steps"]] == ["Stek kjøttet.", "Kok sausen."] and r["steps"][1]["group"] == "Saus"
     assert recipes.shopping(r["lines"]) == ["400 g kjøttdeig", "1 løk", "2 dl kraft", "Smør"]
-    assert recipes.shopping(r["lines"], 1.5) == ["600 g kjøttdeig", "2 løk", "3 dl kraft", "Smør"]
+    assert recipes.shopping(r["lines"], 1.5) == ["600 g kjøttdeig", "1,5 løk", "3 dl kraft", "Smør"]
 
 
 def test_pages_that_write_it_differently():
@@ -46,7 +46,7 @@ def test_pages_that_write_it_differently():
 
 @pytest.mark.parametrize("line, factor, want", [
     ("400 g kjøttdeig", 1.5, "600 g kjøttdeig"), ("1/2 ts salt", 3, "1 ½ ts salt"), ("1 ½ dl melk", 2, "3 dl melk"), ("2-3 egg", 2, "4–6 egg"), ("3 egg", 1.25, "4 egg"), ("ca. 2 dl vann", .5, "ca. 1 dl vann"),
-    ("1.4 kg rødkål", 2, "2,8 kg rødkål"), ("750g mince", 2, "1500 g mince"), ("salt", 2, "salt"), ("2 cups flour", .5, "1 cups flour")])
+    ("1.4 kg rødkål", 2, "2,8 kg rødkål"), ("0,25 potte frisk basilikum eller oregano", 1, "¼ potte frisk basilikum eller oregano"), ("0.5 ts salt", 1, "½ ts salt"), ("750g mince", 2, "1500 g mince"), ("salt", 2, "salt"), ("2 cups flour", .5, "1 cups flour")])
 def test_portions(line, factor, want):
     assert recipes.scale(line, factor) == want
 
@@ -54,7 +54,7 @@ def test_portions(line, factor, want):
 @pytest.mark.parametrize("line, want", [
     ("2 fedd hvitløk, finhakket", ("Hvitløk", "")), ("2 bokser hakkede tomater (à 400 g)", ("Hakkede tomater", "2 bokser")), ("1 stk. eggeplomme", ("Egg", "1")), ("3 dl revet hvitost til toppen", ("Hvitost", "3 dl")),
     ("kokende vann", None), ("0,5 ts kvernet pepper", None), ("2 eggs, beaten", ("Eggs", "2")), ("2 cloves garlic", ("Garlic", "")), ("1 spsk hakket persille", ("Persille", "")), ("En klype muskat", ("Muskat", "")),
-    ("1 båt hvitløk", ("Hvitløk", "")), ("0,25 potte frisk basilikum eller oregano", ("Basilikum", "1 potte")), ("0,5 stk. agurk i skiver", ("Agurk", "1")), ("0,5 dl ris- eller eplecidereddik", ("Eplecidereddik", "0,5 dl")),
+    ("1 båt hvitløk", ("Hvitløk", "")), ("0,25 potte frisk basilikum eller oregano", ("Basilikum", "0,25 potte")), ("0,5 stk. agurk i skiver", ("Agurk", "0,5")), ("0,5 dl ris- eller eplecidereddik", ("Eplecidereddik", "0,5 dl")),
     ("2 cm revet frisk ingefær", ("Ingefær", "")), ("1 ts fersk ingefær", ("Ingefær", "")), ("250 g fersk pasta", ("Fersk pasta", "250 g")), ("2 stk rå eggeplommer", ("Egg", "2")), ("2 ss hot honey", ("Hot honey", ""))])
 def test_what_goes_on_the_shopping_list(line, want):
     assert recipes.item(line) == want
@@ -84,7 +84,7 @@ def test_recipe_on_the_board():
     dish["items"].append("Brød")
     dish["items"].remove("Smør")
     b.set_portions(dish["id"], 6)
-    assert dish["items"] == ["600 g kjøttdeig", "2 løk", "3 dl kraft", "Brød"]
+    assert dish["items"] == ["600 g kjøttdeig", "1,5 løk", "3 dl kraft", "Brød"]
     b.set_portions(dish["id"], 4)
     assert dish["items"] == ["400 g kjøttdeig", "1 løk", "2 dl kraft", "Brød"]
     again = board.Board(json.loads(json.dumps(b.dump())))
@@ -92,3 +92,20 @@ def test_recipe_on_the_board():
     assert [bool(d["recipe"]) for d in view["dishes"]] == [False, True] and again.recipe_view(dish["id"])["lines"][0]["text"] == "400 g kjøttdeig"
     b.delete_dish(dish["id"])
     assert not b.recipes and b.recipe_view(dish["id"]) is None and date(2026, 9, 18).isoformat() in b.dinners
+
+
+def test_two_dinners_share_one_pot():
+    b = board.Board()
+    b.save_dish("Lasagne", ["0,25 potte basilikum", "0,5 agurk", "1,5 kg poteter"])
+    b.save_dish("Pasta", ["0,5 potte basilikum", "1 agurk"])
+    b.set_dinner("2026-09-18", "Lasagne")
+    b.set_dinner("2026-09-19", "Pasta")
+    add = lambda first, days, have=(): b.shop_plan([{"id": n, "name": x, "done": False} for n, x in enumerate(have)], b.ingredients(first, days))  # noqa: E731
+    assert [t for _, _, t in add("2026-09-18", 1)] == ["1 potte basilikum", "1 agurk", "1,5 kg poteter"]
+    assert [t for _, _, t in add("2026-09-18", 2)] == ["1 potte basilikum", "2 agurk", "1,5 kg poteter"]
+
+
+def test_a_decimal_comma_does_not_split_the_item():
+    split = importlib.import_module("fo_recipes.groceries").split
+    assert split("1,5 l melk, brød og 0,5 agurk") == ["1,5 l melk", "brød", "0,5 agurk"]
+    assert split("melk,brød") == ["melk", "brød"] and split("2,ost") == ["2", "ost"]

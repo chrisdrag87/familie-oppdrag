@@ -77,7 +77,7 @@ def show(value: float, unit: str = "") -> str:
 def scale(line: str, factor: float) -> str:
     """«400 g kjøttdeig» for halvannen gang så mange er «600 g kjøttdeig»."""
     m = _LINE.match(line)
-    if not m or abs(factor - 1) < 1e-6:
+    if not m or (abs(factor - 1) < 1e-6 and not re.search(r"[.,]", m["n"])):  # «0,25 potte» leses bedre som «¼ potte»
         return line
     a, unit = number(m["n"]) * factor, m["unit"] or ""
     amount = show(a, unit) + (f"–{show(number(m['m']) * factor, unit)}" if m["m"] else "")
@@ -85,6 +85,11 @@ def scale(line: str, factor: float) -> str:
 
 
 # ---------- handleliste ----------
+def _exact(value: float) -> str:
+    """Retten husker det nøyaktige, så to middager med en kvart potte hver blir én potte. Handlelista runder opp (groceries.whole)."""
+    return f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",") or "0"
+
+
 def item(line: str, factor: float = 1) -> tuple[str, str] | None:
     """Varen man kjøper for denne linja, med mengde. None når alle har det hjemme, som vann og salt."""
     m, unit, amount = _LINE.match(line), "", ""
@@ -111,12 +116,12 @@ def item(line: str, factor: float = 1) -> tuple[str, str] | None:
         if re.fullmatch(_SPOONS, unit, re.IGNORECASE):
             pass  # man kjøper ikke to spiseskjeer olje
         elif not unit or re.fullmatch(_COUNT, unit, re.IGNORECASE):
-            amount = str(math.ceil(value - 1e-6))
+            amount = _exact(value)
         elif re.fullmatch(_METRIC, unit, re.IGNORECASE):
             unit = {"gr": "g", "gram": "g", "liter": "l", "litre": "l", "liters": "l", "litres": "l"}.get(unit, unit)
             amount = f"{f'{value:.2f}'.rstrip('0').rstrip('.').replace('.', ',') if unit not in ('g', 'ml') else show(value, unit)} {unit}"
         else:
-            amount = f"{math.ceil(value - 1e-6)} {unit}"
+            amount = f"{_exact(value)} {unit}"
     return name[:1].upper() + name[1:60], amount
 
 

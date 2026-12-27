@@ -245,13 +245,13 @@ class Board:
                 elif k not in have:
                     new[k] = (name, amount)
                 elif have[k][2]:  # ligger i kurven fra sist: tas fram igjen
-                    plan.append(("edit", have[k][0], groceries.text(name, amount)))
+                    plan.append(("edit", have[k][0], groceries.text(name, groceries.whole(amount))))
                     plan.append(("done", have[k][0], ""))
                     have[k] = (have[k][0], amount, False)
                 elif not fill and amount:
                     have[k] = (have[k][0], groceries.add_amount(have[k][1], amount), False)
-                    plan.append(("edit", have[k][0], groceries.text(name, have[k][1])))
-        return plan + [("add", None, groceries.text(n, a)) for n, a in new.values()]
+                    plan.append(("edit", have[k][0], groceries.text(name, groceries.whole(have[k][1]))))
+        return plan + [("add", None, groceries.text(n, groceries.whole(a))) for n, a in new.values()]
 
     def shop_apply(self, plan: list[tuple[str, Any, str]]) -> None:
         """Utfør planen på tavlas egen liste."""

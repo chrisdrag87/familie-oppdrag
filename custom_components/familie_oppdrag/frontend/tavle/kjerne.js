@@ -373,7 +373,7 @@
       if (ERLENKE.test(a.navn)) { hentOppskrift(a.navn.trim()); return; }
       if (!a.navn.trim()) { feilen.textContent = t_('Skriv hva retten heter.'); inp.focus(); return; }
       var varer = a.varer;
-      if ((a.nyvare || '').trim()) { var k = a.rett || rett(a.navn); varer = (varer || (k ? k.items : [])).concat(a.nyvare.split(',').map(function (x) { return x.trim(); }).filter(Boolean)); }
+      if ((a.nyvare || '').trim()) { var k = a.rett || rett(a.navn); varer = (varer || (k ? k.items : [])).concat(splitt(a.nyvare).map(function (x) { return x.trim(); }).filter(Boolean)); }
       if (d) { ark = null; gjor('dinner', { date: a.dag, name: a.navn, cook: a.kokk, items: varer }, null, a); }
       else { ark = { type: 'retter' }; gjor('dish', { id: a.rett ? a.rett.id : null, name: a.navn, items: varer === null ? (a.rett ? a.rett.items : []) : varer }, null, a); }
     }
@@ -388,7 +388,7 @@
   function endreRett(r) { ark = { type: 'middag', dag: null, rett: r || null, navn: r ? r.name : '', kokk: '', varer: null }; tegn(); if (!r) { fokus(); } }
   function retterArk() {
     return bakgrunn([h('h2', { 'class': 'stor', text: 'Rettene våre' }), h('div', { 'class': 'retter' }, st.dishes.map(function (r) {
-      return h('button', { onclick: function () { if (r.recipe) { window.OPPSKRIFT.vis(r.id); } else { endreRett(r); } } }, [h('b', { text: r.name }), r.recipe ? h('i', { 'class': 'opmerke', text: 'Oppskrift' }) : null, h('span', { text: r.items.join(', ') || 'Ingen varer' })]);
+      return h('button', { onclick: function () { if (r.recipe) { window.OPPSKRIFT.vis(r.id); } else { endreRett(r); } } }, [h('b', { text: r.name }), r.recipe ? h('i', { 'class': 'opmerke', text: 'Oppskrift' }) : null, h('span', { text: brok(r.items.join(', ')) || 'Ingen varer' })]);
     })), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: function () { endreRett(null); }, text: 'Ny rett' }), hentKnapp(), h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])]);
   }
   function arket() { return ark.lag ? ark.lag() : ark.type === 'avtale' ? avtaleArk() : ark.type === 'vis' ? visArk() : ark.type === 'vare' ? vareArk() : ark.type === 'avdelinger' ? avdelingArk() : ark.type === 'husk' ? huskArk() : ark.type === 'beskjed' ? beskjedArk() : ark.type === 'huskeliste' ? huskelisteArk() : ark.type === 'retter' ? retterArk() : middagArk(); }
@@ -398,7 +398,7 @@
   function hentVarer() { if (VARER) { return; } VARER = []; call('varer').then(function (j) { VARER = j; if (!skriver()) { tegn(); } }, function () { VARER = null; }); }
   function ent(n, en, flere) { return n + ' ' + (n === 1 ? en : flere); }
   // «2 l melk» er melk, 2 l. Samme regel som i Home Assistant
-  var ENHET = 'kg|hg|g|l|dl|cl|ml|stk|pk|pakker?|poser?|bokser?|flasker?|glass|bunt|kartonger?|brett|packs?|bags?|cans?|tins?|bottles?|box|boxes|jars?|lbs?|oz|pcs|bunch|loaf|loaves|cartons?';
+  var ENHET = 'potter?|kg|hg|g|l|dl|cl|ml|stk|pk|pakker?|poser?|bokser?|flasker?|glass|bunt|kartonger?|brett|packs?|bags?|cans?|tins?|bottles?|box|boxes|jars?|lbs?|oz|pcs|bunch|loaf|loaves|cartons?';
   function delt(t) {
     t = t.replace(/\s+/g, ' ').trim();
     var m = new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(?:x\\s+)?(?:(' + ENHET + ')\\.?(?=\\s))?\\s+(.+)$', 'i').exec(t), b;
@@ -406,6 +406,11 @@
     b = new RegExp('^(.*[^\\d\\s(].*?)\\s+(?:x\\s*)?\\(?(\\d+(?:[.,]\\d+)?)\\s*(' + ENHET + ')?\\)?$', 'i').exec(t);
     return b ? { navn: stor(b[1]), mengde: b[2] + (b[3] ? ' ' + b[3] : '') } : { navn: stor(t), mengde: '' };
   }
+  // «0,25 potte» vises som «¼ potte» i retten, og blir én potte på handlelista
+  var DELER = /(\d+)[.,](25|33|5|67|75)(?!\d)(?!\s*(?:kg|hg|g|l|dl|cl|ml|oz|lbs?)(?![a-zæøå]))/gi;
+  function brok(t) { return t.replace(DELER, function (x, a, b) { return (a === '0' ? '' : a + ' ') + { 25: '¼', 33: '⅓', 5: '½', 67: '⅔', 75: '¾' }[b]; }); }
+  function splitt(t) { return t.replace(/(\d),(?=\d)/g, '$1.').split(','); }  // kommaet i «1,5 l melk» skiller ikke to varer
+  function hele(t) { return t.replace(DELER, function (x, a) { return String(+a + 1); }); }
   function bildeTil(navn) {
     var n = navn.toLowerCase(), treff = '', bilde = '', liste = st.shopping.concat(st.often).filter(function (v) { return v.name.toLowerCase() === n; })[0];
     if (liste) { return liste.icon; }
@@ -430,7 +435,7 @@
       var d = delt(t), v = paaLista(d.navn), k;
       if (!d.navn || v) { return; }
       k = (VARER || []).filter(function (x) { return x.icon === bildeTil(d.navn) && x.section; })[0];
-      st.shopping.push({ id: '', ny: true, name: d.navn, amount: d.mengde, done: false, section: k ? k.section : 'annet', icon: bildeTil(d.navn), 'for': til ? [til] : [] });
+      st.shopping.push({ id: '', ny: true, name: d.navn, amount: hele(d.mengde), done: false, section: k ? k.section : 'annet', icon: bildeTil(d.navn), 'for': til ? [til] : [] });
     });
   }
   function fjernVare(id) { st.shopping = st.shopping.filter(function (x) { return x.id !== id; }); }
@@ -441,10 +446,10 @@
     hentVarer();
     var inp = h('input', { type: 'text', maxlength: 200, placeholder: 'For eksempel: 2 l melk, brød, egg', 'aria-label': 'Ny vare', enterkeyhint: 'done', autocomplete: 'off' }), forslag = h('div', { 'class': 'forslag' });
     inp.value = varetekst;
-    function legg(t) { t = (t || varetekst).trim(); if (!t) { return; } varetekst = ''; inp.value = ''; visNye(t.split(',')); tegn(); fokusVare(); gjor('shop/add', { name: t }); }
+    function legg(t) { t = (t || varetekst).trim(); if (!t) { return; } varetekst = ''; inp.value = ''; visNye(splitt(t)); tegn(); fokusVare(); gjor('shop/add', { name: t }); }
     function mal() {
       forslag.innerHTML = '';
-      var biter = varetekst.split(','), siste = biter[biter.length - 1], d = delt(siste), n = siste.trim() ? d.navn.toLowerCase() : '', sett = {}, l;
+      var biter = splitt(varetekst), siste = biter[biter.length - 1], d = delt(siste), n = siste.trim() ? d.navn.toLowerCase() : '', sett = {}, l;
       if (!n) { if (st.often.length) { forslag.appendChild(h('span', { 'class': 'ofte', text: 'Kjøpes ofte' })); st.often.slice(0, mobil() ? 12 : window.innerWidth > 1300 ? 10 : 7).forEach(function (v) { forslag.appendChild(chip(v)); }); } return; }
       l = st.often.concat(VARER || []).filter(function (v) { var k = v.name.toLowerCase(); if (sett[k] || k.indexOf(n) < 0) { return false; } sett[k] = true; return true; })
         .sort(function (a, b) { return a.name.toLowerCase().indexOf(n) - b.name.toLowerCase().indexOf(n) || a.name.length - b.name.length; });
@@ -490,11 +495,11 @@
     var liste = a.varer !== null ? a.varer : kjent ? kjent.items.slice() : [], boks = h('div', { 'class': 'rvarer' }), ny = h('input', { type: 'text', maxlength: 200, placeholder: liste.length ? 'Legg til en vare' : 'For eksempel: 400 g kjøttdeig, lefser, mais', 'aria-label': 'Ny vare i retten' });
     var navn = (a.navn || '').trim(), mangler = liste.filter(function (t) { return !paaLista(delt(t).navn); });
     ny.value = a.nyvare || ''; ny.addEventListener('input', function () { a.nyvare = ny.value; });
-    function legg() { var t = (a.nyvare || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (!t.length) { return; } a.varer = liste.concat(t); a.nyvare = ''; a.fokus = true; a.mal(); }
+    function legg() { var t = splitt(a.nyvare || '').map(function (x) { return x.trim(); }).filter(Boolean); if (!t.length) { return; } a.varer = liste.concat(t); a.nyvare = ''; a.fokus = true; a.mal(); }
     ny.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.stopPropagation(); legg(); } });
     liste.forEach(function (t, i) {
       var d = delt(t), v = paaLista(d.navn);
-      boks.appendChild(h('div', { 'class': 'rvare' + (v ? ' paa' : '') }, [h('span', { 'class': 'vbilde', 'aria-hidden': 'true', text: bildeTil(d.navn) }), h('span', { 'class': 'vnavn' }, [h('b', { text: d.navn }), d.mengde ? h('small', { text: d.mengde }) : null]),
+      boks.appendChild(h('div', { 'class': 'rvare' + (v ? ' paa' : '') }, [h('span', { 'class': 'vbilde', 'aria-hidden': 'true', text: bildeTil(d.navn) }), h('span', { 'class': 'vnavn' }, [h('b', { text: d.navn }), d.mengde ? h('small', { text: brok(d.mengde) }) : null]),
         h('button', { 'class': 'rleg', 'aria-pressed': String(!!v), onclick: function () { if (v) { if (!v.id) { return; } fjernVare(v.id); a.mal(); gjor('shop/remove', { id: v.id }); } else { visNye([t], navn); a.mal(); gjor('shop/add', { items: [t], 'for': navn }); } }, text: v ? 'På lista ✓' : 'Legg på lista' }),
         h('button', { 'class': 'vmer', 'aria-label': 'Ta ' + d.navn + ' ut av retten', onclick: function () { a.varer = liste.filter(function (x, n) { return n !== i; }); a.mal(); }, text: '×' })]));
     });

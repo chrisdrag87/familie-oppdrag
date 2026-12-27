@@ -1,6 +1,7 @@
 """Varene på handlelista: mengde, hvilken avdeling de står i, og et lite bilde. Ren Python, uten Home Assistant."""
 from __future__ import annotations
 
+import math
 import re
 from functools import lru_cache
 
@@ -111,8 +112,8 @@ _ENDINGS = ("", "s", "es", "er", "r", "e", "en", "et", "a", "ene", "ne")
 
 
 def split(text: str) -> list[str]:
-    """«melk, brød og egg» er tre varer. «Salt og pepper» er én."""
-    parts = [p.strip() for p in re.split(r"[,;\n]", text) if p.strip()]
+    """«melk, brød og egg» er tre varer. «Salt og pepper» er én, og «1,5 l melk» også."""
+    parts = [p.strip() for p in re.split(r"(?<!\d),|,(?!\d)|[;\n]", text) if p.strip()]
     if len(parts) > 1 and (m := re.search(r" (?:og|and) ", parts[-1])):
         parts[-1:] = [parts[-1][: m.start()].strip(), parts[-1][m.end() :].strip()]
     return [p for p in parts if p]
@@ -139,6 +140,14 @@ def text(name: str, amount: str) -> str:
 
 def key(name: str) -> str:
     return name.casefold().strip()
+
+
+def whole(amount: str) -> str:
+    """Ingen kan kjøpe en kvart potte eller en halv agurk. Vekt og volum får stå."""
+    m = re.fullmatch(r"(\d+,\d+)(?: (.+))?", amount)
+    if not m or (m[2] or "") in ("kg", "hg", "g", "l", "dl", "cl", "ml", "lb", "lbs", "oz"):
+        return amount
+    return f"{math.ceil(float(m[1].replace(',', '.')) - .02)}{' ' + m[2] if m[2] else ''}"
 
 
 def add_amount(a: str, b: str) -> str:
