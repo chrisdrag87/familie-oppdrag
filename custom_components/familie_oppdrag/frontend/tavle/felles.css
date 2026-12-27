@@ -310,4 +310,4 @@ a.knapp { line-height: 52px; color: inherit; } a.knapp.sterk { color: var(--paav
 }
 .hus1 b::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 6px; background: #f0a80e; margin-right: 8px; }
 /* Huset følger med, og bilde av oppdraget */
-.bevisbilde { display: block; width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; background: var(--strek); margin-top: 10px; } button.bevisknapp { width: 100%; flex: 1 0 100%; } .husvalg { max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch; } .husrad.klar .hva1 b + span { color: var(--blekk); font-weight: 600; }
+.bevisbilde { display: block; width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; background: var(--strek); margin-top: 10px; } button.bevisknapp { width: 100%; flex: 1 0 100%; } .husvalg { max-height: 300px; overflow-x: hidden; overflow-y: auto; margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; } .husrad.klar .hva1 b + span { color: var(--blekk); font-weight: 600; }

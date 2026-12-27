@@ -913,9 +913,7 @@ class Hub:
     def _house_view(self) -> dict[str, Any]:
         registry = er.async_get(self.hass)
         states = [{"id": s.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
-                  for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and e.hidden_by)]
-        mine = {f"familie_oppdrag_{k.slug}" for k in self.mgr.kids.values()}
-        states = [s for s in states if not any(m in s["id"] for m in mine)]
+                  for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and (e.hidden_by or e.platform == DOMAIN))]  # tavlas egne sensorer har ikke noe her å gjøre
         rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready"), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
                   "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
         return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k == "avfall" else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
