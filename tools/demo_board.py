@@ -25,6 +25,7 @@ WEEK = [
 ]
 
 REMEMBER = (("alex", "Gymtøy", [4]), ("alex", "Leksebok", [4]), ("sam", "Regntøy", [4]), ("alex", "Fotballsko", [1, 3]))
+TRIPS = (("Fotball", ["alex"], 25, ("Fotballsko", "Vannflaske", "Leggskinn"), "pappa"), ("Svømming", ["sam"], 20, ("Badetøy", "Håndkle"), None), ("Tannlege", ["alex"], 20, (), "mamma"))
 TEXTS = ("Høstferie", "Farmor kommer på besøk lørdag", "Mamma")
 
 
@@ -43,6 +44,8 @@ def fill(board, now: datetime) -> None:
     for kind, day, weeks in (("rest", 4, 2), ("mat", 4, 1), ("papir", 11, 4), ("plast", 9, 4)):
         board.save_waste_plan({"kind": kind, "first": (monday + timedelta(days=day)).isoformat(), "weeks": weeks})
     board.add_message(now, TEXTS[1], TEXTS[2], 3)
+    for title, who, walk, bring, driver in TRIPS:
+        board.trips[f"{title.casefold()}|{','.join(who)}"] = {"walk": walk, "bring": list(bring), "need": True, "usual": {"who": driver} if driver else None}
 
 
 DETAILS = {
@@ -100,6 +103,7 @@ def picture(n: int) -> str:
             f'<path d="M0 {h * .62}L{w * .22} {h * .36}L{w * .4} {h * .58}L{w * .62} {h * .33}L{w} {h * .64}V{h}H0z" fill="{far}"/><path d="M0 {h * .74}C{w * .3} {h * .6} {w * .6} {h * .86} {w} {h * .68}V{h}H0z" fill="{near}"/></svg>')
 
 ENGLISH = {
+    "Vannflaske": "Water bottle", "Leggskinn": "Shin pads", "Badetøy": "Swimwear", "Håndkle": "Towel", "Lys i gangen": "Hall light", "Kjøkkenet": "Kitchen",
     "Mamma": "Mum", "Pappa": "Dad", "Bestefar": "Grandad", "Jobb": "Work", "Trening": "Practice", "Fiskegrateng": "Fish pie", "Kjøttkaker": "Meatballs", "Pannekaker": "Pancakes", "Laks og ris": "Salmon and rice", "Tomatsuppe": "Tomato soup",
     "Kor": "Choir", "Fotball": "Football", "Tannlege": "Dentist", "Bokklubb": "Book club", "Svømming": "Swimming", "Kamp på Løkka": "Match at the park", "Bursdag hos Ella": "Ella's birthday party", "Tur til hytta": "Trip to the cabin",
     "Blåbærtoppen": "Blueberry Hill", "Fjellhaug skole": "Hillside School", "Gymtøy": "Gym kit", "Leksebok": "Homework book", "Regntøy": "Rain gear", "Fotballsko": "Football boots", "Høstferie": "Autumn break",
@@ -113,6 +117,7 @@ ENGLISH = {
 
 
 DANISH = {
+    "Vannflaske": "Drikkedunk", "Leggskinn": "Benskinner", "Badetøy": "Badetøj", "Håndkle": "Håndklæde", "Lys i gangen": "Lys i gangen", "Kjøkkenet": "Køkkenet",
     "Mamma": "Mor", "Pappa": "Far", "Bestefar": "Bedstefar", "Jobb": "Arbejde", "Trening": "Træning", "Fiskegrateng": "Fiskefrikadeller", "Kjøttkaker": "Frikadeller", "Pannekaker": "Pandekager", "Laks og ris": "Laks og ris", "Tomatsuppe": "Tomatsuppe", "Taco": "Tacos",
     "Fotball": "Fodbold", "Tannlege": "Tandlæge", "Bokklubb": "Bogklub", "Svømming": "Svømning", "Kamp på Løkka": "Kamp i parken", "Bursdag hos Ella": "Fødselsdag hos Ella", "Tur til hytta": "Tur i skoven",
     "Blåbærtoppen": "Blåbærhuset", "Fjellhaug skole": "Bakkeskolen", "Gymtøy": "Idrætstøj", "Leksebok": "Lektiebog", "Regntøy": "Regntøj", "Fotballsko": "Fodboldstøvler", "Høstferie": "Efterårsferie",
@@ -140,5 +145,5 @@ def told_in(lang):
 
 def speak(lang: str) -> None:
     tell = told_in(lang)
-    for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TEXTS"):
+    for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TRIPS", "TEXTS"):
         globals()[name] = tell(globals()[name])

@@ -87,7 +87,7 @@ window.DRAKT = (function () {
       var liste = T.videre(v.dag, !v.imorgen), rader = bredt ? Math.max(3, Math.floor((plass - 56) / 50)) : 4, vis = liste.length <= rader ? liste : liste.slice(0, smal ? 8 : rader - 1);
       var ledig = bredt && !v.imorgen ? rader - vis.length - 1 : 0, imorgen = ledig >= 2 ? T.videre(dm, false) : [], visMorgen = imorgen.slice(0, ledig);
       function middagsbilde() { var x = T.mat(m && m.name); if (stor) { x.style.width = x.style.height = bilde + 'px'; } return x; }
-      function hendelse(e) { return h('button', { 'class': 'hend', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'naar', text: e.all_day ? 'Hele' : T.kl(e.start) }), hoder(T, e), h('b', { text: e.title })]); }
+      function hendelse(e) { return h('button', { 'class': 'hend', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'naar', text: e.all_day ? 'Hele' : T.kl(e.start) }), hoder(T, e), h('b', { text: e.title }), T.bil(e)]); }
       return h('div', { 'class': 'side huset', style: 'background:' + s.bakke }, [
         h('div', { 'class': 'scene' + (s.natt > .25 ? ' natt' : ''), style: 'height:' + H + 'px' }, [T.svg(s.svg),
           h('div', { 'class': 'oppe' }, [h('div', null, [h('div', { 'class': 'klokke', id: 'klokke', raa: T.klokka(n) }), h('div', { 'class': 'dato', text: T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()] + '' }), h('div', { 'class': 'grader', text: (v0 ? Math.round(v0.temperature) + '°' : '') + T.nedbor() })]), T.bytter()])]),
@@ -106,7 +106,7 @@ window.DRAKT = (function () {
           if (T.mobil() && dag < idag && !T.uke()) { return; }
           ruter.push(h('div', { 'class': 'rute1' + (dag === idag ? ' idag' : dag < idag ? ' forbi' : '') }, [h('button', { 'class': 'rtopp', 'aria-label': 'Ny avtale ' + T.DAGER[d.getDay()], onclick: function () { T.nyAvtale(dag); } }, [h('b', { text: T.stor(T.DAGER[d.getDay()]) }), h('span', { text: d.getDate() + '.' }), h('i', { text: '+' })])]
             .concat([T.avfallRad(dag, 'soppel')])
-            .concat(l.map(function (e) { return h('button', { 'class': 'liten1', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'naar', text: e.all_day ? 'Hele' : T.kl(e.start) }), hoder(T, e), h('b', { text: e.title })]); }))));
+            .concat(l.map(function (e) { return h('button', { 'class': 'liten1', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'naar', text: e.all_day ? 'Hele' : T.kl(e.start) }), hoder(T, e), h('b', { text: e.title }), T.bil(e)]); }))));
         })(T.pluss(start, i));
       }
       ruter.push(h('button', { 'class': 'rute1 ny', onclick: function () { T.nyAvtale(); } }, [h('span', { text: '+' }), h('b', { text: 'Ny avtale' })]));

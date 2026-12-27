@@ -67,9 +67,10 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 | **Holidays** | Get school holidays, fill in the nursery's days, add other days off, and make countdowns |
 | **Reminders** | Things to bring, once or every week, and messages to the family |
 | **Bus and bins** | Stops and collection days |
+| **Time to leave** | Who is driving, and the countdown when you need to leave |
 | **Family** | Who lives here, nursery or school, and school hours |
 | **Photos** | Photos when nobody is using the board, and a dark screen at night |
-| **Look** | [The house, The colours, The day or The line](LOOKS.md) |
+| **Look** | [The house, The fridge, The colours, The day or The line](LOOKS.md) |
 
 ### Nursery and school
 
@@ -85,6 +86,39 @@ The board remembers where the dates came from, and looks for new ones once a wee
 ### Bus, tram, train and ferry
 
 Search for the stop, choose the lines you care about, and enter how long it takes you to walk there. The board then shows when you need to leave. The times come from Entur in Norway, and from [Transitous](https://transitous.org/) in other countries. Coverage varies, so try your own stop.
+
+### Who is driving?
+
+![Choosing a driver, and the countdown when it is time to leave](../img/en/tavla-ut-dora.png)
+
+Tap an event, and choose who is driving. A small car on the event shows the driver. If the car is red with a question mark, nobody has said yes.
+
+- **Every week:** choose the driver, and tap **Do the same every time**. You can still pick someone else for a single day.
+- **Someone else:** write a name, for example Grandma. Choose **Goes alone** or **Not needed** when nobody has to drive.
+- **Get asked:** turn on **Ask when the children are going somewhere** under **Parents → Time to leave**. It applies to events that are only for the children and have an address.
+- **The evening before:** the parents get a notification for each trip without a driver, with the button **I'll drive**. They are also told when someone has to be in two places at once.
+
+### When you need to leave
+
+Tap an event, and choose how long before you need to leave and what to bring. It is remembered for every time, also for school. For school, the day's reminders are added by themselves.
+
+Twenty minutes before, the countdown appears on the board. When ten minutes are left, it fills the wall tablet, with everything to bring. Tap things as you pack them, and **We have left** when you go. Under **Parents → Time to leave** you can change how early it starts, make a light flash, and have a speaker say it.
+
+The speaker needs a voice in Home Assistant, such as Piper or Google Translate.
+
+For your own automations, the event `familie_oppdrag_ut_dora` is sent with `phase` set to `snart` (when the countdown starts), `fem` (five minutes left) and `naa` (time to go). It also has `title`, `people`, `driver`, `leave`, `start` and `bring`, which is what has not been ticked:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: familie_oppdrag_ut_dora
+    event_data:
+      phase: fem
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.hall
+```
 
 ### Collection days
 

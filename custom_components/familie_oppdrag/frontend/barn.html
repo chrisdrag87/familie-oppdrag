@@ -116,7 +116,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
 /* Utseendet. Inne i familietavla følger siden tavla. Ellers kommer valget fra Home Assistant, og huskes så siden ikke blinker neste gang.
    Uten utseende (eller uten mappen tavle ved siden av) ser siden ut som før. */
 (function () {
-  var fra = (/[?&]drakt=(huset|fargene|dognet|linja)/.exec(location.search) || [])[1], v = (/[?&](v=[\w.]+)/.exec(location.search) || [])[1], merke = 'fo-look' + ((/[?&]barn=([^&]+)/.exec(location.search) || [])[1] || ''), ark = [];
+  var fra = (/[?&]drakt=(huset|kjoleskapet|fargene|dognet|linja)/.exec(location.search) || [])[1], v = (/[?&](v=[\w.]+)/.exec(location.search) || [])[1], merke = 'fo-look' + ((/[?&]barn=([^&]+)/.exec(location.search) || [])[1] || ''), ark = [];
   v = v ? '?' + v : ''; window.LOOK = '';
   window.settLook = function (d, mork) {
     if (document.body) { document.body.className = mork ? 'mork' : ''; }
@@ -135,7 +135,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
     })).then(vekk);
   };
   var husket = ''; try { husket = localStorage.getItem(merke) || ''; } catch (e) { husket = ''; }
-  if (fra || /^(huset|fargene|dognet|linja)$/.test(husket)) { window.settLook(fra || husket); }
+  if (fra || /^(huset|kjoleskapet|fargene|dognet|linja)$/.test(husket)) { window.settLook(fra || husket); }
   document.write('<script src="tavle/tegninger.js' + v + '"><\/script>');
 })();
 </script>
@@ -454,7 +454,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   }
   // Barnet kan velge sitt eget utseende. Tomt er det samme som familien bruker
   function utseendeArk() {
-    var valg = [['', 'Samme som familien'], ['huset', 'Huset'], ['fargene', 'Fargene'], ['dognet', 'Døgnet'], ['linja', 'Tidslinja']];
+    var valg = [['', 'Samme som familien'], ['huset', 'Huset'], ['kjoleskapet', 'Kjøleskapet'], ['fargene', 'Fargene'], ['dognet', 'Døgnet'], ['linja', 'Tidslinja']];
     return h('div', { 'class': 'modal', onclick: function (e) { if (e.target === e.currentTarget) { modal = null; render(); } } }, [h('div', { 'class': 'sheet' }, [h('div', { 'class': 'h2', text: 'Velg ditt utseende' }),
       h('div', { 'class': 'drakter' }, valg.map(function (x) {
         return h('button', { 'class': 'drakt v-' + (x[0] || 'familien') + ((state.own_look || '') === x[0] ? ' on' : ''), 'aria-pressed': String((state.own_look || '') === x[0]), onclick: function () { modal = null; act('look', { look: x[0] }, ''); } }, [h('i', null, [h('i'), h('i'), h('i')]), h('b', { text: x[1] })]);

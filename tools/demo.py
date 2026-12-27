@@ -40,7 +40,7 @@ board = importlib.import_module("fo.board")
 sys.path.insert(0, str(Path(__file__).parent))
 import demo_board  # noqa: E402
 
-school, transport, waste, doubles = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles"))
+school, transport, waste, doubles, trips = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips"))
 language = importlib.import_module("fo.language")
 TRIPS = demo_board.departures
 
@@ -358,7 +358,7 @@ PARENT_BOARD = {
     "person": save_person, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
-    "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
+    "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
 }
 PICTURES: list = list(range(5))
 CALENDARS = [{"id": "calendar.familien", "name": W("Familien"), "on": True, "private": False, "from": "google", "add": True, "change": True}, {"id": "calendar.jobb", "name": W("Jobb"), "on": True, "private": True, "from": "caldav", "add": True, "change": False},
@@ -390,6 +390,7 @@ PARENT_BOARD.update({"calendars": choose, "calendar/new": new_calendar, "feed": 
 
 BOARD_CALLS = {
     "remember": lambda b: BOARD.save_remember(b), "remember/delete": lambda b: BOARD.delete_remember(b["id"]), "remember/done": lambda b: BOARD.tick(b["date"], b["id"], b["done"]),
+    "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
     "dinner": dinner,
@@ -400,7 +401,7 @@ BOARD_CALLS = {
 def board_state(week: str | None = None, **extra) -> dict:
     t = now()
     monday = date.fromisoformat(week) if week else t.date() - timedelta(days=t.weekday())
-    return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], "weather": demo_board.weather(t), "dinner_time": "17:00",
+    return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": trips.add(BOARD, doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], demo_board.weather(t)["hours"]), "weather": demo_board.weather(t), "dinner_time": "17:00",
             "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
             "waiting": len(waiting()), **BOARD.view(t), **BOARD.shop_view(BOARD.shopping), **extra}
 
@@ -484,7 +485,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply({"code": "pin_kreves", "message": "Tast PIN-koden på nytt."}, 401)
                     GATE["until"] = time.monotonic() + 300
                     res = PARENT_BOARD[name[7:]](body)
-                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "schools": BOARD.schools, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
+                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
                 return self.reply(board_state(self.week(), added=added if isinstance(added, int) else 0))
             except engine.EngineError as err:

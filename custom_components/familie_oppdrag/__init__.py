@@ -179,6 +179,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             except EngineError as err:
                 _LOGGER.warning("Svaret kom ikke på tavla: %s", err.message)
             return
+        if action.startswith("FO_KJOR_"):  # «Jeg kjører», trykket i varselet
+            try:
+                await hub.take_trip(action[8:], event.context.user_id)
+            except EngineError as err:
+                _LOGGER.warning("Turen ble ikke tatt: %s", err.message)
+            return
         for prefix, (name, params) in ACTION_MAP.items():
             if action.startswith(prefix):
                 uid = event.context.user_id

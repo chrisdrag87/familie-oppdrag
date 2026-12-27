@@ -7,7 +7,7 @@
 | Install and set up access | [Installation](en/INSTALL.md) | [Installasjon](INSTALL.md) |
 | The family board, step by step | [Family board](en/BOARD.md) | [Familietavla](TAVLA.md) |
 | Google, iCloud and your phone | [Calendars](en/CALENDARS.md) | [Kalendere](KALENDERE.md) |
-| The four looks | [Looks](en/LOOKS.md) | [Utseender](UTSEENDER.md) |
+| The five looks | [Looks](en/LOOKS.md) | [Utseender](UTSEENDER.md) |
 | Old tablets and wall screens | [Tablets](en/TABLET.md) | [Nettbrett](NETTBRETT.md) |
 | Switch, PlayStation, Xbox, Apple TV, TV | [Consoles and auto-stop](en/CONSOLES.md) | [Konsoller og auto-stopp](KONSOLLER.md) |
 | Sensors, events and actions | [Your own automations](en/DEVICES.md) | [Egne automasjoner](ENHETER.md) |

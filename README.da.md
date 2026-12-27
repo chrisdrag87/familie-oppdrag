@@ -59,13 +59,17 @@ Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](ht
 
 - **I dag:** hvem der er hjemme, hvad der sker, aftensmaden, næste bus, skraldet og det, der skal med i morgen.
 - **Kalender:** synkroniser begge veje med Google, eller brug iCloud eller en kalender på tavlen. Skriv »Tandlæge Alex fredag 14:30«, så udfyldes resten. Tryk på en aftale for at se adresse og beskrivelse.
+- **Hvem kører:** vælg, hvem der kører til fodbold. Har ingen sagt ja, får forældrene besked aftenen før.
+- **Ud ad døren:** tavlen tæller ned, når I skal gå, og viser, hvad der skal med. En lampe kan blinke, og en højttaler kan sige til.
 - **Aftensmad og indkøbsliste:** vælg en ret, og læg varerne direkte på listen, sorteret som jeres butik er.
 - **Opgaver:** børnene trykker sig ind på deres egen side.
 - **Forældre, med PIN:** godkend, læg fridage og beskeder ind, og ændr alt på tavlen.
 
 ![Kalender, aftensmad, indkøbsliste og billedvisning](docs/img/da/tavla-faner.png)
 
-Der er fire udseender: Huset, Farverne, Døgnet og Tidslinjen. De gælder også børnenes sider og forældresiden, og barnet kan vælge sit eget med paletten øverst på sin side.
+![Valg af, hvem der kører, og nedtællingen, når I skal gå](docs/img/da/tavla-ut-dora.png)
+
+Der er fem udseender: Huset, Køleskabet, Farverne, Døgnet og Tidslinjen. De gælder også børnenes sider og forældresiden, og barnet kan vælge sit eget med paletten øverst på sin side.
 
 ![Huset, Farverne, Døgnet og Tidslinjen](docs/img/da/tavla-utseender.png)
 
@@ -77,7 +81,7 @@ Barnet melder fra, når en opgave er gjort. En voksen godkender fra mobilen, og 
 
 ![Barnets fire faner: Opgaver, Spille, Bog og Historik](docs/img/da/barnesiden.png)
 
-![Barnets side og forældresiden i de fire udseender](docs/img/da/sider-utseender.png)
+![Barnets side og forældresiden i de fem udseender](docs/img/da/sider-utseender.png)
 
 **Hvert barn har sine egne opgaver, penge, regler og historik.** Uden skærmtid giver opgaver kun penge, og alt om skærme er skjult. Vil I ikke bruge penge, sætter I kronerne til 0.
 

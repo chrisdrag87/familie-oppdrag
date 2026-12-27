@@ -2,7 +2,7 @@
 window.FORELDRE = (function () {
   'use strict';
   var T, h, st, nokkel = null, data = null, kode = '', feil = '', del = null, travelt = false, sist = 0, bekreft = null, hentet = null, oppdragBarn = null;
-  var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss og avfall'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['utseende', 'Utseende']];
+  var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss og avfall'], ['turer', 'Ut døra'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['utseende', 'Utseende']];
   var FARGER = ['#d6452f', '#c2410c', '#7a6a00', '#1c8a55', '#0f7f8c', '#1f78d1', '#4a5fc1', '#8a4fc4', '#c0307a', '#5f6b73'];
 
   function las() { nokkel = data = bekreft = hentet = rute = null; kode = feil = ''; del = null; }
@@ -358,7 +358,8 @@ window.FORELDRE = (function () {
       ['ferie', 'Ferier og fridager', 'Hent skoleruta, eller fyll inn dagene fra barnehagen. Røde dager kommer av seg selv.', 'Åpne Ferie og fri', st.free.length > 0 || data.schools.length > 0],
       ['avfall', 'Søpla', 'Få tømmedagene på tavla, og et varsel kvelden før.', 'Åpne Buss og avfall', data.waste.next.length > 0, 'ute'],
       ['buss', 'Bussen', 'Søk opp holdeplassen. Tavla viser når dere må gå.', 'Åpne Buss og avfall', data.stops.length > 0, 'ute'],
-      ['utseende', 'Velg utseende', 'Fire utseender å velge mellom.', 'Åpne Utseende', st.theme !== 'linja']];
+      ['turer', 'Hvem kjører?', 'Få spørsmål når barna skal noe, og en nedtelling når dere må gå.', 'Åpne Ut døra', data.drive.auto || st.events.some(function (e) { return e.trip; })],
+      ['utseende', 'Velg utseende', 'Fem utseender å velge mellom.', 'Åpne Utseende', st.theme !== 'linja']];
     var igjen = steg.filter(function (x) { return !x[4] && hopp.indexOf(x[0]) < 0; }), neste = igjen[0];
     return [boks(igjen.length ? 'Kom i gang' : 'Alt er klart', [h('p', { text: igjen.length ? (steg.length - igjen.length) + ' av ' + steg.length + ' er gjort. Ta det i den rekkefølgen dere vil. Alt kan endres senere.' : 'Tavla er klar til bruk. Heng den på veggen, eller legg den på Hjem-skjermen på telefonen.' }), h('div', { 'class': 'framdrift' }, steg.map(function (x) { return h('i', { 'class': igjen.indexOf(x) < 0 ? 'full' : '' }); }))]
       .concat(!igjen.length && data.address ? [h('p', { 'class': 'adressen', text: data.address })] : [])
@@ -369,8 +370,31 @@ window.FORELDRE = (function () {
       })).concat([h('div', { 'class': 'rad' }, [lenke('Les veiledningen', veiledning('TAVLA.md', 'BOARD.md')), knapp('Skjul denne siden', function () { del = 'godkjenn'; send('guide', { hidden: true }, 'Den ligger under Utseende hvis dere vil ha den fram igjen.'); }, !igjen.length)])]))];
   }
 
+  // ---------- hvem kjører, og ut døra ----------
+  function turerDel() {
+    var d = data.drive, folkUte = st.events.filter(function (e) { return e.trip && !e.all_day && Date.parse(e.start) > T.naa().getTime() && (e.trip.need || e.trip.leave) && !(e.school && !e.trip.leave); }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).slice(0, 8);
+    function lagre(n, v) { send('drive', kopi(d, n, v)); }
+    function velger(n, liste, ingen) {
+      var s = h('select', { 'aria-label': ingen, 'class': 'velg' }, [h('option', { value: '', text: ingen })].concat(liste.map(function (x) { return h('option', { value: x.id, raa: x.name }); }))); s.value = d[n] || '';
+      s.addEventListener('change', function () { lagre(n, s.value || null); }); return s;
+    }
+    return [boks('Hvem kjører?', [h('p', { text: 'Trykk på en avtale på tavla, og velg hvem som kjører. Bilen med et rødt spørsmålstegn betyr at ingen har sagt ja.' }),
+      bryter({ p: d.auto }, 'p', 'Spør når barna skal et annet sted', function () { lagre('auto', !d.auto); }), h('p', { 'class': 'svak', text: 'Gjelder avtaler som bare er for barna, og som har en adresse.' }),
+      bryter({ p: d.remind }, 'p', 'Varsel kvelden før når noen mangler skyss', function () { lagre('remind', !d.remind); }),
+      d.remind ? chips(d.time, ['18:00', '19:00', '20:00', '21:00'].map(function (x) { return [x, 'Kl. ' + x]; }), function (v) { lagre('time', v); }) : null,
+      d.remind ? h('p', { 'class': 'svak', style: 'margin-top:8px', text: d.phones ? 'Varselet har en knapp for «Jeg kjører». Det sier også fra når noen må være to steder samtidig.' : 'Ingen telefoner er valgt. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' }) : null]),
+    boks('Når dere må gå', [h('p', { text: 'Trykk på en avtale, og velg hvor lenge før dere må gå og hva som skal være med. Det gjelder også skolen. Så teller tavla ned.' }), h('p', { 'class': 'ledetekst', text: 'Hvor tidlig skal tavla begynne å telle ned?' }), chips(d.lead, [10, 15, 20, 30, 45, 60].map(function (x) { return [x, x + ' min']; }), function (v) { lagre('lead', v); }),
+      h('p', { 'class': 'ledetekst', text: 'Blink med et lys fem minutter før, og når dere må gå' }), velger('light', d.lights, 'Ikke noe lys'),
+      h('p', { 'class': 'ledetekst', text: 'Si det på en høyttaler' }), velger('speaker', d.speakers, 'Ingen høyttaler'), d.speaker && !d.voice ? h('p', { 'class': 'feiltekst', text: 'Home Assistant har ingen stemme ennå. Legg til en med tekst til tale, for eksempel Google Translate eller Piper.' }) : null,
+      d.light || d.speaker ? h('div', { 'class': 'rad' }, [knapp('Prøv det nå', function () { send('drive/test', {}, 'Nå skal dere se eller høre det.'); })]) : null]),
+    folkUte.length ? boks('De neste turene', folkUte.map(function (e) {
+      var t = e.trip, a = new Date(e.start), nar = T.stor(T.DAGER[a.getDay()]) + ' kl. ' + T.kl(e.start);
+      return h('button', { 'class': 'post1', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: e.title }), h('span', { text: nar }), t.leave ? h('span', { text: 'Dere må gå kl. ' + T.kl(t.leave) }) : null]), T.bil(e)]);
+    })) : null];
+  }
+
   // ---------- utseende ----------
-  var DRAKTER = [['huset', 'Huset', 'Familien i det røde huset'], ['fargene', 'Fargene', 'En farge til hver, lett å lese på avstand'], ['dognet', 'Døgnet', 'Mørkt og rolig, dagen som en klokke'], ['linja', 'Tidslinja', 'Alle på samme tidslinje']];
+  var DRAKTER = [['huset', 'Huset', 'Familien i det røde huset'], ['kjoleskapet', 'Kjøleskapet', 'Lapper, bilder og bokstavmagneter'], ['fargene', 'Fargene', 'En farge til hver, lett å lese på avstand'], ['dognet', 'Døgnet', 'Mørkt og rolig, dagen som en klokke'], ['linja', 'Tidslinja', 'Alle på samme tidslinje']];
   function utseendeDel() {
     return [boks('Velg utseende', [T.laast ? h('p', { 'class': 'svak', text: 'Denne skjermen er låst til ett utseende i adressen. Valget gjelder de andre skjermene.' }) : null, h('div', { 'class': 'drakter' }, DRAKTER.map(function (d) {
       return h('button', { 'class': st.theme === d[0] ? 'paa' : '', 'aria-pressed': String(st.theme === d[0]), onclick: function () { send('theme', { theme: d[0] }); } }, [h('img', { src: 'tavle/vis-' + d[0] + '.jpg', alt: '', width: 320, height: 240 }), h('b', { text: d[1] }), h('span', { text: d[2] })]);
@@ -382,7 +406,7 @@ window.FORELDRE = (function () {
     if (!nokkel || !data) { return pinSide(); }
     if (del === null) { del = data.guide.hidden || data.waiting.length ? 'godkjenn' : 'start'; }
     var antall = { godkjenn: data.waiting.length, ferie: data.schools.filter(function (x) { return x.offer.length; }).length };
-    var inn = { start: startDel, kalender: kalenderDel, godkjenn: godkjennDel, oppdrag: oppdragDel, ferie: ferieDel, husk: huskDel, ute: uteDel, familien: familieDel, bilder: bilderDel, utseende: utseendeDel }[del]();
+    var inn = { start: startDel, kalender: kalenderDel, godkjenn: godkjennDel, oppdrag: oppdragDel, ferie: ferieDel, husk: huskDel, ute: uteDel, turer: turerDel, familien: familieDel, bilder: bilderDel, utseende: utseendeDel }[del]();
     return h('div', { 'class': 'side flate2 foreldre' }, [h('nav', null, DELER.filter(function (d) { return d[0] !== 'start' || !data.guide.hidden || del === 'start'; }).map(function (d) { return h('button', { 'class': del === d[0] ? 'paa' : '', onclick: function () { del = d[0]; bekreft = null; sist = Date.now(); T.tegn(); } }, [d[1], antall[d[0]] ? h('span', { 'class': 'antall', text: String(antall[d[0]]) }) : null]); }).concat([h('button', { 'class': 'laas', onclick: function () { las(); T.tegn(); }, text: 'Lås' })])), h('div', { 'class': 'innhold' }, inn)]);
   }
   return { side: side, las: las };

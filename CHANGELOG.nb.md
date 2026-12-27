@@ -2,6 +2,13 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.0
+
+- **Hvem kjører?** Velg sjåfør på hver avtale, for én dag eller hver uke. En rød bil med spørsmålstegn viser at ingen har sagt ja. Kvelden før får foreldrene spørsmål på telefonen, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig. [Slik virker det](docs/TAVLA.md#hvem-kjører).
+- **Ut døra.** Tavla teller ned når dere må gå, og viser hva som skal være med. Det gjelder skolen også, og den sier fra om nedbør. Et lys kan blinke, og en høyttaler kan si det. Det finnes en hendelse til egne automasjoner. [Slik virker det](docs/TAVLA.md#når-dere-må-gå).
+- **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
+- **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.
+
 ## 0.7.0
 
 - **Nytt utseende på barnas sider og foreldresiden**, med de samme [fire utseendene](docs/UTSEENDER.md#barnas-sider-og-foreldresiden) som tavla. Barnet kan velge sitt eget.

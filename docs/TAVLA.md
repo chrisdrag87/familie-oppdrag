@@ -67,9 +67,10 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 | **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger |
 | **Husk og beskjeder** | Ting som skal være med, én gang eller hver uke, og beskjeder til familien |
 | **Buss og avfall** | Holdeplasser og tømmedager |
+| **Ut døra** | Hvem som kjører, og nedtellingen når dere må gå |
 | **Familien** | Hvem som bor her, barnehage eller skole, og skoletider |
 | **Bilder** | Bilder når ingen bruker tavla, og mørk skjerm om natta |
-| **Utseende** | [Huset, Fargene, Døgnet eller Tidslinja](UTSEENDER.md) |
+| **Utseende** | [Huset, Kjøleskapet, Fargene, Døgnet eller Tidslinja](UTSEENDER.md) |
 
 ### Barnehage og skole
 
@@ -86,6 +87,39 @@ Tavla husker hvor ruta kom fra, og ser etter ny én gang i uka. Sjekk alltid mot
 ### Buss, trikk, tog og båt
 
 Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere går dit. Da viser tavla når dere må gå. I Norge kommer tidene fra Entur, og i andre land fra Transitous. Dekningen i andre land varierer.
+
+### Hvem kjører?
+
+![Valg av sjåfør, og nedtellingen når det er på tide å gå](img/tavla-ut-dora.png)
+
+Trykk på en avtale, og velg hvem som kjører. En liten bil på avtalen viser sjåføren. Er bilen rød med et spørsmålstegn, har ingen sagt ja.
+
+- **Hver uke:** velg sjåføren, og trykk **Bruk det samme hver gang**. Dere kan fortsatt velge en annen for én dag.
+- **Noen andre:** skriv et navn, for eksempel Bestemor. Velg **Går selv** eller **Trengs ikke** når ingen må kjøre.
+- **Få spørsmål:** slå på **Spør når barna skal et annet sted** under **Foreldre → Ut døra**. Det gjelder avtaler som bare er for barna, og som har en adresse.
+- **Kvelden før:** foreldrene får et varsel for hver tur uten sjåfør, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig.
+
+### Når dere må gå
+
+Trykk på en avtale, og velg hvor lenge før dere må gå og hva som skal være med. Det huskes til hver gang, også for skolen. For skolen kommer huskelista for dagen med av seg selv.
+
+Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen, fyller den nettbrettet på veggen, med alt som skal være med. Trykk på tingene etter hvert som de er pakket, og på **Vi har gått** når dere går. Under **Foreldre → Ut døra** kan dere endre hvor tidlig den begynner, la et lys blinke og få en høyttaler til å si fra.
+
+Høyttaleren trenger en stemme i Home Assistant, for eksempel Piper eller Google Translate.
+
+Til egne automasjoner sendes hendelsen `familie_oppdrag_ut_dora`, der `phase` er `snart` (når nedtellingen begynner), `fem` (fem minutter igjen) og `naa` (på tide å gå). Den har også `title`, `people`, `driver`, `leave`, `start` og `bring`, som er det som ikke er krysset av:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: familie_oppdrag_ut_dora
+    event_data:
+      phase: fem
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.gang
+```
 
 ### Tømmedager
 

@@ -32,6 +32,7 @@ def W(nb, en=None):
     return nb if LANG == "nb" else en or WORDS["en"][nb]
 
 
+ALL_LOOKS = ("huset", "kjoleskapet", "fargene", "dognet", "linja")
 BRAND = Path("custom_components/familie_oppdrag/brand")
 BARN, VOKSEN = "/barn/?barn=1", "/voksen/#apen"
 STAR = ('<path d="M128 46l24.6 50 55.2 8-40 39 9.5 55L128 172l-49.3 26 9.5-55-40-39 55.2-8z" fill="#fbd35c" stroke="#fbd35c" stroke-width="14" stroke-linejoin="round"/>'
@@ -99,9 +100,9 @@ def board_pictures(b):
     m.goto(f"{U}/tavle/?drakt=huset")
     m.wait_for_selector(".busskort")
     sheet(b, "tavla.png", frame(grab(board(b)), "left:60px;top:56px;width:1130px") + frame(grab(m), "left:1230px;top:150px;width:310px", "phone"), 1600, 960)
-    pos = ((40, 40), (820, 40), (40, 646), (820, 646))
-    shots = [grab(board(b, look)) for look in ("huset", "fargene", "dognet", "linja")]
-    sheet(b, "tavla-utseender.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:740px") for x, (l, y) in zip(shots, pos)), 1600, 1250)
+    pos = ((30, 40), (550, 40), (1070, 40), (290, 460), (810, 460))
+    shots = [grab(board(b, look)) for look in ALL_LOOKS]
+    sheet(b, "tavla-utseender.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:500px") for x, (l, y) in zip(shots, pos)), 1600, 880)
     shots = [grab(board(b, tab=t)) for t in ("Kalender", "Middag", "Handleliste")]
     p = board(b, tab="Foreldre")
     for k in "2468":
@@ -163,20 +164,43 @@ def pocket(b):
     return p
 
 
+def leaving_pictures():
+    """Hvem kjører, og nedtellingen til familien må gå."""
+    global EXTRA
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        EXTRA = ["--kl=17:27"]
+        s = server()
+        try:
+            p = board(b)
+            p.wait_for_selector(".utknapp")
+            p.locator(".hend", has_text=W("Svømming", "Swimming")).first.click()
+            one = grab(p)
+            p.close()
+            p = board(b)
+            p.click(".utknapp")
+            p.locator(".utting").first.click()
+            sheet(b, "tavla-ut-dora.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 645)
+        finally:
+            s.kill()
+            s.wait()
+            EXTRA = []
+
+
 def look_pictures(b, dark):
     """Ett bilde per utseende: i dag og kalenderen, lyst og mørkt."""
     pos = ((40, 40), (820, 40)) if not dark else ((40, 646), (820, 646))
-    for look in ("huset", "fargene", "dognet", "linja"):
+    for look in ALL_LOOKS:
         LOOKS.setdefault(look, []).extend(frame(grab(board(b, look, tab)), f"left:{l}px;top:{y}px;width:740px") for tab, (l, y) in zip((None, "Kalender"), pos))
         if dark:
             sheet(b, f"utseende-{look}.png", "".join(LOOKS[look]), 1600, 1250)
 
 
 def page_pictures(b):
-    """Barnas side og foreldresiden på telefon, i alle fire utseendene."""
+    """Barnas side og foreldresiden på telefon, i alle utseendene."""
     shots = []
     for path, ready in (("/barn/?barn=1", ".card"), (VOKSEN, ".card")):
-        for look in ("huset", "fargene", "dognet", "linja"):
+        for look in ALL_LOOKS:
             urllib.request.urlopen(urllib.request.Request(U + "/ws/look", data=json.dumps({"look": look}).encode())).read()
             p = phone(b, path, 780)
             p.wait_for_selector(ready)
@@ -184,7 +208,7 @@ def page_pictures(b):
             shots.append(grab(p))
             p.close()
     urllib.request.urlopen(urllib.request.Request(U + "/ws/look", data=b'{"look": "huset"}')).read()
-    sheet(b, "sider-utseender.png", "".join(frame(x, f"left:{40 + i % 4 * 390}px;top:{40 + i // 4 * 740}px;width:350px", "phone") for i, x in enumerate(shots)), 1600, 1510)
+    sheet(b, "sider-utseender.png", "".join(frame(x, f"left:{25 + i % 5 * 312}px;top:{35 + i // 5 * 620}px;width:290px", "phone") for i, x in enumerate(shots)), 1600, 1270)
 
 
 def start_pictures():
@@ -221,6 +245,7 @@ def main():
                     s.kill()
                     s.wait()
         EXTRA = []
+        leaving_pictures()
         make()
 
 

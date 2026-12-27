@@ -2,6 +2,13 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.0
+
+- **Who is driving?** Choose a driver for each event, for one day or every week. A red car with a question mark shows that nobody has said yes. The evening before, the parents are asked on their phones, with the button **I'll drive**. They are also told when someone has to be in two places at once. [How it works](docs/en/BOARD.md#who-is-driving).
+- **Time to leave.** The board counts down when you need to go, and shows what to bring. It works for school too, and mentions rain or snow. A light can flash, and a speaker can say it. There is an event for your own automations. [How it works](docs/en/BOARD.md#when-you-need-to-leave).
+- **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md).
+- **Upgrading:** nothing changes until you tap an event or choose the new look.
+
 ## 0.7.0
 
 - **New design for the children's pages and the parents' page**, with the same [four looks](docs/en/LOOKS.md#the-childrens-pages-and-the-parents-page) as the board. Children can choose their own.

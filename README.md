@@ -46,15 +46,19 @@ One page for the whole family, for the kitchen tablet, your phone or a screen on
 
 - **Today:** who is home, what is happening, dinner, the next bus, the bins and what to bring tomorrow.
 - **Calendar:** sync both ways with Google, or use iCloud or a calendar on the board. School disappears by itself on days off. Type "Dentist Alex Friday 2:30 pm" and the rest is filled in. Tap an event to see its address and description.
+- **Who is driving:** choose a driver for football practice. If nobody has said yes, the parents are asked the evening before.
+- **Time to leave:** the board counts down and shows what to bring. A light can flash, and a speaker can say it.
 - **Dinner and shopping list:** choose a dish and send its items straight to the list, sorted the way your shop is.
 - **Chores:** the kids open their own page.
 - **Parents, behind a PIN:** approve, add days off and messages, and change everything on the board.
 
 ![Calendar, dinner, shopping list and photo mode](docs/img/en/tavla-faner.png)
 
-There are [four looks](docs/en/LOOKS.md). The house is the one shown in this guide:
+![Choosing a driver, and the countdown when it is time to leave](docs/img/en/tavla-ut-dora.png)
 
-![The house, The colours, The day and The line](docs/img/en/tavla-utseender.png)
+There are [five looks](docs/en/LOOKS.md). The house is the one shown in this guide:
+
+![The house, The fridge, The colours, The day and The line](docs/img/en/tavla-utseender.png)
 
 **[Get started with the board](docs/en/BOARD.md)** · [Calendars](docs/en/CALENDARS.md) · [Tablets and wall screens](docs/en/TABLET.md)
 
@@ -75,9 +79,9 @@ The child reports a chore as done. An adult approves it from their phone, and on
 | **Book** | Reports a finished book, to get the book bonus. |
 | **History** | Sees what has been approved, used and paid out. |
 
-The page has the same four looks as the board, and the child can choose their own with the palette at the top:
+The page has the same five looks as the board, and the child can choose their own with the palette at the top:
 
-![The child's page and the parents' page in the four looks](docs/img/en/sider-utseender.png)
+![The child's page and the parents' page in the five looks](docs/img/en/sider-utseender.png)
 
 ### Several children
 
@@ -145,7 +149,7 @@ The **[guide for consoles](docs/en/CONSOLES.md)** shows how to get Switch, PlayS
 | [Installation](docs/en/INSTALL.md) | Marketplace, adults, notifications, PIN and the child's page |
 | [Family board](docs/en/BOARD.md) | Setup step by step, all the tabs, and what the parents control |
 | [Calendars](docs/en/CALENDARS.md) | Google, iCloud, sync with your phones, and the board in your phone's calendar |
-| [Looks](docs/en/LOOKS.md) | The four looks, day and evening |
+| [Looks](docs/en/LOOKS.md) | The five looks, day and evening |
 | [Tablets and wall screens](docs/en/TABLET.md) | iPad, Android, old tablets, and how to look after the battery |
 | [Consoles and auto-stop](docs/en/CONSOLES.md) | Switch, PlayStation 5 and 4, Xbox, Apple TV, TV and PC |
 | [Your own automations](docs/en/DEVICES.md) | Sensors, events and actions, with examples |

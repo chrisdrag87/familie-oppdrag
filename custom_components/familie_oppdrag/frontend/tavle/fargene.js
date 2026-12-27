@@ -18,7 +18,7 @@ window.DRAKT = (function () {
           var gjort = alle.filter(function (e) { return igjen.indexOf(e) < 0; });
           return h('section', { 'class': 'soyle', style: stil(p) }, [
             h('div', { 'class': 'hvemer' }, [T.hode(p), h('div', null, [h('h2', { text: p.name }), h('span', { text: v.imorgen || p.home === undefined || p.home === null ? '' : p.home ? 'Hjemme' : p.where || 'Ute' })])]),
-            h('div', { 'class': 'saker' }, (igjen.length ? igjen.map(function (e) { return h('button', { 'class': 'sak', onclick: function () { T.visAvtale(e); } }, [h('b', { text: e.title }), h('span', { text: kl(T, e) })]); }) : [h('p', { 'class': 'fri', text: v.imorgen ? 'Fri hele dagen' : 'Fri resten av dagen' })])
+            h('div', { 'class': 'saker' }, (igjen.length ? igjen.map(function (e) { return h('button', { 'class': 'sak', onclick: function () { T.visAvtale(e); } }, [h('b', { text: e.title }), h('span', { text: kl(T, e) }), T.bil(e)]); }) : [h('p', { 'class': 'fri', text: v.imorgen ? 'Fri hele dagen' : 'Fri resten av dagen' })])
               .concat(gjort.length ? [h('p', { 'class': 'gjort', text: 'Ferdig: ' + gjort.map(function (e) { return e.title.charAt(0).toLowerCase() + e.title.slice(1); }).join(', ') })] : [])),
             mine.length ? h('div', { 'class': 'huskelapp' }, [h('span', { text: husk.tittel })].concat(mine.map(function (x) { return h('button', { 'class': x.done ? 'gjort1' : '', role: 'checkbox', 'aria-checked': String(x.done), onclick: function () { x.done = !x.done; T.gjor('remember/done', { date: husk.dag, id: x.id, done: x.done }); T.tegn(); } }, [h('b', { text: x.text })]); }))) : null,
             h('button', { 'class': 'leggtil', 'aria-label': 'Ny avtale for ' + p.name, onclick: function () { T.nyAvtale(v.dag, p.id); }, text: '+' })
@@ -34,7 +34,7 @@ window.DRAKT = (function () {
       if (T.mobil() && !T.uke()) { dager = dager.filter(function (d) { return T.iso(d) >= idag; }); }
       function celle(p, d) {
         var dag = T.iso(d), l = T.avtaler(dag).filter(function (e) { return e.people.indexOf(p.id) >= 0; }).sort(function (a, b) { return a.all_day !== b.all_day ? (a.all_day ? -1 : 1) : a.start < b.start ? -1 : 1; });
-        return h('div', { 'class': 'celle' + (dag === idag ? ' idag' : dag < idag ? ' forbi' : ''), style: 'background-color:' + p.color, onclick: function (e) { if (e.target === e.currentTarget) { T.nyAvtale(dag, p.id); } } }, l.map(function (e) { return h('button', { onclick: function () { T.visAvtale(e); } }, [h('b', { text: e.title }), h('span', { text: e.all_day ? 'Hele dagen' : T.kl(e.start) })]); }));
+        return h('div', { 'class': 'celle' + (dag === idag ? ' idag' : dag < idag ? ' forbi' : ''), style: 'background-color:' + p.color, onclick: function (e) { if (e.target === e.currentTarget) { T.nyAvtale(dag, p.id); } } }, l.map(function (e) { return h('button', { onclick: function () { T.visAvtale(e); } }, [h('b', { text: e.title }), h('span', { text: e.all_day ? 'Hele dagen' : T.kl(e.start) }), T.bil(e)]); }));
       }
       var topp = h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]);
       if (T.mobil()) {

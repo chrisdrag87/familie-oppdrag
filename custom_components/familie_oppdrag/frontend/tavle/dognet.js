@@ -39,7 +39,7 @@ window.DRAKT = (function () {
   }
   function linje(T, e) {
     var h = T.h;
-    return h('button', { 'class': 'lin', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'pr', style: 'background-image:' + T.striper(e.people) }), h('span', { 'class': 'kl1', text: e.all_day ? 'Hele' : T.kl(e.start) }), h('span', { 'class': 'hva' }, [h('b', { text: e.title }), h('small', { text: T.stor(T.navn(e.people) || 'Familien') + (e.all_day ? '' : ', til ' + T.kl(e.end)) })])]);
+    return h('button', { 'class': 'lin', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'pr', style: 'background-image:' + T.striper(e.people) }), h('span', { 'class': 'kl1', text: e.all_day ? 'Hele' : T.kl(e.start) }), h('span', { 'class': 'hva' }, [h('b', { text: e.title }), h('small', { text: T.stor(T.navn(e.people) || 'Familien') + (e.all_day ? '' : ', til ' + T.kl(e.end)) })]), T.bil(e)]);
   }
   return {
     ikoner: true,

@@ -7,7 +7,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import groceries
+from . import groceries, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
@@ -15,7 +15,7 @@ MAX_PLACE = 250
 MAX_NOTES = 8000
 MAX_ITEMS = 40
 MAX_PEOPLE = 12
-THEMES = ("huset", "fargene", "dognet", "linja")
+THEMES = ("huset", "kjoleskapet", "fargene", "dognet", "linja")
 COLORS = ("#d6452f", "#1f78d1", "#1c8a55", "#8a4fc4", "#c2410c", "#0f7f8c", "#c0307a", "#4a5fc1", "#7a6a00", "#5f6b73")
 PLACES = {"barnehage": "Barnehage", "barneskole": "Skole", "ungdomsskole": "Skole", "videregaende": "Skole"}
 AVATARS = ("rev", "bjorn", "ugle", "kanin", "katt", "hund", "panda", "love", "frosk", "pingvin", "gris", "enhjorning")
@@ -114,10 +114,13 @@ class Board:
         self.red: dict[str, str] = dict(data.get("red", {}))  # røde dager i andre land enn Norge og Danmark
         self.feed: dict[str, Any] = {"on": False, "token": None, "parts": ["skole", "fri", "avfall"], **data.get("feed", {})}
         self.guide: dict[str, Any] = {"hidden": False, "skipped": [], **data.get("guide", {})}
+        self.trips: dict[str, dict[str, Any]] = dict(data.get("trips", {}))  # det som gjelder hver gang, for hver aktivitet
+        self.drivers: dict[str, dict[str, Any]] = dict(data.get("drivers", {}))  # hvem som kjører den ene gangen
+        self.drive: dict[str, Any] = {**trips.SETTINGS, **data.get("drive", {})}
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dishes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide")}
+        return {k: getattr(self, k) for k in ("dinners", "dishes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -316,6 +319,7 @@ class Board:
                 self.free.remove(f)
         for s in self.schools:
             s["people"] = [i for i in s["people"] if i != ident]
+        trips.forget_person(self, str(ident))
 
     # ---------- ferie og fri ----------
     def add_free(self, name: Any, first: Any, last: Any, people: Any = None, source: str = "egen") -> dict[str, Any] | None:
@@ -505,7 +509,9 @@ class Board:
         self.done = {d: v for d, v in self.done.items() if d >= (today - timedelta(days=7)).isoformat()}
         self.remember = [r for r in self.remember if not r["date"] or r["date"] >= today.isoformat()]
         self.free = [f for f in self.free if f["last"] >= old]
+        trips.prune(self, today)
         return {
+            **trips.view(self),
             "dinners": self.dinners,
             "dishes": sorted(self.dishes.values(), key=lambda d: d["name"].casefold()),
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},

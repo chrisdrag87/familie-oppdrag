@@ -44,15 +44,19 @@ Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voks
 
 - **I dag:** hvem som er hjemme, hva som skjer, middagen, neste buss, søpla og det som skal være med i morgen.
 - **Kalender:** synk begge veier med Google, eller bruk iCloud eller en kalender på tavla. Skolen forsvinner av seg selv på fridager og røde dager. Skriv «Tannlege Alex fredag 14:30», så fylles resten ut. Trykk på en avtale for å se adresse og beskrivelse.
+- **Hvem kjører:** velg sjåfør til fotballtreningen. Har ingen sagt ja, får foreldrene spørsmål kvelden før.
+- **Ut døra:** tavla teller ned når dere må gå, og viser hva som skal med. Et lys kan blinke, og en høyttaler kan si fra.
 - **Middag og handleliste:** velg rett, og legg varene rett på lista, sortert slik butikken deres er.
 - **Oppdrag:** barna trykker seg inn på sin egen side.
 - **Foreldre, med PIN:** godkjenn, legg inn fridager og beskjeder, og endre alt på tavla.
 
 ![Kalender, middag, handleliste og bildevisning](docs/img/tavla-faner.png)
 
-Det finnes [fire utseender](docs/UTSEENDER.md), og de gjelder barnas sider og foreldresiden også. Huset er det dere ser i denne veiledningen:
+![Valg av sjåfør, og nedtellingen når det er på tide å gå](docs/img/tavla-ut-dora.png)
 
-![Huset, Fargene, Døgnet og Tidslinja](docs/img/tavla-utseender.png)
+Det finnes [fem utseender](docs/UTSEENDER.md), og de gjelder barnas sider og foreldresiden også. Huset er det dere ser i denne veiledningen:
+
+![Huset, Kjøleskapet, Fargene, Døgnet og Tidslinja](docs/img/tavla-utseender.png)
 
 **[Kom i gang med tavla](docs/TAVLA.md)** · [Kalendere](docs/KALENDERE.md) · [Nettbrett og skjerm på veggen](docs/NETTBRETT.md)
 
@@ -73,9 +77,9 @@ Barnet melder fra når et oppdrag er gjort. En voksen godkjenner fra mobilen, og
 | **Bok** | Melder en bok som er lest ferdig, for å få bokbonus. |
 | **Historikk** | Ser hva som er godkjent, brukt og betalt ut. |
 
-Siden har de samme fire utseendene som tavla, og barnet kan velge sitt eget med paletten øverst:
+Siden har de samme fem utseendene som tavla, og barnet kan velge sitt eget med paletten øverst:
 
-![Barnets side og foreldresiden i de fire utseendene](docs/img/sider-utseender.png)
+![Barnets side og foreldresiden i de fem utseendene](docs/img/sider-utseender.png)
 
 ### Flere barn
 
@@ -141,7 +145,7 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 | [Installasjon](docs/INSTALL.md) | Marketplace, voksne, varsler, PIN og barnets side |
 | [Familietavla](docs/TAVLA.md) | Oppsett steg for steg, alle fanene, og det foreldrene styrer |
 | [Kalendere](docs/KALENDERE.md) | Google, iCloud, synk med telefonene, og tavla i telefonens kalender |
-| [Utseender](docs/UTSEENDER.md) | De fire utseendene, dag og kveld |
+| [Utseender](docs/UTSEENDER.md) | De fem utseendene, dag og kveld |
 | [Nettbrett og skjerm på veggen](docs/NETTBRETT.md) | iPad, Android, gamle nettbrett, og hvordan dere passer på batteriet |
 | [Konsoller og auto-stopp](docs/KONSOLLER.md) | Switch, PlayStation 5 og 4, Xbox, Apple TV, TV og PC |
 | [Egne automasjoner](docs/ENHETER.md) | Sensorer, hendelser og handlinger, med eksempler |

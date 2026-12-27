@@ -26,7 +26,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import doubles, feed, groceries, pictures, school, transport, waste
+from . import doubles, feed, groceries, pictures, school, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -64,6 +64,8 @@ class Hub:
         media = dict(hass.config.media_dirs)
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
         self._sent = 0.0
+        self._left = dt_util.now()  # sist det ble sett etter hvem som må gå
+        self._asked: dict[str, dict[str, Any]] = {}  # turene det er spurt om på telefonen
 
     # ---------- lagring ----------
     async def async_load(self) -> None:
@@ -477,6 +479,9 @@ class Hub:
             c.update(avatar=p.get("avatar"), color=p.get("color"), ready=k.get("ready", 0), minutes=k.get("minutes", 0) if k.get("screen_time") else None, kr=k.get("kr_week", 0))
         return {**snap, "look": self.board.look(on, kid), "own_look": self.board.looks.get(kid or "", ""), "dark": self.hass.states.is_state("sun.sun", "below_horizon")}
 
+    def _with_school(self, events: list[dict[str, Any]], first: date) -> tuple[list[dict[str, Any]], list[str]]:
+        return doubles.merge(events, [{**e, "editable": False} for e in self.board.school_events(first, 14, dt_util.get_default_time_zone())], self.board.people)
+
     # ---------- det tavla får ----------
     async def state(self, week: str | None = None, parent: bool = False) -> dict[str, Any]:
         now = dt_util.now()
@@ -491,7 +496,8 @@ class Hub:
         events, pickups, soon, weather, shopping, stops = await asyncio.gather(
             self._events(monday, 14), self._waste(monday, 14), self._waste(now.date(), 2), self._weather(), self._shopping(), self._stops(now))
         waiting = self.waiting()
-        shown, hidden = doubles.merge(events, [{**e, "editable": False} for e in self.board.school_events(monday, 14, dt_util.get_default_time_zone())], self.board.people)
+        shown, hidden = self._with_school(events, monday)
+        shown = trips.add(self.board, shown, weather["hours"])
         people = []
         for p in self.board.people:
             home, place = self._where(p)
@@ -516,8 +522,15 @@ class Hub:
                 "calendars": [{"id": e, "name": self.name(e)} for e in self._entities(CONF_CALENDARS)],
                 "all_calendars": self._all_calendars(), "hidden": hidden, "guide": self.board.guide, "feed": self._feed_view(),
                 "schools": [{k: s[k] for k in ("id", "kind", "label", "people", "offer")} for s in self.board.schools],
+                "drive": {**{k: v for k, v in self.board.drive.items() if k != "sent"}, "phones": self.mgr.phones(), "voice": bool(self.hass.states.async_entity_ids("tts")),
+                          "lights": self._choices("light"), "speakers": self._choices("media_player")},
                 "trackers": sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("person")), key=lambda x: x["name"])}
         return out
+
+    def _choices(self, domain: str) -> list[dict[str, str]]:
+        """Det familien kan velge mellom. Det som er skjult i Home Assistant, vises ikke."""
+        registry = er.async_get(self.hass)
+        return sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all(domain) if not ((e := registry.async_get(s.entity_id)) and e.hidden_by)), key=lambda x: x["name"].casefold())
 
     def address(self) -> str | None:
         """Den korte adressen til tavla på nettverket hjemme."""
@@ -550,6 +563,12 @@ class Hub:
                 board.save_remember(b)
             elif name == "remember/delete":
                 board.delete_remember(b.get("id"))
+            elif name == "trip":
+                trips.save(board, b)
+            elif name == "trip/driver":
+                trips.set_driver(board, b)
+            elif name == "trip/gone":
+                board.tick(str(b.get("start"))[:10], trips.token(trips.occasion(b)), b.get("gone", True))
             elif name == "remember/done":
                 board.tick(b.get("date"), b.get("id"), b.get("done"))
             elif name == "message":
@@ -718,9 +737,106 @@ class Hub:
             await self.mgr.tell({"title": "Ny skolerute", "message": "Nye ferier og fridager er klare. Se over og legg dem inn på tavla, under Foreldre.",
                                  "data": {"tag": "fo_skolerute", "url": "/familietavla", "clickAction": "/familietavla"}})
 
+    # ---------- hvem kjører, og når må dere gå ----------
+    async def _agenda(self, first: date) -> list[dict[str, Any]]:
+        """Avtalene for denne uka og den neste, med sjåfør og tid. Lista er den samme som tavla viser, så kalenderen spørres ikke to ganger."""
+        monday = first - timedelta(days=first.weekday())
+        events, weather = await asyncio.gather(self._events(monday, 14), self._weather())
+        return trips.add(self.board, self._with_school(events, monday)[0], weather["hours"])
+
+    async def _tick_trips(self, now: datetime) -> None:
+        before, self._left = self._left, now
+        if any(t.get("walk") is not None for t in self.board.trips.values()) and now - before < timedelta(minutes=10):
+            for phase, e in trips.leaving(self.board, await self._agenda(now.date()), before, now):
+                await self._signal(phase, e)
+        if trips.remind_due(self.board, now):
+            self.board.drive["sent"] = now.date().isoformat()
+            await self.save()
+            await self._ask_drivers(now)
+
+    def _names(self, ids: list[str]) -> str:
+        names = [p["name"] for p in self.board.people if p["id"] in ids]
+        return "" if len(names) == len(self.board.people) else names[0] if len(names) == 1 else ", ".join(names[:-1]) + " og " + names[-1] if names else ""
+
+    async def _ask_drivers(self, now: datetime) -> int:
+        """Kvelden før: ett varsel for hver tur ingen har tatt, med en knapp for å ta den."""
+        open_ = trips.open_trips(await self._agenda(now.date()), now.date() + timedelta(days=1))[:5]
+        self._asked = {trips.token(trips.occasion(e)): e for e in open_}
+        for key, e in zip(self._asked, open_, strict=True):
+            t, title = e["trip"], trips.headline(e["title"], self._names(e["people"]))
+            free = not t["who"]
+            await self.mgr.tell({
+                "title": title,
+                "message": f"I morgen kl. {e['start'][11:16]}. Ingen har sagt at de kjører." if free else f"I morgen kl. {e['start'][11:16]}. {t['name']} skal også på {t['clash'][0]}.",
+                "data": {"tag": f"fo_kjor_{key}", "url": "/familietavla", "clickAction": "/familietavla", "actions": [{"action": f"FO_KJOR_{key}", "title": "Jeg kjører"}]}})
+        return len(open_)
+
+    async def take_trip(self, key: str, user_id: str | None) -> None:
+        """Noen trykket «Jeg kjører» på telefonen."""
+        e = self._asked.get(key)
+        if e is None:  # Home Assistant kan ha startet på nytt siden varselet kom
+            e = next((x for x in await self._agenda(dt_util.now().date()) if trips.token(trips.occasion(x)) == key), None)
+        if e is None:
+            raise EngineError("ukjent_avtale", "Fant ikke avtalen.")
+        name = await self.mgr.user_name(user_id)
+        mine = {s.entity_id for s in self.hass.states.async_all("person") if user_id and s.attributes.get("user_id") == user_id}
+        person = next((p for p in self.board.people if p.get("tracker") in mine), None) or next((p for p in self.board.people if p["name"].casefold() in (name.casefold(), name.split(" ")[0].casefold())), None)
+        async with self._lock:
+            trips.set_driver(self.board, {**e, "who": person["id"]} if person else {**e, "who": "other", "name": self.mgr.tr("En voksen") if name == "forelder" else name})
+            await self.save()
+        await self.mgr.tell({"message": "clear_notification", "data": {"tag": f"fo_kjor_{key}"}})
+
+    async def _signal(self, phase: str, e: dict[str, Any], test: bool = False) -> None:
+        """Si fra i huset: en hendelse til egne automasjoner, og lys og høyttaler hvis familien har valgt det."""
+        t, drive = e["trip"], self.board.drive
+        missing = [b["text"] for b in t["bring"] if not b["done"]]
+        self.hass.bus.async_fire(f"{DOMAIN}_ut_dora", {"phase": phase, "title": e["title"], "people": [p["name"] for p in self.board.people if p["id"] in e["people"]], "start": e["start"], "leave": t["leave"], "driver": t.get("name"), "bring": missing, "test": test})
+        if phase == "snart":
+            return
+        if drive["light"]:
+            self._background("lys", self._blink(drive["light"]))
+        voice = next(iter(sorted(self.hass.states.async_entity_ids("tts"))), None)
+        if drive["speaker"] and voice:
+            words = [f"{trips.headline(e['title'], self._names(e['people']))}.", "Nå må dere gå." if phase == "naa" else "Dere må gå om fem minutter."]
+            if missing:
+                words.append("Husk " + (missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " og " + missing[-1]) + ".")
+            text = " ".join(self.mgr.tr(w) for w in words)
+            self._background("tale", self._quietly("tts", "speak", {"entity_id": voice, "media_player_entity_id": drive["speaker"], "message": text}))
+
+    async def _quietly(self, domain: str, service: str, data: dict[str, Any]) -> None:
+        try:
+            await self.hass.services.async_call(domain, service, data, blocking=True)
+        except Exception as err:  # noqa: BLE001 - et lys eller en høyttaler som ikke svarer, skal ikke stoppe tavla
+            _LOGGER.warning("%s.%s virket ikke: %s", domain, service, err)
+
+    async def _blink(self, light: str) -> None:
+        """Tre blink, og så tilbake slik det var."""
+        state = self.hass.states.get(light)
+        if state is None or state.state not in ("on", "off"):
+            return
+        was_on = state.state == "on"
+        keep: dict[str, Any] = {}
+        if was_on:
+            a = state.attributes
+            keep = {"brightness": a["brightness"]} if a.get("brightness") is not None else {}
+            if a.get("color_mode") == "color_temp" and a.get("color_temp_kelvin"):
+                keep["color_temp_kelvin"] = a["color_temp_kelvin"]
+            elif a.get("color_mode") in ("hs", "xy", "rgb", "rgbw", "rgbww") and a.get("hs_color"):
+                keep["hs_color"] = list(a["hs_color"])
+        try:
+            for _ in range(3):
+                await self._quietly("light", "turn_off" if was_on else "turn_on", {"entity_id": light})
+                await asyncio.sleep(.8)
+                await self._quietly("light", "turn_on" if was_on else "turn_off", {"entity_id": light, **(keep if was_on else {})})
+                await asyncio.sleep(.8)
+        finally:
+            if was_on:
+                await self._quietly("light", "turn_on", {"entity_id": light, **keep})
+
     # ---------- varsel kvelden før tømming ----------
     async def tick(self) -> None:
         now = dt_util.now()
+        await self._tick_trips(now)
         if self.board.schools and time.monotonic() >= self._school_next:
             if self._school_next == 0.0:  # vent litt etter oppstart
                 self._school_next = time.monotonic() + 600
@@ -793,6 +909,8 @@ class Hub:
             await self.hass.async_add_executor_job(*((pictures.save, self.album, b.get("data")) if name == "picture" else (pictures.remove, self.album, str(b.get("id")))))
             self._cache.pop("bilder", None)
             return None
+        if name == "drive/test":
+            return await self._signal("naa", {"title": self.mgr.tr("Dette er en prøve"), "start": dt_util.now().isoformat(), "people": [], "trip": {"leave": dt_util.now().isoformat(), "bring": [], "name": None}}, test=True)
         if name == "remind/test":
             if not self.mgr.phones():
                 raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.")
@@ -859,6 +977,8 @@ class Hub:
                 board.set_remind(b)
             elif name == "show":
                 board.set_show(b)
+            elif name == "drive":
+                trips.set_settings(board, b)
             else:
                 raise EngineError("ukjent_handling", "Ukjent handling.")
             await self.save()

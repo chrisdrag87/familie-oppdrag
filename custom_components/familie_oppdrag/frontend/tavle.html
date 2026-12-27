@@ -11,7 +11,7 @@
 (function () {
   var d = (/[?&]drakt=([a-z]+)/.exec(location.search) || [])[1], v = (/[?&](v=[\w.]+)/.exec(location.search) || [])[1] || (window.VERSJON && 'v=' + window.VERSJON), w = function (t) { document.write(t); };
   v = window.UTGAVE = v ? '?' + v : '';
-  if (['huset', 'fargene', 'dognet', 'linja'].indexOf(d) < 0) { d = 'huset'; }
+  if (['huset', 'kjoleskapet', 'fargene', 'dognet', 'linja'].indexOf(d) < 0) { d = 'huset'; }
   document.documentElement.className = 'd-' + d;
   w('<link rel="stylesheet" href="tavle/tema-' + d + '.css' + v + '"><link rel="stylesheet" href="tavle/felles.css' + v + '">');
   if (d !== 'linja') { w('<link rel="stylesheet" href="tavle/' + d + '.css' + v + '"><script src="tavle/' + d + '.js' + v + '"><\/script>'); }
@@ -20,6 +20,6 @@
 </head>
 <body>
 <div id="rot"></div>
-<script>document.write('<script src="sprak.js' + UTGAVE + '"><\/script><script src="tavle/tegninger.js' + UTGAVE + '"><\/script><script src="tavle/foreldre.js' + UTGAVE + '"><\/script><script src="tavle/kjerne.js' + UTGAVE + '"><\/script>');</script>
+<script>document.write('<script src="sprak.js' + UTGAVE + '"><\/script><script src="tavle/turer.js' + UTGAVE + '"><\/script><script src="tavle/tegninger.js' + UTGAVE + '"><\/script><script src="tavle/foreldre.js' + UTGAVE + '"><\/script><script src="tavle/kjerne.js' + UTGAVE + '"><\/script>');</script>
 </body>
 </html>
