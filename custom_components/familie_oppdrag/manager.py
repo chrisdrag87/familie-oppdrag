@@ -18,11 +18,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
-    CONF_ADULTS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_NOTIFY, CONF_PARENTS, EVENT_NAME, FIRST_CHILD, HISTORY_DIR,
-    NINTENDO, RULE_KEYS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, WARN_MINUTES,
+    CONF_ADULTS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_LANGUAGE, CONF_NOTIFY, CONF_PARENTS, EVENT_NAME, FIRST_CHILD, HISTORY_DIR,
+    NINTENDO, RULE_KEYS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION, WARN_MINUTES,
 )
 from .control import Screen
 from .engine import Engine, EngineError, default_tasks
+from .language import NORWEGIAN, Translator, available, pick, start_amounts
 from .pin import PinGate
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,8 +35,9 @@ HISTORY_TYPES = {
 }
 
 
-def _services(raw: str | None) -> list[str]:
-    return [s.strip().replace("notify.", "") for s in (raw or "").split(",") if s.strip()]
+def _services(raw: str | list[str] | None) -> list[str]:
+    """Varseltjenestene. Før 0.6.0 var de tekst med komma mellom."""
+    return [s.strip().replace("notify.", "") for s in (raw.split(",") if isinstance(raw, str) else raw or []) if s.strip()]
 
 
 class Kid:
@@ -49,6 +51,7 @@ class Kid:
         self.name: str = options[CONF_CHILD]
         self.path = os.path.join(directory, "historikk.jsonl" if key == FIRST_CHILD else f"historikk-{key}.jsonl")
         self.engine = Engine()
+        self.tr = Translator()
 
     @property
     def slug(self) -> str:
@@ -68,7 +71,16 @@ class Kid:
         settings.update(
             devices=list(self.screens), free_devices=[k for k, s in self.screens.items() if s.free],
             device_names={k: s.name for k, s in self.screens.items()})
-        self.engine = Engine(tasks=stored.get("tasks") or default_tasks(), settings=settings, events=events)
+        self.engine = Engine(tasks=stored.get("tasks") or self.starters(), settings=settings, events=events)
+
+    def starters(self) -> dict[str, dict]:
+        """Oppdragene et nytt barn begynner med, på familiens språk."""
+        tasks = default_tasks()
+        for t in tasks.values():
+            t.update({k: self.tr(t[k]) for k in ("name", "description", "category")})
+            if start_amounts(self.tr.currency):
+                t["kr"] = 1
+        return tasks
 
     def read_history(self) -> list[dict]:
         out: list[dict] = []
@@ -130,10 +142,16 @@ class Manager:
         self._removed: dict[str, Any] = {}  # oppdragene til barn som er fjernet. Tas vare på, men brukes ikke
         self._listeners: list[Callable[[], None]] = []
         self._end: Callable[[], None] | None = None  # neste økt som går ut
+        self.tr = Translator()
+        self.languages: dict[str, str] = {}
         self._warned: set[str] = set()  # økter som allerede har fått 10-minuttersvarsel
 
     # ---------- oppstart ----------
     async def async_load(self) -> None:
+        self.languages = await self.hass.async_add_executor_job(available)
+        config = self.hass.config
+        self.tr = await self.hass.async_add_executor_job(
+            Translator, pick(self.options.get(CONF_LANGUAGE, NORWEGIAN), config.language, self.languages), config.currency or "NOK", config.country or "")
         data = await self._store.async_load() or {}
         stored = data.get("kids")
         if stored is None:  # før 0.5.0 lå det ene barnet rett i filen
@@ -143,6 +161,7 @@ class Manager:
         self.pin = PinGate(data.get("pin"))
         for kid in self.kids.values():
             events = await self.hass.async_add_executor_job(kid.read_history)
+            kid.tr = self.tr
             kid.load(stored.get(kid.key) or {}, events)
         self._removed = {k: v for k, v in stored.items() if k not in self.kids}
         if "kids" not in data:
@@ -188,6 +207,17 @@ class Manager:
         return next((k for k in self.kids.values() if k.owns(now, part, ident)), None) or self.kid()
 
     # ---------- tilgang ----------
+    def locale(self) -> dict[str, str]:
+        """Det sidene trenger for å velge språk, klokke og valuta."""
+        return {"lang": self.tr.lang, "country": self.hass.config.country or "", "currency": self.hass.config.currency or "NOK", "version": VERSION}
+
+    def _speak(self, data: dict) -> dict:
+        """Varselet på familiens språk."""
+        extra = dict(data.get("data") or {})
+        if extra.get("actions"):
+            extra["actions"] = [{k: self.tr(v) if k in ("title", "textInputButtonTitle", "textInputPlaceholder") else v for k, v in a.items()} for a in extra["actions"]]
+        return {**{k: self.tr(v) if k in ("title", "message") and v != "clear_notification" else v for k, v in data.items()}, "data": extra}
+
     def adults(self, word: str) -> str:
         """Hvem barnet spør, for eksempel «Mamma eller Pappa». Uten navn: «en voksen»."""
         names = [n.strip() for n in (self.options.get(CONF_ADULTS) or "").split(",") if n.strip()]
@@ -328,15 +358,23 @@ class Manager:
             d = data.setdefault("data", {})
             d.setdefault("url", PANEL_PATH)
             d.setdefault("clickAction", PANEL_PATH)
+        data = self._speak(data)
         for svc in _services(self.options.get(CONF_NOTIFY)):
             try:
                 await self.hass.services.async_call("notify", svc, data, blocking=False)
             except Exception:  # noqa: BLE001 - varsling skal aldri velte regnskapet
                 _LOGGER.warning("Klarte ikke å sende varsel via notify.%s", svc, exc_info=True)
 
+    def phones(self) -> int:
+        return len(_services(self.options.get(CONF_NOTIFY)))
+
+    async def tell(self, data: dict) -> None:
+        """Et varsel fra tavla til foreldrene."""
+        await self._notify(data)
+
     # ---------- tidskritiske varsler til barnets telefon ----------
     async def _notify_child(self, kid: Kid, title: str, message: str) -> None:
-        data = {"title": title, "message": message, "data": {
+        data = {"title": self.tr(title), "message": self.tr(message), "data": {
             "tag": "fo_barn_okt", "group": "familie_oppdrag_barn",
             "push": {"interruption-level": "time-sensitive"}}}   # iOS: kommer gjennom fokusmodus
         for svc in _services(kid.options.get(CONF_CHILD_NOTIFY)):
@@ -425,7 +463,7 @@ class Manager:
         e = kid.engine
         rp = e.replay(now)
         return {
-            "child": kid.name, "child_id": kid.key, "now": now.isoformat(),
+            **self.locale(), "child": kid.name, "child_id": kid.key, "now": now.isoformat(),
             "children": [{"id": k.key, "name": k.name} for k in self.kids.values()],
             "summary": e.summary(now), "tasks": e.task_list(now), "submissions": e.submissions(now)[:30],
             "carries": sorted(rp["carries"].values(), key=lambda c: c["ts"], reverse=True)[:10],

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Familien">
+<title>Familien</title>
+<script>
+// Utseendet velges under Foreldre. ?drakt= låser én skjerm til et bestemt utseende.
+(function () {
+  var d = (/[?&]drakt=([a-z]+)/.exec(location.search) || [])[1], v = (/[?&](v=[\w.]+)/.exec(location.search) || [])[1] || (window.VERSJON && 'v=' + window.VERSJON), w = function (t) { document.write(t); };
+  v = window.UTGAVE = v ? '?' + v : '';
+  if (['huset', 'fargene', 'dognet', 'linja'].indexOf(d) < 0) { d = 'huset'; }
+  document.documentElement.className = 'd-' + d;
+  w('<link rel="stylesheet" href="tavle/tema-' + d + '.css' + v + '"><link rel="stylesheet" href="tavle/felles.css' + v + '">');
+  if (d !== 'linja') { w('<link rel="stylesheet" href="tavle/' + d + '.css' + v + '"><script src="tavle/' + d + '.js' + v + '"><\/script>'); }
+})();
+</script>
+</head>
+<body>
+<div id="rot"></div>
+<script>document.write('<script src="sprak.js' + UTGAVE + '"><\/script><script src="tavle/foreldre.js' + UTGAVE + '"><\/script><script src="tavle/kjerne.js' + UTGAVE + '"><\/script>');</script>
+</body>
+</html>

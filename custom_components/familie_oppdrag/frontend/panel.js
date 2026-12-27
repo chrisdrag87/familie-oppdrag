@@ -20,12 +20,22 @@
     ".keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.key{aspect-ratio:1/0.82;min-height:62px;border-radius:18px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);font-size:30px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:var(--ha-card-box-shadow,0 1px 3px rgba(0,0,0,.15));-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}.key:active{transform:scale(.94);background:color-mix(in srgb,var(--primary-color) 22%,var(--card-background-color))}.key.fn{background:transparent;border-color:transparent;box-shadow:none;font-size:26px;color:var(--secondary-text-color)}.key.ok{background:var(--primary-color);border-color:var(--primary-color);color:#fff}.key[disabled]{opacity:.35}" +
     "@media (min-width:700px){.pad{max-width:400px}.key{font-size:34px;min-height:74px}}@media (max-height:620px){.lock{width:56px;height:56px;margin-bottom:8px}.lock svg{width:28px;height:28px}.pad .hint{margin-bottom:8px}.key{min-height:48px;aspect-ratio:auto;height:52px}}";
 
+  var MAPPE = window.FO_MAPPE || "/familie_oppdrag_static/", lastet = null;
+  // Språkfila lastes når Home Assistant har sagt hvilket språk familien bruker
+  function sprak(j) {
+    if (!j || !j.lang) { return Promise.resolve(j); }
+    lastet = lastet || (window.FOSprak ? Promise.resolve() : new Promise(function (ok) { var x = document.createElement("script"); x.src = MAPPE + "sprak.js?v=" + (j.version || ""); x.onload = x.onerror = ok; document.head.appendChild(x); }));
+    return lastet.then(function () { return window.FOSprak ? window.FOSprak.klar(j, MAPPE) : j; });
+  }
+  function norsk() { return !window.FOSprak || window.FOSprak.lang === "nb"; }
+  function oversett(rot) { if (window.FOSprak) { window.FOSprak.tre(rot); } }
+
   class Panel extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: "open" }); this.tab = "godkjenn"; this.data = null; this.msg = null; this.edit = null; this.confirmDel = null; this.confirmReset = false; this.gate = null; this.pinMsg = null; this.pinBuf = ""; this.pinFirst = null; this.pinBusy = false; this.pinShake = false; this.barn = null; }
     set hass(h) { this._hass = h; if (!this._started) { this._started = true; this.start(); this._t = setInterval(this.load.bind(this, true), 15000); } }
     set narrow(v) {} set panel(v) {} set route(v) {}
     disconnectedCallback() { clearInterval(this._t); this._started = false; if (this._kd) { window.removeEventListener("keydown", this._kd); this._kd = null; } }
-    ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, this.barn && type.indexOf("pin_") ? { barn: this.barn } : {}, extra || {})); }
+    ws(type, extra) { return this._hass.callWS(Object.assign({ type: "familie_oppdrag/" + type }, this.barn && type.indexOf("pin_") ? { barn: this.barn } : {}, extra || {})).then(sprak); }
     start() { var s = this; return this.ws("pin_status").then(function (g) { s.gate = g.has_pin ? (g.unlocked ? "open" : "unlock") : "setup"; if (s.gate === "open") { return s.load(); } s.render(); }, function (e) { s.msg = { c: "bad", t: (e && e.message) || "Får ikke kontakt med Home Assistant." }; s.render(); }); }
     vGate() {
       var setup = this.gate === "setup", again = setup && this.pinFirst, n = this.pinBuf.length, dots = "", k;
@@ -74,8 +84,8 @@
     }
     render() {
       var d = this.data, sr = this.shadowRoot, scroll = this.scrollTop;
-      if (this.gate === "setup" || this.gate === "unlock") { sr.innerHTML = this.vGate(); this.bindGate(); return; }
-      if (!d) { sr.innerHTML = "<style>" + CSS + "</style><div class='wrap'>" + (this.msg ? "<div class='msg bad'>" + esc(this.msg.t) + "</div>" : "Laster …") + "</div>"; return; }
+      if (this.gate === "setup" || this.gate === "unlock") { sr.innerHTML = this.vGate(); oversett(sr); this.bindGate(); return; }
+      if (!d) { sr.innerHTML = "<style>" + CSS + "</style><div class='wrap'>" + (this.msg ? "<div class='msg bad'>" + esc(this.msg.t) + "</div>" : "Laster …") + "</div>"; oversett(sr); return; }
       var sm = d.summary, pending = d.submissions.filter(function (x) { return x.status === "venter"; }),
         carries = d.carries.filter(function (x) { return x.status === "venter"; }), books = d.books.filter(function (x) { return x.status === "venter"; }),
         n = pending.length + carries.length + books.length;
@@ -88,17 +98,19 @@
       if (this.tab === "enheter" && !this.tid()) { this.tab = "godkjenn"; }
       h += "<div class='tabs'>" + tabs.map(function (t) { return "<div class='tab" + (this.tab === t[0] ? " on" : "") + "' data-tab='" + t[0] + "'>" + t[1] + "</div>"; }, this).join("") + "</div>";
       h += this.tab === "godkjenn" ? this.vApprove(pending, carries, books) : this.tab === "oppdrag" ? this.vTasks() : this.tab === "uke" ? this.vWeek() : this.vDevices();
-      sr.innerHTML = h + "</div>"; this.bind(); this.scrollTop = scroll;
+      sr.innerHTML = h + "</div>"; oversett(sr); this.bind(); this.scrollTop = scroll;
     }
     tid() { return this.data.settings.screen_time !== false; }
     belonning(minutes, kr) { return (this.tid() ? "+" + minutes + " min, " : "") + "+" + kr + " kr"; }
-    when(ts) { var x = new Date(ts); return x.toLocaleString("nb-NO", { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
+    when(ts) { var x = new Date(ts); return x.toLocaleString(norsk() ? "nb-NO" : window.FOSprak.sted(), { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
     vApprove(p, c, b) {
       var h = !this.tid() ? "" : "<div class='card'><div class='name'>Gi bonustid</div><div class='meta'>Ekstra skjermtid i dag, utenom dagsmaksen. Følger ikke med til i morgen.</div>" +
         "<label>Minutter</label><select id='bonusmin'>" + [5, 10, 15, 20, 30, 45, 60].map(function (m) { return "<option value='" + m + "'" + (m === 15 ? " selected" : "") + ">" + m + " min</option>"; }).join("") + "</select>" +
         "<label>Hvorfor (valgfritt)</label><input type='text' id='bonusreason' maxlength='100' placeholder='F.eks. hjalp til med oppvasken'>" +
         "<div class='row'><button class='btn' data-bonus='1'>Gi bonustid</button></div></div>";
       if (!p.length && !c.length && !b.length) { return h + "<div class='msg good'>Ingenting venter på godkjenning.</div>"; }
+      var alle = p.length + c.length + b.filter(function (x) { return !x.duplicate; }).length;
+      if (alle > 1) { h += "<div class='row'><button class='btn' data-alle='1'>Godkjenn alle (" + alle + ")</button></div>"; }
       p.forEach(function (x) { h += "<div class='card'><div class='name'>" + esc(x.task_name) + "</div><div class='meta'>Meldt " + this.when(x.ts) + " · " + this.belonning(x.minutes, x.kr) + (x.message ? "<br>" + esc(this.data.child) + " skriver: «" + esc(x.message) + "»" : "") + "</div><div class='row'><button class='btn' data-run='approve' data-p='" + esc(JSON.stringify({ sid: x.sid })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='reject' data-p='" + esc(JSON.stringify({ sid: x.sid, reason: "Ikke ferdig" })) + "' data-ok='Sendt tilbake.'>Ikke ferdig</button></div></div>"; }, this);
       c.forEach(function (x) { h += "<div class='card'><div class='name'>Spare " + x.minutes + " min til i morgen</div><div class='meta'>Bedt om " + this.when(x.ts) + "</div><div class='row'><button class='btn' data-run='carry_decide' data-p='" + esc(JSON.stringify({ rid: x.rid, approve: true })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='carry_decide' data-p='" + esc(JSON.stringify({ rid: x.rid, approve: false })) + "' data-ok='Avslått.'>Avslå</button></div></div>"; }, this);
       b.forEach(function (x) { h += "<div class='card'><div class='name'>Bok: «" + esc(x.title) + "»</div><div class='meta'>Meldt " + this.when(x.ts) + (x.duplicate ? "<br><b>Boka er registrert før.</b> Godkjenn bare hvis det er en ny lesing." : "") + "</div><div class='row'><button class='btn' data-run='book_decide' data-p='" + esc(JSON.stringify({ bid: x.bid, approve: true, override: !!x.duplicate })) + "' data-ok='Godkjent.'>" + (x.duplicate ? "Godkjenn likevel" : "Godkjenn") + "</button><button class='btn red' data-run='book_decide' data-p='" + esc(JSON.stringify({ bid: x.bid, approve: false })) + "' data-ok='Avslått.'>Avslå</button></div></div>"; }, this);
@@ -161,7 +173,17 @@
       q("[data-tab]", function (el) { s.tab = el.getAttribute("data-tab"); s.msg = null; s.render(); });
       q("[data-kid]", function (el) { s.barn = el.getAttribute("data-kid"); s.msg = null; s.edit = null; s.confirmDel = null; s.confirmReset = false; s.load(); });
       q("[data-run]", function (el) { s.run(el.getAttribute("data-run"), JSON.parse(el.getAttribute("data-p") || "{}"), el.getAttribute("data-ok")); });
-      q("[data-new]", function () { s.edit = { id: "", name: "", description: "", category: "", minutes: 10, kr: 5, max_per_day: 1, weekdays_only: false, active: true }; s.render(); });
+      q("[data-alle]", function () {  // en bok som er meldt før, må en voksen se på selv
+        var d = s.data, v = function (x) { return x.status === "venter"; }, n = 0, l = d.submissions.filter(v).map(function (x) { return ["approve", { sid: x.sid }]; })
+          .concat(d.carries.filter(v).map(function (x) { return ["carry_decide", { rid: x.rid, approve: true }]; }), d.books.filter(function (x) { return v(x) && !x.duplicate; }).map(function (x) { return ["book_decide", { bid: x.bid, approve: true, override: false }]; }));
+        s.msg = null;
+        (function neste() {
+          var x = l.shift();
+          if (!x) { s.msg = { c: "good", t: n + " godkjent." }; s.load(); return; }
+          s.ws(x[0], x[1]).then(function () { n += 1; neste(); }, function (e) { s.msg = { c: "bad", t: (n ? n + " godkjent, men resten stoppet: " : "") + ((e && e.message) || "Det gikk ikke.") }; s.load(); });
+        })();
+      });
+      q("[data-new]", function () { s.edit = { id: "", name: "", description: "", category: "", minutes: 10, kr: window.FOSprak ? window.FOSprak.belop() : 5, max_per_day: 1, weekdays_only: false, active: true }; s.render(); });
       q("[data-edit]", function (el) { var t = s.data.all_tasks.filter(function (x) { return x.id === el.getAttribute("data-edit"); })[0]; s.edit = Object.assign({}, t); s.render(); });
       q("[data-cancel]", function () { s.edit = null; s.render(); });
       q("[data-bonus]", function () {

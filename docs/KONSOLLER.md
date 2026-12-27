@@ -1,5 +1,7 @@
 # Konsoller og auto-stopp
 
+**Norsk** · [English](en/CONSOLES.md)
+
 Integrasjonen kan stoppe skjermene selv når tiden er ute. Du trenger ingen automasjoner. Det er to steg:
 
 1. Få konsollen inn i Home Assistant. Det gjør du én gang, og guiden for hver av dem står under.

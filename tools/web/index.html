@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Familie-oppdrag – demo</title>
+<meta name="description" content="Try the family board for Home Assistant in your browser. Prøv familietavla for Home Assistant i nettleseren.">
+<meta property="og:title" content="Familie-oppdrag – demo"><meta property="og:image" content="tavla.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; font: 17px/1.4 Fredoka, "Helvetica Neue", Arial, sans-serif; background: #dcebe0; color: #24363a; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 20px; }
+h1 { font-size: 23px; font-weight: 600; display: flex; align-items: center; gap: 10px; margin-right: auto; } h1 img { width: 36px; height: 36px; }
+.gruppe { display: flex; background: #fffdf6; border-radius: 24px; padding: 4px; }
+.gruppe button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 20px; background: none; font: inherit; color: inherit; cursor: pointer; } .gruppe .paa { background: #bd3a28; color: #fff; }
+button:focus-visible, a:focus-visible { outline: 3px solid #24363a; outline-offset: 2px; }
+.lenke { display: inline-block; padding: 9px 18px; border-radius: 24px; background: #24363a; color: #fff; text-decoration: none; }
+main { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; padding: 0 20px 8px; }
+.ramme { position: relative; overflow: hidden; background: #16201f; border-radius: 30px; padding: 13px; box-shadow: 0 18px 44px rgba(20, 50, 40, .28); width: 100%; height: 100%; max-width: 1180px; max-height: 860px; }
+.telefon .ramme { max-width: 410px; border-radius: 44px; }
+iframe, .venter { width: 100%; height: 100%; border: 0; border-radius: 19px; background: #fffdf6; display: block; } .telefon iframe, .telefon .venter { border-radius: 33px; }
+.venter { position: absolute; top: 13px; left: 13px; width: calc(100% - 26px); height: calc(100% - 26px); z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; } .venter[hidden] { display: none; }
+iframe[hidden] { display: none; } .venter p { max-width: 30em; } .venter b { font-size: 25px; font-weight: 600; margin-bottom: 6px; }
+.strek { width: min(320px, 80%); height: 12px; margin: 22px 0 0; border-radius: 6px; background: #dcebe0; overflow: hidden; } .strek i { display: block; height: 100%; width: 4%; border-radius: 6px; background: #1c8a55; transition: width .4s; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; padding: 8px 20px 14px; font-size: 16px; } footer b { font-weight: 600; } #bunn button { border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; padding: 6px; }
+@media (max-width: 760px) {
+  header { padding: 8px 10px; gap: 6px 8px; } header .lenke { order: 1; } header .gruppe { order: 2; } h1 { font-size: 18px; } h1 img { width: 28px; height: 28px; } .gruppe button { padding: 0 11px; min-height: 36px; font-size: 15px; } .lenke { padding: 7px 13px; font-size: 15px; } #skjerm, #drakt { display: none !important; } .venter { top: 0; left: 0; width: 100%; height: 100%; }
+  main { padding: 0; } .ramme, .telefon .ramme { padding: 0; border-radius: 0; box-shadow: none; max-width: none; } iframe, .venter, .telefon iframe, .telefon .venter { border-radius: 0; } footer { padding: 4px 8px 8px; font-size: 14px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .strek i { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="icon.png" alt="">Familie-oppdrag</h1>
+  <div class="gruppe" id="side"></div><div class="gruppe" id="sprak"></div>
+  <a class="lenke" id="hent" href="https://github.com/chrisdrag87/familie-oppdrag"></a>
+</header>
+<main><div class="ramme"><div class="venter" id="venter" role="status"><b id="vtittel"></b><p id="vtekst"></p><div class="strek" id="strek"><i></i></div></div><iframe id="tavla" title="Demo" hidden></iframe></div></main>
+<footer><div class="gruppe" id="drakt"></div><div class="gruppe" id="skjerm"></div><p id="bunn"></p></footer>
+<script type="module">
+const q = new URLSearchParams(location.search), husket = (() => { try { return localStorage.getItem('fo-sprak'); } catch { return null; } })();
+const lang = ['nb', 'en'].includes(q.get('lang')) ? q.get('lang') : husket || (/^(nb|no|nn|da|sv)/i.test(navigator.language) ? 'nb' : 'en');
+const ORD = {
+  nb: { side: [['tavle', 'Tavla'], ['barn', 'Barnets side'], ['voksen', 'Foreldre']], drakt: [['huset', 'Huset'], ['fargene', 'Fargene'], ['dognet', 'Døgnet'], ['linja', 'Tidslinja']], skjerm: [['nettbrett', 'Nettbrett'], ['telefon', 'Telefon']], hent: 'Installer den', tittel: 'Starter demoen', tekst: 'Hele tavla kjører i nettleseren din. Første gang lastes noen megabyte, så det kan ta et halvt minutt.', feil: 'Demoen startet ikke', feiltekst: 'Prøv en nyere nettleser, eller et vanlig vindu hvis du bruker et privat.', bunn: '<b>PIN er 2468.</b> Familien er oppdiktet, og ingenting lagres.', nytt: 'Start på nytt' },
+  en: { side: [['tavle', 'Board'], ['barn', "Child's page"], ['voksen', 'Parents']], drakt: [['huset', 'The house'], ['fargene', 'The colours'], ['dognet', 'The day'], ['linja', 'The line']], skjerm: [['nettbrett', 'Tablet'], ['telefon', 'Phone']], hent: 'Install it', tittel: 'Starting the demo', tekst: 'The whole board runs in your browser. The first time it loads a few megabytes, so it can take half a minute.', feil: 'The demo did not start', feiltekst: 'Try a newer browser, or an ordinary window if you are using a private one.', bunn: '<b>The PIN is 2468.</b> The family is made up, and nothing is saved.', nytt: 'Start again' }
+}[lang];
+const $ = (id) => document.getElementById(id), id = Math.random().toString(36).slice(2, 10), ramme = $('tavla');
+let side = ['tavle', 'barn', 'voksen'].includes(q.get('page')) ? q.get('page') : 'tavle', drakt = ORD.drakt.some((d) => d[0] === q.get('look')) ? q.get('look') : 'huset', skjerm = 'nettbrett', py = null, answer = null;
+
+document.documentElement.lang = lang;
+$('hent').textContent = ORD.hent; if (lang === 'nb') { $('hent').href += '/blob/main/README.nb.md'; }
+$('vtittel').textContent = ORD.tittel; $('vtekst').textContent = ORD.tekst; $('bunn').innerHTML = ORD.bunn + ' <button type="button">' + ORD.nytt + '</button>'; $('bunn').querySelector('button').onclick = () => location.reload();
+function valg(el, liste, na, f) { $(el).replaceChildren(...liste.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = k === na ? 'paa' : ''; b.setAttribute('aria-pressed', k === na); b.onclick = () => f(k); return b; })); }
+function vis() {
+  valg('side', ORD.side, side, (k) => { side = k; apne(); });
+  valg('drakt', ORD.drakt, drakt, (k) => { drakt = k; side = 'tavle'; if (py) { py.runPython('demo.BOARD.set_theme("' + k + '")'); } apne(); }); $('drakt').style.display = side === 'tavle' ? '' : 'none';
+  valg('skjerm', ORD.skjerm, skjerm, (k) => { skjerm = k; vis(); });
+  valg('sprak', [['nb', 'Norsk'], ['en', 'English']], lang, (k) => { try { localStorage.setItem('fo-sprak', k); } catch { /* uten lagring */ } location.search = '?' + new URLSearchParams({ lang: k, page: side, look: drakt }); });
+  document.body.className = skjerm;
+}
+function apne() { vis(); if (!answer) { return; } ramme.src = 'live/' + id + { tavle: '/tavle/?auto=1&drakt=' + drakt, barn: '/barn/', voksen: '/voksen/' }[side]; ramme.hidden = false; ramme.onload = () => setTimeout(() => { $('venter').hidden = true; }, 350); }
+const framdrift = (n) => { document.querySelector('.strek i').style.width = n + '%'; };
+vis();
+
+navigator.serviceWorker?.addEventListener('message', (m) => {
+  if (m.data.id !== id || !answer) { return; }
+  const ut = answer(m.data.method, m.data.path, m.data.key, m.data.raw ? new Uint8Array(m.data.raw) : null), [status, type, body] = ut.toJs(); ut.destroy();
+  m.ports[0].postMessage({ status, type, body });
+});
+try {
+  await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; navigator.serviceWorker.startMessages(); framdrift(12);
+  const [{ loadPyodide }, pakke] = await Promise.all([import('./pyodide/pyodide.mjs'), fetch('demo.zip').then((r) => { if (!r.ok) { throw new Error('demo.zip'); } return r.arrayBuffer(); })]); framdrift(35);
+  py = await loadPyodide({ indexURL: new URL('pyodide/', location.href).href }); framdrift(80);
+  py.unpackArchive(pakke, 'zip', { extractDir: '/demo' });
+  py.globals.set('START_VALG', JSON.stringify(['--kl=16:30', ...(lang === 'en' ? ['--sprak=en', '--land=GB', '--valuta=GBP'] : [])]));
+  py.runPython(await (await fetch('run.py')).text()); answer = py.globals.get('answer'); framdrift(100);
+  if (drakt !== 'huset') { py.runPython('demo.BOARD.set_theme("' + drakt + '")'); }
+  apne();
+} catch (e) { console.error(e); $('vtittel').textContent = ORD.feil; $('vtekst').textContent = ORD.feiltekst; $('strek').hidden = true; $('strek').style.display = 'none'; }
+</script>
+</body>
+</html>

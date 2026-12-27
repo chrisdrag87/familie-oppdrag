@@ -2,6 +2,11 @@
   "domain": "familie_oppdrag",
   "name": "Familie-oppdrag",
   "after_dependencies": [
+    "calendar",
+    "person",
+    "sun",
+    "todo",
+    "weather",
     "notify",
     "mobile_app"
   ],
@@ -21,5 +26,5 @@
   "issue_tracker": "https://github.com/chrisdrag87/familie-oppdrag/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.5.0"
+  "version": "0.6.0"
 }

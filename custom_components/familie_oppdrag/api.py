@@ -2,25 +2,30 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from http import HTTPStatus
 from ipaddress import ip_address
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
+from aiohttp import web
 
 from homeassistant.components import websocket_api
-from homeassistant.components.http import KEY_AUTHENTICATED, HomeAssistantView
+from homeassistant.components.http import KEY_AUTHENTICATED, KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import is_cloud_connection
 from homeassistant.util import dt as dt_util
 from homeassistant.util.network import is_local
 
-from .const import DOMAIN
+from . import groceries
+from .const import DOMAIN, VERSION
 from .engine import EngineError
 from .pin import make_record, valid_format
 
 _LOGGER = logging.getLogger(__name__)
 BASE = "/api/familie_oppdrag/barn"
+BOARD = "/api/familie_oppdrag/tavle"
 
 
 def get_manager(hass: HomeAssistant):
@@ -70,7 +75,7 @@ class BarnView(HomeAssistantView):
         try:
             return self.json(await self._fn(mgr, mgr.kid(request.query.get("barn")), body))
         except EngineError as err:
-            return self.json({"code": err.code, "message": err.message}, HTTPStatus.BAD_REQUEST)
+            return self.json({**mgr.locale(), "code": err.code, "message": err.message}, HTTPStatus.BAD_REQUEST)
         except (KeyError, TypeError, ValueError):
             return self.json({"code": "ugyldig", "message": "Ugyldig forespørsel."}, HTTPStatus.BAD_REQUEST)
 
@@ -117,6 +122,141 @@ def register_views(hass: HomeAssistant) -> None:
         ("carry", "post", _carry), ("book", "post", _book),
     ):
         hass.http.register_view(BarnView(hass, path, method, fn))
+    hass.http.register_view(BoardView(hass))
+    hass.http.register_view(ShortView(hass))
+    hass.http.register_view(FeedView(hass))
+
+
+# ---------------------------------------------------------------- den korte adressen
+class ShortView(HomeAssistantView):
+    """/tavla er lett å taste på et nettbrett. Er tavla åpen hjemme, kommer den rett opp, uten resten av Home Assistant.
+
+    Ellers sendes man til tavla i Home Assistant, som ber om innlogging. Siden selv har ingen opplysninger om familien.
+    """
+
+    requires_auth = False
+    cors_allowed = False
+    url = "/tavla"
+    extra_urls = ["/family"]
+    name = "familie_oppdrag:tavla"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def get(self, request) -> web.StreamResponse:
+        hub = self.hass.data.get(DOMAIN, {}).get("hub")
+        if hub is None or not (hub.open_at_home and from_home(self.hass, request)):
+            raise web.HTTPFound("/familietavla")
+        page = await self.hass.async_add_executor_job((Path(__file__).parent / "frontend/tavle.html").read_text, "utf-8")
+        page = page.replace("<head>", f'<head>\n<base href="/familie_oppdrag_static/">\n<script>window.VERSJON = "{VERSION}";</script>', 1)
+        return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+# ---------------------------------------------------------------- abonnement for kalenderen på telefonen
+class FeedView(HomeAssistantView):
+    """Google og Apple kan ikke logge inn i Home Assistant. Den lange, hemmelige lenken er derfor nøkkelen, og finnes bare når familien har slått den på."""
+
+    requires_auth = False
+    cors_allowed = False
+    url = "/api/familie_oppdrag/kalender/{token}.ics"
+    name = "api:familie_oppdrag:kalender"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def get(self, request, token: str) -> web.StreamResponse:
+        hub = self.hass.data.get(DOMAIN, {}).get("hub")
+        text = await hub.feed_text(token[:100]) if hub else None
+        if text is None:
+            return web.Response(status=HTTPStatus.NOT_FOUND)
+        return web.Response(text=text, content_type="text/calendar", headers={"Cache-Control": "private, max-age=600", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"})
+
+
+# ---------------------------------------------------------------- familietavla
+class BoardView(HomeAssistantView):
+    """Tavla viser kalenderen til familien, og krever derfor innlogging. Familien kan selv åpne den for nettverket hjemme.
+
+    Alt under voksen/ krever i tillegg en nøkkel, som bare gis ut når PIN-en er riktig.
+    """
+
+    requires_auth = False
+    cors_allowed = False
+    url = BOARD + "/{path:.+}"
+    name = "api:familie_oppdrag:tavle"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    def _no(self, code: str, message: str, status: HTTPStatus) -> web.Response:
+        mgr = get_manager(self.hass)
+        return self.json({**(mgr.locale() if mgr else {}), "code": code, "message": message}, status)
+
+    async def _run(self, request, fn) -> web.StreamResponse:
+        hub, mgr = self.hass.data.get(DOMAIN, {}).get("hub"), get_manager(self.hass)
+        if hub is None or mgr is None:
+            return self._no("ikke_klar", "Home Assistant starter. Prøver igjen straks.", HTTPStatus.SERVICE_UNAVAILABLE)
+        if not request.get(KEY_AUTHENTICATED) and not (hub.open_at_home and from_home(self.hass, request)):
+            return self._no("logg_inn", "Åpne tavla i Home Assistant, og logg inn.", HTTPStatus.UNAUTHORIZED)
+        try:
+            return await fn(hub, mgr)
+        except EngineError as err:
+            return self._no(err.code, err.message, HTTPStatus.BAD_REQUEST)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            _LOGGER.debug("Ugyldig forespørsel til tavla", exc_info=True)
+            return self._no("ugyldig", "Ugyldig forespørsel.", HTTPStatus.BAD_REQUEST)
+
+    async def get(self, request, path: str) -> web.StreamResponse:
+        async def fn(hub, mgr):
+            if path == "state":
+                return self.json(await hub.state(request.query.get("uke")))
+            if path == "varer":
+                return self.json([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in (groceries.NORSK if mgr.tr.lang == "nb" else groceries.ENGLISH).items()])
+            if path == "vis":
+                return self.json(await hub.picture_list())
+            size, _, ident = path.partition("/")
+            if size in ("vis", "liten") and (raw := await hub.picture(ident, size)):
+                return web.Response(body=raw, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"})
+            if path.startswith("bilde/") and (raw := await hub.photo(path[6:])):
+                return web.Response(body=raw, content_type="image/png", headers={"Cache-Control": "private, max-age=31536000", "X-Content-Type-Options": "nosniff"})
+            return self._no("ukjent", "Finnes ikke.", HTTPStatus.NOT_FOUND)
+        return await self._run(request, fn)
+
+    async def post(self, request, path: str) -> web.StreamResponse:
+        async def fn(hub, mgr):
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError
+            user = request.get(KEY_HASS_USER)
+            uid = user.id if user else None
+            week = request.query.get("uke")
+            if path == "pin":
+                return self.json({"token": await self._unlock(mgr, uid, str(body.get("pin") or ""))})
+            if path.startswith("voksen/"):
+                key = f"tavle-{request.headers.get('X-Tavle', '')}"
+                if not mgr.pin.is_unlocked(key):
+                    return self._no("pin_kreves", "Tast PIN-koden på nytt.", HTTPStatus.FORBIDDEN)
+                result = await hub.parent_act(path[7:], body, uid)
+                mgr.pin.touch(key)
+                return self.json({**await hub.state(week, parent=True), "result": result})
+            added = await hub.act(path, body)
+            return self.json({**await hub.state(week), "added": added or 0})
+        return await self._run(request, fn)
+
+    async def _unlock(self, mgr, uid: str | None, pin: str) -> str:
+        if not mgr.pin.has_pin:
+            if not await mgr.is_parent(uid):
+                raise EngineError("ingen_pin", "En forelder må lage en PIN først, på siden Foreldre i Home Assistant.")
+            if not valid_format(pin):
+                raise EngineError("ugyldig_pin", "PIN må være 4 til 8 siffer.")
+            mgr.pin.set_record(await self.hass.async_add_executor_job(make_record, pin))
+            await mgr.save_pin()
+        token = secrets.token_urlsafe(24)
+        res = await self.hass.async_add_executor_job(mgr.pin.attempt, f"tavle-{token}", pin)
+        if res == "last":
+            raise EngineError("last", "For mange forsøk. Vent ti minutter og prøv igjen.")
+        if res != "ok":
+            raise EngineError("feil_pin", "Feil PIN.")
+        return token
 
 
 # ------------------------------------------------- foreldre: handlinger (delt av ws og tjenester)
@@ -224,7 +364,7 @@ WS_SIMPLE = [
 @websocket_api.async_response
 @_ws_guard(needs_pin=False)
 async def ws_pin_status(hass, mgr, uid, msg):
-    return {"has_pin": mgr.pin.has_pin, "unlocked": mgr.pin.is_unlocked(uid)}
+    return {**mgr.locale(), "has_pin": mgr.pin.has_pin, "unlocked": mgr.pin.is_unlocked(uid)}
 
 
 @websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pin_setup", vol.Required("pin"): str})

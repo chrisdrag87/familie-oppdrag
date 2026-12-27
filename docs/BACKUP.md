@@ -1,10 +1,15 @@
 # Sikkerhetskopi
 
+**Norsk** · [English](en/BACKUP.md)
+
 | Hva | Hvor |
 |---|---|
 | Alt som har skjedd med det første barnet | `config/familie_oppdrag/historikk.jsonl` |
 | Alt som har skjedd med de andre barna | `config/familie_oppdrag/historikk-….jsonl`, én fil per barn |
 | Oppdragene, reglene fra eldre utgaver og PIN-en (som hash) | `config/.storage/familie_oppdrag` |
+| Alt på familietavla, utenom avtalene | `config/.storage/familie_oppdrag.tavle` |
+| Profilbildene på tavla | `config/familie_oppdrag/bilder` |
+| Bildene som vises når ingen bruker tavla | `familietavla` i mediamappen |
 | Navn, tilgang, varsler og regler | `config/.storage/core.config_entries` |
 
 Alt er med i en vanlig sikkerhetskopi av Home Assistant.

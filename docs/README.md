@@ -1,0 +1,17 @@
+# Documentation · Veiledning
+
+**[Try the demo · Prøv demoen](https://chrisdrag87.github.io/familie-oppdrag/)**
+
+| | English | Norsk |
+|---|---|---|
+| Install and set up access | [Installation](en/INSTALL.md) | [Installasjon](INSTALL.md) |
+| The family board, step by step | [Family board](en/BOARD.md) | [Familietavla](TAVLA.md) |
+| Google, iCloud and your phone | [Calendars](en/CALENDARS.md) | [Kalendere](KALENDERE.md) |
+| The four looks | [Looks](en/LOOKS.md) | [Utseender](UTSEENDER.md) |
+| Old tablets and wall screens | [Tablets](en/TABLET.md) | [Nettbrett](NETTBRETT.md) |
+| Switch, PlayStation, Xbox, Apple TV, TV | [Consoles and auto-stop](en/CONSOLES.md) | [Konsoller og auto-stopp](KONSOLLER.md) |
+| Sensors, events and actions | [Your own automations](en/DEVICES.md) | [Egne automasjoner](ENHETER.md) |
+| Who sees what, and what goes online | [Security](en/SECURITY.md) | [Sikkerhet](SIKKERHET.md) |
+| Backup and restore | [Backup](en/BACKUP.md) | [Sikkerhetskopi](BACKUP.md) |
+| Add your own language | [Translate](en/TRANSLATE.md) | |
+| What is new | [Changes](../CHANGELOG.md) | [Endringer](../CHANGELOG.nb.md) |

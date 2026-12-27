@@ -1,0 +1,71 @@
+# Security
+
+**English** · [Norsk](../SIKKERHET.md)
+
+## Who can do what
+
+| Who | How | Can |
+|---|---|---|
+| The child | No login at home, a Home Assistant user from outside | See status and history, report chores and books, start and stop time, ask to save time |
+| Everyone at the board | A Home Assistant user, or open at home if you choose so | See and change events, dinners, the shopping list and reminders |
+| Adults | A Home Assistant user chosen as a parent, and the PIN | Approve, give bonus time, edit chores, mark payouts, reset |
+| Adults, from a notification | A button in the notification | Approve or reject what the notification is about. No PIN needed |
+| Administrator | A Home Assistant administrator | The same as adults, and remove the PIN |
+
+The rules are checked on the server. The child cannot approve anything or change the balance, whatever is sent from the tablet.
+
+## The child's page is open at home
+
+On your home network the child's API (`/api/familie_oppdrag/barn/`) has no login, so a tablet on the wall works without a user. Everyone on the network can read first names, chores, messages and history for all the children, and report chores in their name. Give guests their own guest network, and use only first names or a nickname.
+
+From outside, a logged-in Home Assistant user is required. That applies to both Nabu Casa and addresses that do not belong to a home network. The page `barn.html` itself loads without a login, but it contains nothing about the family.
+
+**If you have your own proxy in front of Home Assistant,** it must pass on where visitors come from (`X-Forwarded-For`), and be listed under `trusted_proxies`. Otherwise everyone seems to be at home.
+
+## The family board
+
+The board needs a Home Assistant login. You can turn on **Open without login at home**, for tablets that cannot log in. Then this applies:
+
+- Everyone on your network can see events with address and description, photos, messages and who is home.
+- They can also add, change and remove events, dinners and shopping items.
+- Everything under **Parents** still needs the PIN.
+- From outside, a login is always required.
+
+Parents with the PIN can choose which of the calendars in Home Assistant are shown. Calendars set to only show "Busy" are sent to the board without title, place and description. The browser never gets them.
+
+## The phone subscription
+
+The subscription is off from the start. If you turn it on, a long, random link is made. Google and Apple cannot log in, so the link itself is the key, also from outside.
+
+- It only gives what the board makes itself: school hours, days off, dinners and collection days. Events from your calendars are never included, and nothing can be changed.
+- The children's first names and school hours are included, but not the name of the school.
+- If you use Google, Google fetches and stores the content.
+- If you make a new link, or turn the subscription off, the old one stops working at once.
+
+## What is fetched from the internet
+
+The integration has no server of its own and collects nothing. The board fetches the following, and only when you have added it:
+
+| What | From | What is sent |
+|---|---|---|
+| Departures in Norway | Entur | The stop. When you search: the search text and your approximate location |
+| Departures in other countries | [Transitous](https://transitous.org/) | The same |
+| Collection days in Trondheim | Trondheim Renholdsverk | The address you search for |
+| School holidays in Norway | skoleruta.com | The municipality or county |
+| School and public holidays in other countries | [OpenHolidays API](https://www.openholidaysapi.org/) | The country and region |
+
+School holidays are checked once a week, as long as they are listed under **Updated by itself**. The approximate location is rounded to about ten kilometres. They all see your IP address, as with any use of the web. If you press **Open in maps** on an event, the address is opened in Google Maps.
+
+Names, events, messages, photos and chores are never sent to these services. Messages you send to a phone go through the Home Assistant app.
+
+## PIN
+
+The PIN is stored as a salted scrypt hash. Five wrong tries give a ten-minute pause. The page locks again after a while without use, and when Home Assistant restarts.
+
+## Notification buttons
+
+If the user behind the button is known, it must be a parent. The app does not always send who the user is, and then the press is accepted. So only send parent notifications to the adults' phones.
+
+## Reporting a security problem
+
+Use **Report a vulnerability** under the **Security** tab on GitHub, or make an issue without details if the button is not there.

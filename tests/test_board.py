@@ -1,0 +1,428 @@
+"""Prøver det familien legger inn på tavla."""
+import importlib.util
+import sys
+import types
+from datetime import date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent / "custom_components/familie_oppdrag"
+pkg = types.ModuleType("fo_board")
+pkg.__path__ = [str(ROOT)]
+sys.modules["fo_board"] = pkg
+board = importlib.import_module("fo_board.board")
+EngineError = importlib.import_module("fo_board.engine").EngineError
+OSLO = ZoneInfo("Europe/Oslo")
+
+
+def plan(b, have, wanted, fill=False):
+    return b.shop_plan([{"id": n, "name": x, "done": False} for n, x in enumerate(have)], wanted, fill)
+
+
+def test_new_dish_is_remembered_with_its_own_items():
+    b = board.Board()
+    b.save_dish("Pannekaker", ["Egg", "Melk"])
+    b.set_dinner("2026-09-18", " Fiskeboller ", "Pappa")
+    b.save_dish("fiskeboller", ["Fiskeboller", " Karri ", ""])
+    assert [d["name"] for d in b.dishes.values()] == ["Pannekaker", "fiskeboller"]
+    assert plan(b, ["Karri"], b.ingredients("2026-09-18", 1), True) == [("add", None, "Fiskeboller")]
+
+
+def test_rename_follows_the_menu_and_refuses_duplicates():
+    b = board.Board()
+    b.set_dinner("2026-09-18", "Suppe")
+    b.save_dish("Taco", [])
+    ident = b.dinners["2026-09-18"]["dish"]
+    b.save_dish("Tomatsuppe", [], ident)
+    assert b.dinners["2026-09-18"]["name"] == "Tomatsuppe"
+    with pytest.raises(EngineError):
+        b.save_dish("taco", [], ident)
+
+
+def test_same_item_only_once_and_empty_name_clears_the_day():
+    b = board.Board()
+    for day, name in (("2026-09-18", "A"), ("2026-09-19", "B")):
+        b.set_dinner(day, name)
+        b.save_dish(name, ["Melk", name])
+    assert [p[2] for p in plan(b, [], b.ingredients("2026-09-18", 7), True)] == ["Melk", "A", "B"]
+    b.set_dinner("2026-09-18", "")
+    assert "2026-09-18" not in b.dinners
+
+
+def test_event():
+    e = board.read_event({"title": "Tannlege", "date": "2026-09-18", "start": "14:30", "end": "15:30", "people": ["alex", "ukjent"]}, ["alex"], OSLO)
+    assert e["people"] == ["alex"] and e["start"] == "2026-09-18T14:30:00+02:00"
+    assert board.read_event({"title": "Ferie", "date": "2026-12-31", "all_day": True}, [], OSLO)["end"] == "2027-01-01"
+    for bad in ({"title": ""}, {"date": "tull"}, {"end": "14:00"}, {"start": "25:00"}, {"start": None}):
+        with pytest.raises(EngineError):
+            board.read_event({"title": "x", "date": "2026-09-18", "start": "14:30", "end": "15:30", **bad}, [], OSLO)
+
+
+def family():
+    b = board.Board()
+    ids = [b.save_person({"name": n, "school": s})["id"] for n, s in (("Alex", {"3": ["08:30", "14:00"], "4": ["08:30", "13:00"]}), ("Sam", None))]
+    return b, *ids
+
+
+def test_view_hides_old_messages_and_counts_down():
+    b = board.Board({"countdowns": [{"id": "1", "name": "Før", "date": "2026-01-01"}, {"id": "2", "name": "Jul", "date": "2026-12-24"}]})
+    b.add_message(datetime(2026, 9, 10, tzinfo=OSLO), "Gammel", None)
+    b.add_free("Høstferie", "2026-10-05", "2026-10-09")
+    b.add_free("Planleggingsdag", "2026-09-21", None)
+    v = b.view(datetime(2026, 9, 17, 12, tzinfo=OSLO))
+    assert v["messages"] == [] and [(c["name"], c["days"]) for c in v["countdowns"]] == [("Høstferie", 18), ("Jul", 98)]
+
+
+def test_people_get_their_own_animal_and_color():
+    b, *_ = family()
+    assert len({p["avatar"] for p in b.people}) == len({p["color"] for p in b.people}) == 2
+    with pytest.raises(EngineError):
+        b.save_person({"name": "alex"})
+    with pytest.raises(EngineError):
+        b.save_person({"name": "Ny", "school": {"0": ["14:00", "08:00"]}})
+
+
+def test_free_day_takes_away_school_and_weekly_reminders():
+    b, alex, sam = family()
+    b.save_remember({"text": "Gymtøy", "person": alex, "days": [4]})
+    b.save_remember({"text": "Farmor kommer", "date": "2026-09-18"})
+    friday = date(2026, 9, 18)
+    assert [r["text"] for r in b.pack(friday)] == ["Gymtøy", "Farmor kommer"]
+    assert [e["title"] for e in b.school_events(date(2026, 9, 17), 2, OSLO)] == ["Skole", "Skole"]
+    b.add_free("Planleggingsdag", "2026-09-18", None)
+    assert [r["text"] for r in b.pack(friday)] == ["Farmor kommer"]
+    assert [(e["title"], e["people"]) for e in b.school_events(date(2026, 9, 17), 2, OSLO)] == [("Skole", [alex]), ("Planleggingsdag", [alex])]
+    assert b.add_free("Igjen", "2026-09-18", "2026-09-18") is None
+
+
+def test_tick_and_delete_person():
+    b, alex, _ = family()
+    b.save_remember({"text": "Nøkkel", "person": alex, "days": [0, 1, 2, 3, 4]})
+    ident = b.remember[0]["id"]
+    b.tick("2026-09-17", ident, True)
+    assert b.pack(date(2026, 9, 17))[0]["done"] and not b.pack(date(2026, 9, 18))[0]["done"]
+    b.delete_person(alex)
+    assert b.remember == [] and len(b.people) == 1
+
+
+ICS = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261005
+DTEND;VALUE=DATE:20261010
+SUMMARY:Høst
+ ferie
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270618
+DTEND;VALUE=DATE:20270619
+SUMMARY:Siste skoledag
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270823
+DTEND;VALUE=DATE:20270824
+SUMMARY:Første skoledag
+END:VEVENT
+BEGIN:VEVENT
+DTSTART:20270101T100000Z
+SUMMARY:Ikke hele dagen
+END:VEVENT
+END:VCALENDAR
+"""
+
+
+def test_school_calendar():
+    school = importlib.import_module("fo_board.school")
+    events = school.parse_ics(ICS.replace("\n", "\r\n"))
+    assert school.free_periods(events, date(2026, 9, 17)) == [
+        {"name": "Høstferie", "first": "2026-10-05", "last": "2026-10-09"}, {"name": "Sommerferie", "first": "2027-06-19", "last": "2027-08-22"}]
+    assert school.free_periods(events, date(2026, 11, 1))[0]["name"] == "Sommerferie"
+    assert [school.slug(x) for x in ("Tromsø", "Bærum kommune", "Østre Toten", "../x")] == ["tromso", "baerum", "ostre-toten", "x"]
+
+
+def test_shopping_adds_up_amounts():
+    b = board.Board()
+    assert plan(b, ["2 l melk"], [("1 l melk, brød og 6 egg", "")]) == [("edit", 0, "3 l melk"), ("add", None, "Brød"), ("add", None, "6 egg")]
+    assert plan(b, ["Melk"], [("melk", "Grøt")]) == [] and b.shop_for["melk"] == ["Grøt"]
+    assert plan(b, ["400 g kjøttdeig"], [("500 g kjøttdeig", "Taco")], True) == []
+    done = [{"id": 5, "name": "2 brød", "done": True}]
+    assert b.shop_plan(done, [("brød", "")]) == [("edit", 5, "Brød"), ("done", 5, "")]
+
+
+def test_shopping_view_learns():
+    b = board.Board()
+    b.shop_apply(plan(b, [], [("2 l lettmelk, skruer, melkesjokolade", "")]))
+    v = {x["name"]: x for x in b.shop_view(b.shopping)["shopping"]}
+    assert (v["Lettmelk"]["amount"], v["Lettmelk"]["section"], v["Skruer"]["section"], v["Melkesjokolade"]["section"]) == ("2 l", "kjol", "annet", "snacks")
+    b.shop_place("Skruer", "hus")
+    b.shop_order(["hus", "tull"])
+    b.shop_bought("2 l lettmelk")
+    b.shop_bought("Egg")
+    v = b.shop_view(b.shopping)
+    assert next(x for x in v["shopping"] if x["name"] == "Skruer")["section"] == "hus" and v["aisles"][0]["id"] == "hus" and len(v["aisles"]) == 12
+    assert [x["name"] for x in v["often"]] == ["Egg"]
+
+
+transport = importlib.import_module("fo_board.transport")
+waste = importlib.import_module("fo_board.waste")
+
+
+def test_departures_from_entur():
+    def call(line, way, to, at, **more):
+        return {"realtime": True, "cancellation": False, "aimedDepartureTime": at, "expectedDepartureTime": at, "quay": {"publicCode": "10"}, "destinationDisplay": {"frontText": to},
+                "serviceJourney": {"journeyPattern": {"directionType": way}, "line": {"id": f"X:{line}", "publicCode": line, "transportMode": "bus"}}, **more}
+    raw = {"data": {"stopPlace": {"estimatedCalls": [
+        call("2", "outbound", "Lund via Kolstad", "2026-12-27T14:46:00+01:00"), call("2", "inbound", "Strindheim", "2026-12-27T14:38:00+01:00"),
+        call("R70", "unknown", "Ler", "2026-12-27T14:44:00+01:00"), call("2", "outbound", "Lund", "2026-12-27T15:06:00+01:00", cancellation=True)]}}}
+    items = transport.read_departures("entur", raw)
+    assert [(d["line"], d["route"]) for d in items] == [("2", "X:2|inbound"), ("R70", "X:R70|Ler"), ("2", "X:2|outbound"), ("2", "X:2|outbound")]
+    assert [(r["line"], r["to"]) for r in transport.routes(items)] == [("2", ["Lund via Kolstad", "Lund"]), ("2", ["Strindheim"]), ("R70", ["Ler"])]
+    now = datetime(2026, 12, 27, 14, 40, tzinfo=OSLO)
+    assert [d["to"] for d in transport.upcoming({"routes": [], "walk": 5}, items, now)] == ["Lund via Kolstad", "Lund"]
+    assert [d["off"] for d in transport.upcoming({"routes": ["X:2|outbound"], "walk": 0}, items, now)] == [False, True]
+    with pytest.raises(EngineError):
+        transport.read_departures("entur", {"data": {"stopPlace": None}})
+
+
+def test_departures_from_transitous():
+    raw = {"stopTimes": [{"place": {"departure": "2026-12-27T13:25:00Z", "scheduledDeparture": "2026-12-27T13:24:00Z", "track": "3"}, "mode": "SUBURBAN", "realTime": True, "headsign": "Ahrensfelde", "routeId": "r1", "directionId": "1", "displayName": "S7"},
+                         {"place": {"arrival": "2026-12-27T13:26:00Z"}, "mode": "BUS", "headsign": "Slutt"}]}
+    items = transport.read_departures("transitous", raw)
+    assert [(d["line"], d["mode"], d["route"], d["track"]) for d in items] == [("S7", "tog", "r1|1", "3")]
+    assert transport.source_for("NO") == "entur" and transport.source_for("DE") == "transitous" and transport.source_for(None) == "entur"
+    assert transport.search("entur", "Torget", 63.43051, 10.39506)[2]["params"]["lat"] == "63.4"  # aldri den nøyaktige adressen
+
+
+def test_waste_names_and_plans():
+    names = {"Matavfall- OBS! NY APP, se trv.no": ("Matavfall", "mat"), "Papp og papir": ("Papp og papir", "papir"), "Glass- og metallemballasje": ("Glass- og metallemballasje", "glass"), "Restavfall": ("Restavfall", "rest"),
+             "Plastemballasje": ("Plastemballasje", "plast"), "Biotonne": ("Biotonne", "mat"), "Restmüll": ("Restmüll", "rest"), "Garden waste": ("Garden waste", "hage"), "Juletre": ("Juletre", "tre"), "Ukjent ting": ("Ukjent ting", "annet")}
+    for raw, wanted in names.items():
+        x = waste.item("2026-12-28", raw, {})
+        assert (x["name"], x["kind"]) == wanted
+    b = board.Board()
+    b.save_waste_plan({"kind": "rest", "first": "2026-12-01", "weeks": 2})
+    first = date(2026, 12, 27)
+    assert [x["date"] for x in waste.expand(b.waste["plans"], first, 30)] == ["2026-12-29", "2027-01-12"]
+    assert waste.expand(b.waste["plans"], date(2026, 11, 1), 32)[0]["date"] == "2026-12-01"
+    both = waste.merge([{"date": "2026-12-29", "name": "Restavfall"}, *waste.expand(b.waste["plans"], first, 14)], first, 14, {"rest": "#123456"})
+    assert [(x["date"], x["color"]) for x in both] == [("2026-12-29", "#123456")]
+    for bad in ({"kind": "x", "first": "2026-12-01"}, {"kind": "rest", "first": "i går"}, {"kind": "rest", "first": "2026-12-01", "weeks": 99}):
+        with pytest.raises(EngineError):
+            b.save_waste_plan(bad)
+    assert waste.read_trv_plan({"calendar": [{"dato": "2027-01-04T00:00:00", "fraksjon": "Plastemballasje"}]}) == [{"date": "2027-01-04", "name": "Plastemballasje"}]
+
+
+def test_stops_survive_saving():
+    b = board.Board()
+    s = b.save_stop({"stop": "NSR:StopPlace:1", "name": "Torget", "walk": "7", "routes": ["a|1"]}, "entur")
+    b.save_stop({**s, "walk": 3}, "transitous")
+    again = board.Board(b.dump())
+    assert again.stops == [{**s, "walk": 3}] and again.waste["plans"] == []
+    for n in range(3):
+        b.save_stop({"stop": str(n), "name": "x"}, "entur")
+    with pytest.raises(EngineError):
+        b.save_stop({"stop": "9", "name": "x"}, "entur")
+
+
+def test_each_child_has_its_own_place_and_hours():
+    b = board.Board()
+    week = {str(d): ["08:30", "14:00", "16:30"] for d in range(5)}
+    lower = b.save_person({"name": "Liv", "school": week, "place": {"kind": "barneskole", "name": "Fjellhaug"}})["id"]
+    upper = b.save_person({"name": "Ola", "school": {"4": ["10:00", "15:20"]}, "place": {"kind": "videregaende"}})["id"]
+    kinder = b.save_person({"name": "Bo", "school": {"4": ["07:30", "16:00"]}, "place": {"kind": "barnehage"}})["id"]
+    friday = date(2026, 9, 18)
+
+    def day():
+        return [(e["title"], e["people"], e["start"][11:16]) for e in b.school_events(friday, 1, OSLO)]
+    assert day() == [("Skole", [lower], "08:30"), ("SFO", [lower], "14:00"), ("Skole", [upper], "10:00"), ("Barnehage", [kinder], "07:30")]
+    b.add_free("Høstferie", "2026-09-18", None, [lower], "skolerute")
+    assert ("Skole", [upper], "10:00") in day() and ("Høstferie", [lower], "") in day() and len(day()) == 3
+    b.add_free("Høstferie", "2026-09-18", None, [upper], "skolerute")  # samme ferie for flere blir én linje
+    assert b.add_free("Høstferie", "2026-09-18", None, [upper], "skolerute") is None and [f["people"] for f in b.free] == [[lower, upper]]
+    b.free = []
+    b.add_free("Fri", "2026-09-18", None)  # «alle» er alle på skolen, ikke barnehagen
+    assert day() == [("Barnehage", [kinder], "07:30"), ("Fri", [lower, upper], "")]
+    with pytest.raises(EngineError):
+        b.save_person({"id": lower, "name": "Liv", "school": {"0": ["08:30", "14:00", "13:00"]}})
+
+
+def test_messages_stay_until_midnight():
+    b = board.Board()
+    at = datetime(2026, 9, 17, 21, 30, tzinfo=OSLO)
+    b.add_message(at, "I kveld", "Mamma")
+    b.add_message(at, "I morgen", None, 2)
+    assert [m["text"] for m in b.view(datetime(2026, 9, 17, 23, 59, tzinfo=OSLO))["messages"]] == ["I kveld", "I morgen"]
+    assert [m["text"] for m in b.view(datetime(2026, 9, 18, 22, 0, tzinfo=OSLO))["messages"]] == ["I morgen"]
+
+
+def test_waste_reminder_comes_once():
+    b = board.Board()
+    at = lambda h, m=0: datetime(2026, 9, 17, h, m, tzinfo=OSLO)  # noqa: E731
+    assert not b.remind_due(at(19))
+    b.set_remind({"on": True, "time": "19:00"})
+    assert [b.remind_due(at(h)) for h in (18, 19, 21, 22)] == [False, True, True, False]
+    b.remind["sent"] = "2026-09-17"
+    assert not b.remind_due(at(19, 1)) and board.Board(b.dump()).remind == b.remind
+    with pytest.raises(EngineError):
+        b.set_remind({"on": True, "time": "kveld"})
+
+
+def test_pictures_stay_inside_the_folder(tmp_path):
+    pictures = importlib.import_module("fo_board.pictures")
+    Image = pytest.importorskip("PIL.Image")
+    import base64
+    import io
+    root, out = tmp_path / "familietavla", io.BytesIO()
+    assert pictures.files(str(root)) == {}
+    exif = Image.Exif()
+    exif[0x0112] = 6  # kameraet lå på siden
+    Image.new("RGB", (3000, 2000), "red").save(out, "JPEG", exif=exif)
+    pictures.save(str(root), "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode())
+    (tmp_path / "hemmelig.jpg").write_bytes(b"x")
+    (root / "lenke.jpg").symlink_to(tmp_path / "hemmelig.jpg")
+    (root / "notat.txt").write_text("x")
+    (root / "egen.jpg").write_bytes(b"ikke et bilde")
+    found = {Path(p).name: i for i, p in pictures.files(str(root)).items()}
+    assert len(found) == 2 and "egen.jpg" in found
+    own = next(i for n, i in found.items() if n.startswith("tavle-"))
+    small = Image.open(io.BytesIO(pictures.read(pictures.files(str(root))[own], "liten")))
+    assert small.size == (200, 300)  # snudd riktig vei og krympet
+    assert pictures.read(str(root / "egen.jpg"), "vis") is None
+    with pytest.raises(EngineError):
+        pictures.remove(str(root), found["egen.jpg"])
+    pictures.remove(str(root), own)
+    pictures.remove(str(root), "../hemmelig")
+    assert len(pictures.files(str(root))) == 1 and (tmp_path / "hemmelig.jpg").exists()
+    for bad in ("", "data:image/jpeg;base64,PHNjcmlwdD4=", "data:text/html;base64,AAAA"):
+        with pytest.raises(EngineError):
+            pictures.save(str(root), bad)
+
+
+def test_translation_of_notifications_and_errors():
+    language = importlib.import_module("fo_board.language")
+    t = language.Translator("en", "GBP")
+    for nb, en in {
+        "Alex har meldt ferdig: Mate katten": "Alex has finished: Mate katten",
+        "Kl. 14:30. Belønning: +10 min, +5 kr.": "At 14:30. Reward: +10 min, +£5.",
+        "Kl. 14:30. Belønning: +5 kr. Alex skriver: «Ferdig. Nå vil jeg ut!»": "At 14:30. Reward: +£5. Alex writes: “Ferdig. Nå vil jeg ut!”",
+        "Matavfall og papp og papir hentes i morgen": "Food waste and paper and card collected tomorrow",
+        "Det finnes allerede en som heter Ola.": "There is already someone called Ola.",
+        "Får ikke kontakt med Entur nå. Prøv igjen om litt.": "Can't reach Entur right now. Try again in a moment.",
+        "Har du gjort dette? Mum eller Dad ser på det og godkjenner. Du får penger først når de har sagt ja.": "Have you done this? Mum or Dad will check it and approve. You get money when they have said yes.",
+        "Noe helt ukjent": "Noe helt ukjent", "Xbox godkjent økt": "Xbox approved session",
+    }.items():
+        assert t(nb) == en
+    assert language.Translator("nb")("Tast PIN-koden") == "Tast PIN-koden"
+    assert language.Translator("en", "USD", "US")("Restavfall hentes i morgen") == "Trash collected tomorrow"
+    langs = language.available()
+    assert langs == {"nb": "Norsk", "en": "English"}
+    assert [language.pick(a, b, langs) for a, b in (("auto", "nn"), ("auto", "de"), ("nb", "en"), ("en", "nb"), (None, "no"))] == ["nb", "en", "nb", "en", "nb"]
+
+
+def test_language_files_keep_every_placeholder():
+    import json
+    import re
+    for path in (ROOT / "frontend/sprak").glob("*.json"):
+        words = json.loads(path.read_text("utf-8"))
+        assert len(words["_dager"]) == 7 and len(words["_mnd"]) == 12 and len(words["_kort"]) == 7
+        for a, b in words.items():
+            if not a.startswith("_"):
+                assert sorted(re.findall(r"\{\d\}", a)) == sorted(re.findall(r"\{\d\}", b)), a
+
+
+def test_english_groceries():
+    g = importlib.import_module("fo_board.groceries")
+    assert g.split("2 cans of tomatoes, bread and eggs") == ["2 cans of tomatoes", "bread", "eggs"]
+    assert g.parse("2 cans of tomatoes") == ("Tomatoes", "2 cans")
+    assert [g.place(x)[0] for x in ("Tomatoes", "Oat milk", "Chicken breast", "Bin bags", "Toothpaste", "Frozen pizza", "Washing powder", "Lettmelk", "Melkesjokolade", "Ris", "Is")] == [
+        "frukt", "kjol", "kjott", "hus", "pleie", "frys", "hus", "kjol", "snacks", "torr", "frys"]
+
+
+def test_open_holidays():
+    school = importlib.import_module("fo_board.school")
+    raw = [{"startDate": "2027-02-08", "endDate": "2027-02-12", "name": [{"language": "DE", "text": "Ferien"}, {"language": "EN", "text": "Spring Holidays"}]}, {"startDate": "2026-01-01", "endDate": "2026-01-05", "name": []}]
+    assert school.read_open(raw, date(2026, 12, 27)) == [{"name": "Spring Holidays", "first": "2027-02-08", "last": "2027-02-12"}]
+    assert "subdivisionCode" not in school.holidays("DE", "../x", date(2026, 12, 27))[2]["params"]
+
+
+doubles, feed_mod, school_mod = (importlib.import_module(f"fo_board.{n}") for n in ("doubles", "feed", "school"))
+
+
+def test_public_holidays():
+    days = school_mod.public_holidays(2027)
+    assert days["2027-03-26"] == "Langfredag" and days["2027-05-06"] == "Kristi himmelfartsdag" and days["2027-05-17"] == "Grunnlovsdagen og andre pinsedag"
+    assert school_mod.easter(2026) == date(2026, 4, 5) and school_mod.easter(2038) == date(2038, 4, 25)
+
+
+def pupil(b, name="Alex", kind="barneskole"):
+    return b.save_person({"name": name, "school": {str(d): ["08:30", "14:00"] for d in range(5)}, "place": {"kind": kind, "name": "Fjellhaug skole"}})["id"]
+
+
+def test_school_is_closed_on_red_days_without_setup():
+    b = board.Board()
+    alex, sam = pupil(b), pupil(b, "Sam", "barnehage")
+    assert [e["title"] for e in b.school_events(date(2027, 3, 26), 1, OSLO)] == ["Langfredag"]
+    b.add_free("Påskeferie", "2027-03-22", "2027-03-26", [alex])
+    assert sorted((e["title"], tuple(e["people"])) for e in b.school_events(date(2027, 3, 26), 1, OSLO)) == [("Langfredag", (alex, sam)), ("Påskeferie", (alex,))]
+    b.add_free("17. mai", "2027-05-17", "2027-05-17", [alex])  # skoleruta har den også
+    assert len(b.school_events(date(2027, 5, 17), 1, OSLO)) == 1
+    assert [f["name"] for f in b.free_without_red()] == ["Påskeferie"]
+    b.country = "SE"
+    assert {e["title"] for e in b.school_events(date(2027, 5, 17), 1, OSLO)} == {"17. mai", "Barnehage"}
+
+
+def whole(title, first, end, people=()):
+    return {"title": title, "all_day": True, "start": first, "end": end, "people": list(people)}
+
+
+def test_nothing_is_shown_twice():
+    b = board.Board()
+    alex, sam = pupil(b), pupil(b, "Sam", "barnehage")
+    b.add_free("Høstferie", "2026-10-05", "2026-10-09", [alex])
+
+    def show(first, days, *events):
+        out, hidden = doubles.merge(list(events), b.school_events(first, days, OSLO), b.people)
+        return sorted((e["title"], len(e["people"])) for e in out), hidden
+    timed = {"all_day": False, "start": "2026-09-17T08:30:00+02:00", "end": "2026-09-17T14:00:00+02:00", "people": [alex]}
+    for title in ("Skole", "Alex skole", "Skolen", "Fjellhaug skole", "Alex: på skolen"):
+        assert show(date(2026, 9, 17), 1, {**timed, "title": title}) == ([("Barnehage", 1), ("Skole", 1)], [title])
+    for title in ("Foreldremøte på skolen", "Skolekonsert", "Tannlege"):
+        assert (title, 1) in show(date(2026, 9, 17), 1, {**timed, "title": title})[0]
+    # ferien ligger i Google for hele uka, og på tavla for hver dag
+    out, _ = show(date(2026, 10, 5), 5, whole("Høstferien", "2026-10-03", "2026-10-12", [sam]))
+    assert out == [("Barnehage", 1)] * 5 + [("Høstferien", 2)]
+    assert show(date(2027, 5, 17), 1, whole("17. mai", "2027-05-17", "2027-05-18"))[0] == [("17. mai", 0)]
+    voksen = b.save_person({"name": "Kari"})["id"]
+    assert ("Skole", 1) in show(date(2026, 9, 17), 1, {**timed, "title": "Skole", "people": [voksen]})[0]  # en voksen kan også gå på skole
+
+
+def test_next_school_year_is_offered_once():
+    b = board.Board()
+    alex = pupil(b)
+    old, new = {"name": "Høstferie", "first": "2026-10-05", "last": "2026-10-09"}, {"name": "Høstferie", "first": "2027-10-11", "last": "2027-10-15"}
+    skipped = {"name": "Vinterferie", "first": "2027-02-22", "last": "2027-02-26"}
+    b.add_free(**old, people=[alex])
+    b.remember_school({"kind": "kommune", "place": "bergen", "label": "Bergen"}, [alex], [old, skipped])
+    s = b.schools[0]
+    assert not b.offer_school(s["id"], [old, skipped])
+    assert b.offer_school(s["id"], [old, skipped, new]) and not b.offer_school(s["id"], [old, skipped, new])  # beskjed bare én gang
+    assert b.answer_school(s["id"], True) == 1 and b.schools[0]["offer"] == [] and not b.offer_school(s["id"], [old, new])
+    b.delete_person(alex)
+    assert b.free == [] and not b.offer_school(s["id"], [new])
+
+
+def test_feed():
+    b = board.Board()
+    b.set_feed({"on": True, "parts": ["skole", "tull"]})
+    first = b.feed["token"]
+    assert len(first) > 40 and b.feed["parts"] == ["skole"]
+    b.set_feed({"on": True, "new": True})
+    assert b.feed["token"] != first
+    b.set_feed({"on": False})
+    assert b.feed["token"] is None
+    text = feed_mod.build("Tavla", [
+        {"kind": "middag", "title": "Middag: Kjøttboller, saus; og " + "ø" * 60, "start": datetime(2026, 9, 17, 17, tzinfo=OSLO), "end": datetime(2026, 9, 17, 18, tzinfo=OSLO)},
+        {"kind": "fri", "title": "Høstferie", **feed_mod.whole_days("2026-10-05", "2026-10-09")}], datetime(2026, 9, 17, tzinfo=OSLO))
+    assert "DTSTART:20260917T150000Z" in text and "DTEND;VALUE=DATE:20261010" in text and "Kjøttboller\\, saus\\; og" in text
+    assert all(len(x.encode()) <= 75 for x in text.split("\r\n")) and "ø" * 60 in text.replace("\r\n ", "")

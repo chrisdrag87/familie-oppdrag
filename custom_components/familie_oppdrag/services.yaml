@@ -26,3 +26,8 @@ reset_pin: {}
 reset_child:
   fields:
     child: {required: false, example: "Alex", selector: {text: {}}}
+send_message:
+  fields:
+    message: {required: true, example: "Middagen blir klokka seks", selector: {text: {multiline: true}}}
+    sender: {required: false, example: "Mamma", selector: {text: {}}}
+    days: {required: false, default: 1, selector: {number: {min: 1, max: 30, mode: box}}}

@@ -1,0 +1,66 @@
+# Endringer
+
+**Norsk** · [English](CHANGELOG.md)
+
+## 0.6.0
+
+- **Familietavla.** Én side for hele familien med faner for i dag, kalender, middag, handleliste, oppdrag og foreldre. Fire utseender. [Kom i gang](docs/TAVLA.md).
+- **Kalender:** Google, iCloud, lokal eller abonnement. Skriv avtalen som en setning, og legg til adresse og beskrivelse.
+- **Middag og handleliste** som henger sammen, sortert etter avdeling.
+- **Buss og avfall:** neste avgang med når dere må gå, og tømmedager med varsel kvelden før.
+- **Barnehage, skole og SFO** for hvert barn. Ferier rett fra skoleruta, også neste skoleår. Skolen forsvinner på fridager og røde dager.
+- **Kom i gang** på tavla viser stegene ett for ett. Kalendere velges også der.
+- **Ingenting står to ganger**, selv om skole og ferier alt ligger i Google eller iCloud.
+- **Tavla i kalenderen på telefonen:** abonner på skoletider, fridager, middager og tømmedager.
+- **Beskjeder** til tavla og telefonen, med svar rett fra varselet. Ny handling: `familie_oppdrag.send_message`.
+- **Bilder** når ingen bruker tavla, og mørk skjerm om natta.
+- **Virker i vanlig nettleser** på gamle nettbrett, på adressen `/tavla`. Kan åpnes uten innlogging hjemme hvis du velger det.
+- **Engelsk** på alle sider, varsler og innstillinger, med valuta og klokke fra Home Assistant. Flere språk kan legges til med én fil.
+- **[Demo i nettleseren](https://chrisdrag87.github.io/familie-oppdrag/)**, så alle kan prøve uten å installere.
+- Veiledning på norsk og engelsk, med egne sider for tavla, kalendere og nettbrett.
+- **Oppgradering:** tavla er av til du slår den på, og språket er norsk til du bytter det. Alt annet er som før.
+
+## 0.5.0
+
+- **Flere barn.** Hvert barn har egne oppdrag, penger, regler, historikk, sensorer og side i menyen.
+- **Skjermtid er valgfritt** for hvert barn, og kan slås av og på senere.
+- **Auto-stopp uten automasjoner.** Legg til Nintendo Switch, PlayStation 5 og 4, Xbox, Apple TV, TV eller andre skjermer, så stopper integrasjonen dem når tiden er ute. Med vakt, bryter for voksne og varsel hvis noe ikke stopper.
+- Ny [guide](docs/KONSOLLER.md) for å få konsollene inn i Home Assistant.
+- Økter avsluttes på sekundet.
+- De voksnes side heter nå **Foreldre** i menyen.
+- På et felles nettbrett velger barnet navnet sitt først.
+- Hendelsen `familie_oppdrag_event` har feltene `child` og `child_id`, og handlingene for bonustid, utbetaling og nullstilling har feltet `child`.
+- Rettet: **Slett** på et oppdrag virket ikke.
+- Krever Home Assistant 2026.8 eller nyere.
+- Oppsett fra 0.4 flyttes automatisk. Sensorene beholder navnene sine, og egne automasjoner virker som før. Det går ikke an å gå tilbake til 0.4 uten en sikkerhetskopi.
+
+## 0.4.1
+
+- **Sikkerhet:** barnets API krever innlogging når det brukes utenfra. Hjemme er alt som før.
+- Barnets side i Home Assistant-appen virker fortsatt utenfra, med barnets egen innlogging.
+
+## 0.4.0
+
+- **Reglene endres nå i innstillingene:** gratistid, dagsmaks, penger, bokbonus, sparing, helg og enheter.
+- Du velger hvilke skjermer barnet bruker, og hvilke huset stopper. Før var dette låst i koden.
+- Du velger navnene på de voksne barnet kan spørre. Uten navn står det «en voksen».
+- Barnets side får adresse etter barnets navn, for eksempel `/alex`.
+- Oppsettet finnes på engelsk.
+- Eget ikon.
+- «Hjem»-knappen på en kopi av barnesiden er av fra start, og slås på med `<meta name="hjem">`.
+- Ny dokumentasjon med bilder, og `tools/demo.py` for å prøve sidene uten Home Assistant.
+- Oppsett fra tidligere utgaver beholder reglene og enhetene sine.
+
+## 0.3.0
+
+- Apple TV er med som skjerm.
+- Gratistiden kan begrenses til noen av skjermene.
+
+## 0.2.0
+
+- Barnets side trenger ikke lenger kode.
+- De voksnes side har PIN, som kontrolleres på serveren.
+
+## 0.1.0
+
+- Første utgave: oppdrag, godkjenning fra varsel, skjermtid, sparing, bokbonus, ukepenger og bonustid.

@@ -1,6 +1,6 @@
 """Konstanter for Familie-oppdrag."""
 DOMAIN = "familie_oppdrag"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 STORAGE_KEY = "familie_oppdrag"
 STORAGE_VERSION = 1
 HISTORY_DIR = "familie_oppdrag"
@@ -11,6 +11,19 @@ WARN_MINUTES = 10
 CONF_ADULTS = "adults"
 CONF_PARENTS = "parent_user_ids"
 CONF_NOTIFY = "notify_services"
+CONF_LANGUAGE = "language"  # mangler i oppsett fra før 0.6.0, og de er norske
+AUTO = "auto"
+
+# Familietavla (også i valgene)
+STORAGE_BOARD = "familie_oppdrag.tavle"
+CONF_BOARD = "board"
+CONF_CALENDARS = "calendars"
+CONF_PRIVATE = "private_calendars"
+CONF_WASTE = "waste_calendars"
+CONF_WEATHER = "weather"
+CONF_SHOPPING = "shopping_list"
+CONF_DINNER_TIME = "dinner_time"
+CONF_OPEN = "open_at_home"
 
 # Ett barn er én underoppføring av denne typen
 SUBENTRY_CHILD = "barn"

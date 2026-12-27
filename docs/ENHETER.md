@@ -1,5 +1,7 @@
 # Egne automasjoner
 
+**Norsk** · [English](en/DEVICES.md)
+
 De fleste trenger ikke denne siden. [Auto-stoppen](KONSOLLER.md) er innebygd. Her står det du trenger hvis du vil lage noe eget i tillegg, eller styre en skjerm helt selv.
 
 Styrer du en skjerm selv, slår du på **Jeg har laget en egen automasjon som stopper den** på skjermen. Da lar integrasjonen den være i fred.
@@ -17,6 +19,8 @@ Dette er sensorene til det første barnet. Barn du legger til senere får navnet
 Skjermer som integrasjonen styrer, har også en bryter, for eksempel `switch.playstation_5_voksen_bruker`.
 
 Attributtene `slutter` og `minutter` forteller når økten er ferdig, og hvor lang den er.
+
+Navnene følger språket i Home Assistant. Er det på engelsk, slutter de på `_approved_session` og `_adult_is_using_it`.
 
 ## Eksempel: slå av når tiden er ute
 
@@ -68,5 +72,6 @@ Alle krever administrator når de kjøres av en bruker. Med flere barn må bonus
 | `familie_oppdrag.approve_task`, `reject_task` | Godkjenner eller avviser et meldt oppdrag |
 | `familie_oppdrag.decide_carryover`, `decide_book` | Svarer på sparing og bøker |
 | `familie_oppdrag.mark_payout` | Markerer ukepengene som betalt |
+| `familie_oppdrag.send_message` | Viser en beskjed på familietavla i 1 til 30 dager |
 | `familie_oppdrag.reset_child` | Nullstiller tid, penger og alt som venter. Kan ikke angres |
 | `familie_oppdrag.reset_pin` | Fjerner PIN-en, så en ny kan velges |

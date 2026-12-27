@@ -2,16 +2,27 @@
 """Prøv sidene uten Home Assistant, med en oppdiktet familie.
 
     python3 tools/demo.py          åpne http://127.0.0.1:8099/
+    python3 tools/demo.py --nett   åpent for nettbrett og telefoner på samme nett
+    python3 tools/demo.py --mork   familietavla i kveldsdrakt
+    python3 tools/demo.py --kl=20:30   begynn på et annet klokkeslett
+    python3 tools/demo.py --sprak=en --land=US --valuta=USD   på engelsk, slik det blir i USA
+    python3 tools/demo.py --folk=6     flere i familien (4 til 8)
 
 Bruker den ekte regelmotoren og de ekte sidene. Ingenting lagres. PIN er 2468.
 """
 from __future__ import annotations
 
+import base64
+import importlib
 import importlib.util
 import json
+import secrets
+import time
+import urllib.error
+import urllib.request
 import sys
-from datetime import datetime, timedelta
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from datetime import date, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
@@ -22,13 +33,47 @@ engine = importlib.util.module_from_spec(spec)
 sys.modules["engine"] = engine
 spec.loader.exec_module(engine)
 
+package = type(sys)("fo")  # board.py henter feilklassen fra engine.py
+package.__path__ = [str(ROOT)]
+sys.modules["fo"], sys.modules["fo.engine"] = package, engine
+board = importlib.import_module("fo.board")
+sys.path.insert(0, str(Path(__file__).parent))
+import demo_board  # noqa: E402
+
+school, transport, waste, doubles = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles"))
+language = importlib.import_module("fo.language")
+TRIPS = demo_board.departures
+
 OSLO = ZoneInfo("Europe/Oslo")
 NOW = datetime(2026, 9, 17, 16, 20, tzinfo=OSLO)  # en vanlig torsdag
+for _arg in sys.argv[1:]:
+    if _arg.startswith("--kl="):  # begynn på et annet klokkeslett
+        NOW = NOW.replace(hour=int(_arg[5:7]), minute=int(_arg[8:10]))
 START = datetime.now(OSLO)
-ADULTS = {"eller": "Mamma eller Pappa", "og": "Mamma og Pappa"}
+SET = {"lang": "nb", "country": "NO", "currency": "NOK", "version": "demo"}
+for _arg in sys.argv[1:]:
+    for _k, _v in (("--sprak=", "lang"), ("--land=", "country"), ("--valuta=", "currency")):
+        if _arg.startswith(_k):
+            SET[_v] = _arg[len(_k):]
+TR = language.Translator(SET["lang"], SET["currency"], SET["country"])
+START_AMOUNTS = {**language.start_amounts(SET["currency"]), "money_day_cap": 5, "money_week_cap": 25} if SET["lang"] != "nb" else {}  # litt rom, så barna i demoen ikke har nådd taket
+W = demo_board.english if SET["lang"] != "nb" else (lambda x: x)
+if SET["lang"] != "nb":
+    demo_board.speak_english()
+
+
+def starters() -> dict:
+    out = engine.default_tasks()
+    for x in out.values():
+        x.update({k: TR(x[k]) for k in ("name", "description", "category")}, **({"kr": 1} if START_AMOUNTS else {}))
+    return out
+
+
+ADULTS = {"eller": f"{W('Mamma')} eller {W('Pappa')}", "og": f"{W('Mamma')} og {W('Pappa')}"}
 NAMES = {"switch": "Nintendo Switch", "ps5": "PlayStation 5", "xbox": "Xbox", "appletv": "Apple TV", "pc": "PC"}
 AUTO = ("switch", "ps5", "xbox", "appletv")
 ADULT: set[str] = set()
+DARK = False
 
 
 def now() -> datetime:
@@ -36,11 +81,11 @@ def now() -> datetime:
 
 
 def build_alex() -> engine.Engine:
-    e = engine.Engine(settings={"devices": list(NAMES), "free_devices": ["appletv"], "device_names": NAMES})
+    e = engine.Engine(tasks=starters(), settings={**START_AMOUNTS, "devices": list(NAMES), "free_devices": ["appletv"], "device_names": NAMES})
     monday = NOW.replace(hour=0, minute=0) - timedelta(days=NOW.weekday())
     n = 0
 
-    def task(day: int, hour: float, tid: str, message: str = "", by: str | None = "Mamma") -> None:
+    def task(day: int, hour: float, tid: str, message: str = "", by: str | None = W("Mamma")) -> None:
         nonlocal n
         n += 1
         t = monday + timedelta(days=day, hours=hour)
@@ -59,31 +104,34 @@ def build_alex() -> engine.Engine:
         ((7.2, "re_seng"), (7.4, "matpakke"), (17, "middag_hjelp"), (18.5, "sopla")),
     )):
         for i, (hour, tid) in enumerate(tasks):
-            task(day, hour, tid, by=("Mamma", "Pappa")[(day + i) % 2])
+            task(day, hour, tid, by=("Mamma", W("Pappa"))[(day + i) % 2])
         play(day, 19, ("switch", "ps5", "switch")[day], 30)
     t = monday + timedelta(days=2, hours=20)
-    book = e.submit_book(t, "Skattejakten på Måkeøya")
-    e.decide_book(t + timedelta(minutes=30), book["bid"], "Pappa", True)
+    book = e.submit_book(t, W("Skattejakten på Måkeøya"))
+    e.decide_book(t + timedelta(minutes=30), book["bid"], W("Pappa"), True)
     task(3, 7.2, "re_seng")
-    task(3, 7.4, "matpakke", by="Pappa")
-    task(3, 15.2, "tomme_oppvask", by="Mamma")
+    task(3, 7.4, "matpakke", by=W("Pappa"))
+    task(3, 15.2, "tomme_oppvask", by=W("Mamma"))
     play(3, 15.6, "appletv", 15)
-    task(3, 16.1, "matboks", "Vannflaska også!", by=None)
+    task(3, 16.1, "matboks", W("Vannflaska også!"), by=None)
     task(3, 16.2, "sopla", by=None)
     return e
 
 
+CAT = "mate_katten" if SET["lang"] == "nb" else "feed_the_cat"
+
+
 def build_sam() -> engine.Engine:
     """Fem år, uten skjermtid."""
-    e = engine.Engine(settings={"screen_time": False, "devices": [], "device_names": NAMES})
+    e = engine.Engine(tasks=starters(), settings={**START_AMOUNTS, "screen_time": False, "devices": [], "device_names": NAMES})
     for tid in ("matpakke", "matboks", "middag_hjelp", "rydde_bord", "tomme_oppvask", "sopla", "handle"):
         del e.tasks[tid]
-    e.upsert_task(NOW - timedelta(days=30), {"name": "Mate katten", "description": "En skje i skåla.", "minutes": 0, "kr": 2, "category": "Dyr"}, "Pappa")
-    for n, (days, tid) in enumerate(((2, "re_seng"), (1, "dekke_bord"), (1, "mate_katten"), (0, "re_seng"))):
+    e.upsert_task(NOW - timedelta(days=30), {"name": W("Mate katten"), "description": W("En skje i skåla."), "minutes": 0, "kr": 1 if START_AMOUNTS else 2, "category": W("Dyr")}, W("Pappa"))
+    for n, (days, tid) in enumerate(((2, "re_seng"), (1, "dekke_bord"), (1, CAT), (0, "re_seng"))):
         t = NOW - timedelta(days=days, hours=2)
         e.submit_task(t, f"sam{n}", tid)
-        e.approve_task(t + timedelta(minutes=5), f"sam{n}", "Mamma")
-    e.submit_task(NOW - timedelta(minutes=4), "sam9", "mate_katten")
+        e.approve_task(t + timedelta(minutes=5), f"sam{n}", W("Mamma"))
+    e.submit_task(NOW - timedelta(minutes=4), "sam9", CAT)
     return e
 
 
@@ -101,7 +149,7 @@ def snapshot(key: str, parent: bool = False) -> dict:
     keep = {"task_submitted", "task_approved", "task_rejected", "session_started", "session_ended", "carry_requested", "carry_approved",
             "carry_declined", "book_submitted", "book_approved", "book_declined", "payout_marked", "bonus_granted", "nullstilt"}
     out = {
-        "child": name, "child_id": key, "children": [{"id": k, "name": n} for k, (n, _) in KIDS.items()], "adults": ADULTS, "now": t.isoformat(), "summary": E.summary(t), "tasks": E.task_list(t),
+        **SET, "child": name, "child_id": key, "children": [{"id": k, "name": n} for k, (n, _) in KIDS.items()], "adults": ADULTS, "now": t.isoformat(), "summary": E.summary(t), "tasks": E.task_list(t),
         "submissions": E.submissions(t)[:30], "carries": sorted(rp["carries"].values(), key=lambda c: c["ts"], reverse=True),
         "books": sorted(rp["books"].values(), key=lambda b: b["ts"], reverse=True),
         "device_info": {k: {"name": NAMES[k], "level": "automatisk" if k in AUTO else "aeresord"} for k in E.settings["devices"]},
@@ -123,28 +171,249 @@ CHILD_CALLS = {
 }
 PARENT_CALLS = {
     "adult": lambda e, b: ADULT.add(b["screen"]) if b["on"] else ADULT.discard(b["screen"]),
-    "approve": lambda e, b: owner("subs", b["sid"]).approve_task(now(), b["sid"], "Mamma"),
-    "reject": lambda e, b: owner("subs", b["sid"]).reject_task(now(), b["sid"], "Mamma", b.get("reason", "")),
-    "carry_decide": lambda e, b: owner("carries", b["rid"]).decide_carryover(now(), b["rid"], "Mamma", b["approve"]),
-    "book_decide": lambda e, b: owner("books", b["bid"]).decide_book(now(), b["bid"], "Mamma", b["approve"], b.get("override", False)),
-    "bonus": lambda e, b: e.grant_bonus(now(), b["minutes"], b.get("reason", ""), "Mamma"),
-    "payout": lambda e, b: e.mark_payout(now(), "Mamma"),
-    "reset": lambda e, b: e.reset_all(now(), "Mamma"),
-    "task_save": lambda e, b: e.upsert_task(now(), b["task"], "Mamma"),
-    "task_delete": lambda e, b: e.delete_task(now(), b["id_oppdrag"], "Mamma"),
+    "approve": lambda e, b: owner("subs", b["sid"]).approve_task(now(), b["sid"], W("Mamma")),
+    "reject": lambda e, b: owner("subs", b["sid"]).reject_task(now(), b["sid"], W("Mamma"), b.get("reason", "")),
+    "carry_decide": lambda e, b: owner("carries", b["rid"]).decide_carryover(now(), b["rid"], W("Mamma"), b["approve"]),
+    "book_decide": lambda e, b: owner("books", b["bid"]).decide_book(now(), b["bid"], W("Mamma"), b["approve"], b.get("override", False)),
+    "bonus": lambda e, b: e.grant_bonus(now(), b["minutes"], b.get("reason", ""), W("Mamma")),
+    "payout": lambda e, b: e.mark_payout(now(), W("Mamma")),
+    "reset": lambda e, b: e.reset_all(now(), W("Mamma")),
+    "task_save": lambda e, b: e.upsert_task(now(), b["task"], W("Mamma")),
+    "task_delete": lambda e, b: e.delete_task(now(), b["id_oppdrag"], W("Mamma")),
 }
+BOARD = board.Board()
+demo_board.fill(BOARD, NOW)
+for _arg in sys.argv[1:]:
+    if _arg.startswith("--folk="):  # flere i familien, for å se hvordan tavla tåler det
+        BOARD.people += [dict(p) for p in demo_board.MORE[:max(0, int(_arg[7:]) - 4)]]
+groceries = importlib.import_module("fo.groceries")
+for _n, _name in enumerate(("2 l melk", "Brød", "Bananer", "Kaffe", "Dopapir", "Norvegia", "4 yoghurt naturell", "Tannkrem", "Kattemat", "500 g kjøttdeig")):
+    BOARD.shopping.append({"id": str(_n), "name": W(_name), "done": _name in ("Bananer", "Norvegia")})
+BOARD.shop_for[W("kjøttdeig")] = ["Taco"]
+BOARD.bought = W({"Melk": 9, "Egg": 8, "Brød": 7, "Ost": 7, "Smør": 5, "Tomater": 5, "Yoghurt": 4, "Pålegg": 4, "Gulrøtter": 3, "Pasta": 3, "Juice": 3, "Vaskemiddel": 2, "Potetgull": 2})
+
+
+def shop(name: str):
+    def run(b):
+        now_ = BOARD.shopping
+        item = next((x for x in now_ if x["id"] == b.get("id")), None)
+        if name in ("add", "dinners"):
+            wanted = BOARD.ingredients(b["from"], int(b["days"])) if name == "dinners" else [(x, b.get("for") or "") for x in b.get("items") or [b["name"]]]
+            plan = BOARD.shop_plan(now_, wanted, fill=name == "dinners" or bool(b.get("fill")))
+            BOARD.shop_apply(plan)
+            return sum(p[0] in ("add", "done") for p in plan)
+        if name == "clear":
+            BOARD.shop_remove([x["id"] for x in now_ if x["done"]])
+        elif name == "order":
+            BOARD.shop_order(b["sections"])
+        elif item is None:
+            raise engine.EngineError("ukjent_vare", "Varen er ikke på lista lenger.")
+        elif name == "done":
+            if item["done"] != b["done"]:
+                BOARD.shop_bought(item["name"], back=not b["done"])
+            BOARD.shop_done(item["id"], b["done"])
+        elif name == "remove":
+            BOARD.shop_remove([item["id"]])
+        else:
+            BOARD.shop_apply([("edit", item["id"], groceries.text(b["name"], b.get("amount") or ""))])
+            BOARD.shop_place(b["name"], b.get("section"))
+        return None
+    return run
+
+
+def dinner(b) -> None:
+    BOARD.set_dinner(b["date"], b["name"], b.get("cook"))
+    if b.get("items") is not None and board.clean(b["name"]):
+        BOARD.save_dish(b["name"], b["items"])
+
+
+MINE: dict[str, dict] = {}  # avtaler lagt inn på tavla
+GONE: set[str] = set()
+
+
+def save_event(b) -> None:
+    event = board.read_event(b, [p["id"] for p in BOARD.people], OSLO)
+    if b.get("id"):
+        GONE.add(b["id"])
+        MINE.pop(b["id"], None)
+    key = f"ny-{len(MINE) + len(GONE)}"
+    MINE[key] = {"id": key, **event}
+
+
+def drop_event(b) -> None:
+    GONE.add(str(b["id"]))
+    MINE.pop(str(b["id"]), None)
+
+
+PHOTOS: dict[str, bytes] = {}
+GATE = {"token": None, "until": 0.0, "fails": 0}
+
+
+def people() -> list[dict]:
+    return [{**p, "photo": p.get("photo"), "home": p["id"] not in demo_board.AWAY, "where": demo_board.AWAY.get(p["id"])} for p in BOARD.people]
+
+
+def save_person(b) -> None:
+    person = BOARD.save_person(b)
+    photo = b.get("photo")
+    if photo == "":
+        PHOTOS.pop(person["id"], None)
+        person.pop("photo", None)
+    elif isinstance(photo, str) and photo.startswith("data:image/png;base64,") and len(photo) < 900_000:
+        PHOTOS[person["id"]] = base64.b64decode(photo.split(",", 1)[1])
+        person["photo"] = secrets.token_hex(4)  # nytt nummer, så nettleseren henter det nye bildet
+
+
+def fetch_school(b) -> list[dict]:
+    name = school.slug(b.get("place") or "")
+    if not name:
+        raise engine.EngineError("mangler_kommune", "Skriv hvilken kommune dere bor i.")
+    try:
+        with urllib.request.urlopen(urllib.request.Request((school.SOURCE_COUNTY if b.get("kind") == "fylke" else school.SOURCE).format(name), headers={"User-Agent": "familie-oppdrag"}), timeout=10) as r:
+            text = r.read(500_000).decode("utf-8", "replace")
+    except urllib.error.HTTPError as err:
+        raise engine.EngineError("ukjent_kommune", "Fant ingen skolerute for den kommunen. Sjekk skrivemåten, eller legg inn dagene selv.") from err
+    except OSError as err:
+        raise engine.EngineError("ikke_kontakt", "Får ikke kontakt med skoleruta nå. Prøv igjen senere.") from err
+    return school.free_periods(school.parse_ics(text), now().date())
+
+
+def import_free(b) -> int:
+    n = sum(BOARD.add_free(x["name"], x["first"], x["last"], b.get("people"), "skolerute") is not None for x in b["items"][:60])
+    BOARD.remember_school(b.get("source"), b.get("people") or [], b.get("all"))
+    return n
+
+
+def waiting() -> list[dict]:
+    out = []
+    for key, (name, e) in KIDS.items():
+        rp = e.replay(now())
+        for kind, part, ident, title in (("oppdrag", "subs", "sid", "task_name"), ("sparing", "carries", "rid", None), ("bok", "books", "bid", "title")):
+            for x in rp[part].values():
+                if x["status"] == "venter":
+                    out.append({"kind": kind, "id": x[ident], "kid": key, "name": name, "title": x[title] if title else f"Spare {x['minutes']} min", "ts": x["ts"],
+                                "minutes": x.get("minutes") if kind == "oppdrag" and e.settings["screen_time"] else None,
+                                "kr": x.get("kr") if kind == "oppdrag" else e.settings["book_bonus_kr"] if kind == "bok" else None, "message": x.get("message", "")})
+    return sorted(out, key=lambda x: x["ts"])
+
+
+def decide(b) -> None:
+    e, yes = KIDS[b["kid"]][1], bool(b["yes"])
+    if b["kind"] == "oppdrag":
+        e.approve_task(now(), b["id"], W("Mamma")) if yes else e.reject_task(now(), b["id"], W("Mamma"), board.clean(b.get("reason")))
+    elif b["kind"] == "bok":
+        e.decide_book(now(), b["id"], W("Mamma"), yes, True)
+    else:
+        e.decide_carryover(now(), b["id"], W("Mamma"), yes)
+
+
+def kids_view(parent: bool = False) -> list[dict]:
+    out = []
+    for key, (name, e) in KIDS.items():
+        s = e.summary(now())
+        out.append({"id": key, "name": name, "screen_time": s["screen_time"], "minutes": s["remaining_minutes"], "kr_today": s["kr_today"], "kr_week": s["kr_week_total"],
+                    "owed": s["kr_week_total"] - s["kr_paid_out_week"], "session": s["active_session"], "ready": sum(t["available"] for t in e.task_list(now())),
+                    "waiting": sum(x["kid"] == key for x in waiting()), **({"tasks": list(e.tasks.values())} if parent else {})})
+    return out
+
+
+def unlock(b) -> dict:
+    if GATE["fails"] >= 5:
+        raise engine.EngineError("last", "For mange forsøk. Vent ti minutter og prøv igjen.")
+    if b.get("pin") != "2468":
+        GATE["fails"] += 1
+        raise engine.EngineError("feil_pin", "Feil PIN.")
+    GATE.update(token=secrets.token_hex(16), until=time.monotonic() + 300, fails=0)
+    return {"token": GATE["token"]}
+
+
+def pickups(first: date, days: int) -> list[dict]:
+    return waste.merge([*BOARD.waste["items"], *waste.expand(BOARD.waste["plans"], first, days)], first, days, BOARD.waste["colors"])
+
+
+def waste_view() -> dict:
+    ahead: dict[str, dict] = {}
+    for x in pickups(now().date(), 90):
+        ahead.setdefault(x["kind"], x)
+    return {"address": BOARD.waste["address"], "plans": BOARD.waste["plans"], "next": list(ahead.values()), "calendars": [], "lookup": True, "remind": {k: BOARD.remind[k] for k in ("on", "time")}, "phones": 1,
+            "kinds": [{"id": k, "name": v[0], "color": BOARD.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)]}
+
+
+def waste_address(b) -> None:
+    BOARD.waste["address"] = {"id": b["id"], "name": b["name"]} if b.get("id") else None
+    BOARD.waste["items"] = [{"date": (now().date() + timedelta(days=5)).isoformat(), "name": "Glass- og metallemballasje"}] if b.get("id") else []
+
+
+PARENT_BOARD = {
+    "stop/search": lambda b: [{"id": f"demo{n}", "name": f"{b['text'].title()} {x}".strip(), "place": W("Demobyen"), "modes": [m]} for n, (x, m) in enumerate((("", "buss"), (W("skole"), "buss"), (W("stasjon"), "tog")))],
+    "stop/routes": lambda b: transport.routes(TRIPS(NOW)), "stop": lambda b: BOARD.save_stop(b, "entur") and None, "stop/delete": lambda b: BOARD.delete_stop(b["id"]),
+    "waste/search": lambda b: [{"id": f"demo{n}", "name": f"{b['text'].title()} {n}"} for n in (1, 2, 3)], "waste/address": waste_address, "waste/plan": lambda b: BOARD.save_waste_plan(b),
+    "waste/plan/delete": lambda b: BOARD.delete_waste_plan(b["id"]), "waste/color": lambda b: BOARD.waste_color(b["kind"], b["color"]),
+    "decide": decide, "bonus": lambda b: KIDS[b["kid"]][1].grant_bonus(now(), int(b["minutes"]), "", W("Mamma")) and None, "payout": lambda b: KIDS[b["kid"]][1].mark_payout(now(), W("Mamma")) and None,
+    "task": lambda b: KIDS[b["kid"]][1].upsert_task(now(), b["task"], W("Mamma")) and None, "task/delete": lambda b: KIDS[b["kid"]][1].delete_task(now(), b["id"], W("Mamma")),
+    "person": save_person, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
+    "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
+    "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
+    "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
+}
+PICTURES: list = list(range(5))
+CALENDARS = [{"id": "calendar.familien", "name": W("Familien"), "on": True, "private": False, "from": "google", "add": True, "change": True}, {"id": "calendar.jobb", "name": W("Jobb"), "on": True, "private": True, "from": "caldav", "add": True, "change": False},
+             {"id": "calendar.fotball", "name": W("Fotball"), "on": False, "private": False, "from": "remote_calendar", "add": False, "change": False}]
+
+
+def choose(b) -> None:
+    for c in CALENDARS:
+        c.update(on=c["id"] in b["calendars"], private=c["id"] in b["private"])
+
+
+def new_calendar(b) -> None:
+    CALENDARS.append({"id": f"calendar.ny{len(CALENDARS)}", "name": b["name"], "on": True, "private": False, "from": "local_calendar", "add": True, "change": True})
+
+
+def feed_view() -> dict:
+    f = BOARD.feed
+    return {"on": f["on"], "parts": f["parts"], "home": f["on"] and f"http://homeassistant.local:8123/api/familie_oppdrag/kalender/{f['token']}.ics" or None, "away": f["on"] and f"https://demo.example/api/familie_oppdrag/kalender/{f['token']}.ics" or None}
+
+
+if "--ny" in sys.argv:  # en familie som nettopp har begynt
+    BOARD.stops, BOARD.free, BOARD.waste["plans"], BOARD.theme = [], [], [], "linja"
+    CALENDARS.clear()
+    for _p in BOARD.people:
+        _p.pop("school", None)
+BOARD.country = SET["country"]
+PARENT_BOARD.update({"calendars": choose, "calendar/new": new_calendar, "feed": lambda b: BOARD.set_feed(b), "guide": lambda b: BOARD.set_guide(b), "free/offer": lambda b: BOARD.answer_school(b["id"], b["yes"]), "free/check": lambda b: 0, "free/forget": lambda b: BOARD.forget_school(b["id"])})
+
+
+BOARD_CALLS = {
+    "remember": lambda b: BOARD.save_remember(b), "remember/delete": lambda b: BOARD.delete_remember(b["id"]), "remember/done": lambda b: BOARD.tick(b["date"], b["id"], b["done"]),
+    "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
+    "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
+    "dinner": dinner,
+    **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
+}
+
+
+def board_state(week: str | None = None, **extra) -> dict:
+    t = now()
+    monday = date.fromisoformat(week) if week else t.date() - timedelta(days=t.weekday())
+    return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], "weather": demo_board.weather(t), "dinner_time": "17:00",
+            "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
+            "waiting": len(waiting()), **BOARD.view(t), **BOARD.shop_view(BOARD.shopping), **extra}
+
+
 INDEX = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Familie-oppdrag</title>
-<body style="font:20px system-ui;padding:40px"><h1>Familie-oppdrag, demo</h1><p><a href="/barn/">Barnesiden</a></p>
+<body style="font:20px system-ui;padding:40px"><h1>Familie-oppdrag, demo</h1><h2>Familietavla</h2><p style="line-height:2.4"><a href="/tavle/?drakt=huset">Huset</a><br><a href="/tavle/?drakt=fargene">Fargene</a><br>
+<a href="/tavle/?drakt=dognet">Døgnet</a><br><a href="/tavle/">Tidslinja</a></p><h2>Oppdrag</h2><p><a href="/barn/">Barnesiden</a></p>
 <p><a href="/voksen/">Foreldresiden</a> (PIN 2468)</p><p>Alt er oppdiktet, og ingenting lagres.</p>"""
 PARENT = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Foreldre</title>
 <style>:root{--primary-color:#1f6f5c;--primary-background-color:#f6f3ec;--card-background-color:#fff;--primary-text-color:#1f2a37;
 --secondary-text-color:#5b6472;--divider-color:#e5dfd0;--error-color:#b4402e;--paper-font-body1_-_font-family:system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{--primary-color:#4fb59b;--primary-background-color:#12181b;--card-background-color:#1c2529;
 --primary-text-color:#eef2f1;--secondary-text-color:#a3b0b2;--divider-color:#2d383c}}
-html,body{margin:0;height:100%;background:var(--primary-background-color)}</style><script src="/panel.js"></script><script>
+html,body{margin:0;height:100%;background:var(--primary-background-color)}</style><script>window.FO_MAPPE="/tavle/";window.SET=SETT;</script><script src="/panel.js"></script><script>
 var open=location.hash==="#apen",p=document.createElement("familie-oppdrag-panel");
 p.hass={callWS:function(m){var t=m.type.split("/")[1];
-if(t==="pin_status")return Promise.resolve({has_pin:true,unlocked:open});
+if(t==="pin_status")return Promise.resolve(Object.assign({has_pin:true,unlocked:open},window.SET));
 if(t==="pin_lock"){open=false;return Promise.resolve({})}
 if(t==="pin_unlock")return m.pin==="2468"?Promise.resolve({}):Promise.reject({message:"Feil PIN."});
 return fetch("/ws/"+t,{method:"POST",body:JSON.stringify(m)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})}};
@@ -166,18 +435,56 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
-        pages = {"/": lambda: INDEX, "/voksen/": lambda: PARENT, "/barn/": lambda: (ROOT / "frontend/barn.html").read_bytes()}
+        pages = {"/": lambda: INDEX, "/voksen/": lambda: PARENT, "/barn/": lambda: (ROOT / "frontend/barn.html").read_bytes(),
+                 "/tavle/": lambda: (ROOT / "frontend/tavle.html").read_bytes(), "/tavle/barn.html": lambda: (ROOT / "frontend/barn.html").read_bytes()}
         if path in pages:
-            self.reply(pages[path](), kind="text/html")
+            page = pages[path]()
+            self.reply(page.replace("SETT", json.dumps(SET)) if isinstance(page, str) else page, kind="text/html")
         elif path == "/panel.js":
             self.reply((ROOT / "frontend/panel.js").read_bytes(), kind="text/javascript")
+        elif path.endswith("/sprak.js"):
+            self.reply((ROOT / "frontend/sprak.js").read_bytes(), kind="text/javascript")
+        elif "/sprak/" in path and (ROOT / "frontend/sprak" / Path(path).name).is_file():
+            self.reply((ROOT / "frontend/sprak" / Path(path).name).read_bytes())
         elif path == "/api/familie_oppdrag/barn/state":
             self.reply(snapshot(self.kid()))
+        elif path.startswith("/tavle/tavle/") and (ROOT / "frontend/tavle" / Path(path).name).is_file():
+            kind = {".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".jpg": "image/jpeg"}.get(Path(path).suffix, "text/plain")
+            self.reply((ROOT / "frontend/tavle" / Path(path).name).read_bytes(), kind=kind)
+        elif path.startswith("/api/familie_oppdrag/tavle/bilde/") and Path(path).name in PHOTOS:
+            self.reply(PHOTOS[Path(path).name], kind="image/png")
+        elif path == "/api/familie_oppdrag/tavle/vis":
+            self.reply([str(n) for n in range(len(PICTURES))])
+        elif path.startswith(("/api/familie_oppdrag/tavle/vis/", "/api/familie_oppdrag/tavle/liten/")):
+            x = PICTURES[int(Path(path).name)]
+            self.reply(demo_board.picture(x), kind="image/svg+xml") if isinstance(x, int) else self.reply(base64.b64decode(x.split(",", 1)[1]), kind="image/jpeg")
+        elif path == "/api/familie_oppdrag/tavle/varer":
+            self.reply([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in (groceries.NORSK if SET["lang"] == "nb" else groceries.ENGLISH).items()])
+        elif path == "/api/familie_oppdrag/tavle/state":
+            self.reply(board_state(self.week()))
         else:
             self.reply({}, 404)
 
+    def week(self):
+        return (parse_qs(urlsplit(self.path).query).get("uke") or [None])[0]
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        if self.path.startswith("/api/familie_oppdrag/tavle/"):
+            name = urlsplit(self.path).path.split("/tavle/")[1]
+            try:
+                if name == "pin":
+                    return self.reply(unlock(body))
+                if name.startswith("voksen/"):
+                    if not GATE["token"] or self.headers.get("X-Tavle") != GATE["token"] or time.monotonic() > GATE["until"]:
+                        return self.reply({"code": "pin_kreves", "message": "Tast PIN-koden på nytt."}, 401)
+                    GATE["until"] = time.monotonic() + 300
+                    res = PARENT_BOARD[name[7:]](body)
+                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "schools": BOARD.schools, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
+                added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
+                return self.reply(board_state(self.week(), added=added if isinstance(added, int) else 0))
+            except engine.EngineError as err:
+                return self.reply({"code": err.code, "message": err.message}, 400)
         child = self.path.startswith("/api/familie_oppdrag/barn/")
         path = urlsplit(self.path).path
         name = path.split("/barn/")[1] if child else path[4:]
@@ -196,6 +503,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    port = int(args[0]) if args else 8099
+    DARK = "--mork" in sys.argv
+    host = "0.0.0.0" if "--nett" in sys.argv else "127.0.0.1"
     print(f"Åpne http://127.0.0.1:{port}/  (Ctrl+C stopper)")
-    HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    ThreadingHTTPServer((host, port), Handler).serve_forever()

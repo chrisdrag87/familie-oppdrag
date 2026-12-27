@@ -1,10 +1,12 @@
 # Installasjon
 
+**Norsk** · [English](en/INSTALL.md)
+
 Du trenger Home Assistant 2026.8 eller nyere, og HACS hvis du vil ha oppdateringer derfra. Prøvd på Home Assistant 2026.12.
 
 ## 1. Legg inn integrasjonen
 
-Følg stegene i [README](../README.md#installer).
+Følg stegene i [README](../README.nb.md#installer).
 
 Uten HACS: kopier mappen `custom_components/familie_oppdrag` til `config/custom_components/`, start Home Assistant på nytt, og legg til integrasjonen.
 
@@ -16,6 +18,7 @@ Uten HACS: kopier mappen `custom_components/familie_oppdrag` til `config/custom_
 |---|---|---|
 | Hvem barnet kan spørre | `Mamma, Pappa` | Navnene barnet ser på siden sin |
 | Foreldre | velg brukere | Bare disse kan godkjenne. Velger du ingen, gjelder administratorene |
+| Språk | `Auto` | Språket på sidene, tavla og varslene. Auto følger Home Assistant |
 | Varsler til foreldrene | `mobile_app_mammas_telefon` | Hvem som får beskjed når barnet melder noe |
 
 Barnets egen telefon legges inn på barnet, med **tannhjulet** ved barnet: skriv for eksempel `mobile_app_barnets_telefon`. Da får barnet beskjed ti minutter før tiden er ute, og når den er ute.
@@ -30,7 +33,11 @@ Prøv det: meld et oppdrag fra barnets side, og godkjenn det fra varselet.
 
 Følg [guiden for konsoller](KONSOLLER.md). Du kan hoppe over dette og gjøre det senere.
 
-## 5. Gi barnet siden sin
+## 5. Sett opp familietavla
+
+Følg [guiden for tavla](TAVLA.md), og heng den gjerne opp på et [gammelt nettbrett](NETTBRETT.md).
+
+## 6. Gi barnet siden sin
 
 **På barnets telefon:** installer Home Assistant-appen og logg inn med en egen, vanlig bruker til barnet, ikke en administrator. Siden ligger i menyen under barnets navn.
 
@@ -48,12 +55,14 @@ Siden krever ingen innlogging hjemme, og virker bare der. Med flere barn velger 
 
 Dette trenger du bare hvis barnesiden skal være en del av et dashbord du allerede har på en webserver.
 
-1. Kopier `custom_components/familie_oppdrag/frontend/barn.html` til webserveren, for eksempel som `/barn/index.html`.
+1. Kopier `custom_components/familie_oppdrag/frontend/barn.html`, og `sprak.js` med mappen `sprak`, til webserveren, for eksempel som `/barn/index.html`.
 2. Legg [`nginx-barn.conf`](nginx-barn.conf) i server-blokken, og bytt ut adressen. Den slipper bare barnets API gjennom.
 3. Vil du ha en **Hjem**-knapp tilbake til dashbordet, skriver du adressen i linjen `<meta name="hjem" content="">` øverst i kopien.
 
-Kopien blir ikke oppdatert av HACS. Kopier filen på nytt etter hver oppdatering.
+Kopien blir ikke oppdatert av HACS. Kopier filene på nytt etter hver oppdatering.
 
 ## Oppdatere
 
 Oppdater i HACS og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Fra 0.4 til 0.5 lages det også en kopi i `config/familie_oppdrag/kopi-for-0.5.0`. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.
+
+**Fra 0.5 til 0.6:** familietavla er av til du slår den på, og språket er norsk til du bytter det.

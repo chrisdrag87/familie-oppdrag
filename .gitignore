@@ -8,3 +8,6 @@ secrets.yaml
 *.token
 *.key
 historikk.jsonl
+_site/
+package/
+pyodide-*.tgz

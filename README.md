@@ -1,163 +1,232 @@
-![Familie-oppdrag: barnet gjør et oppdrag, en voksen godkjenner, og det blir skjermtid og ukepenger](docs/img/forside.png)
+![Familie-oppdrag: a family board on a tablet and a phone, with who is home, the calendar, dinner, the bus and things to remember](docs/img/en/forside.png)
 
 # Familie-oppdrag
 
-[![HACS](https://img.shields.io/badge/HACS-egendefinert-1f6f5c)](https://hacs.xyz) [![Utgave](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=utgave)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Kontroll](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-fbd35c)](LICENSE)
+[![HACS](https://img.shields.io/badge/HACS-custom-1f6f5c)](https://hacs.xyz) [![Release](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=release)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Checks](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-fbd35c)](LICENSE)
 
-Oppdrag, skjermtid og ukepenger for barna i familien, som integrasjon i Home Assistant. Barnet melder fra når et oppdrag er gjort. En voksen godkjenner fra mobilen, og da kommer minuttene og kronene. Ingenting blir godkjent av seg selv.
+**English** · [Norsk](README.nb.md)
 
-*A chores, screen time and pocket money integration for Home Assistant. The setup is available in English, but the pages for the child and the parents are in Norwegian only.*
+A family board, chores, screen time and pocket money for Home Assistant. Put it on an old tablet in the kitchen, on your phone or on the wall.
 
-<p align="center"><img src="docs/img/slik-virker-det.gif" width="800" alt="Alex melder at bordet er dekket, en voksen godkjenner på telefonen, og Alex får ti minutter og fem kroner"></p>
+### [▶ Try it in your browser](https://chrisdrag87.github.io/familie-oppdrag/?lang=en)
 
-**Innhold:** [Installer](#installer) · [Flere barn](#flere-barn) · [Barnets side](#barnets-side) · [De voksnes side](#de-voksnes-side) · [Reglene](#reglene) · [Auto-stopp](#auto-stopp) · [Feilsøking](#feilsøking) · [Personvern](#personvern) · [For utviklere](#for-utviklere)
+The demo runs the real thing with a made-up family. Nothing to install, and nothing is saved. The PIN is 2468.
 
-## Installer
-
-[![Åpne repoet i HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
-
-1. Trykk på knappen over. Eller åpne HACS, velg **Egendefinerte repositorier** i menyen med tre prikker, og legg til `https://github.com/chrisdrag87/familie-oppdrag` med typen **Integrasjon**.
-2. Last ned **Familie-oppdrag**, og start Home Assistant på nytt.
-3. Gå til **Innstillinger → Enheter og tjenester → Legg til integrasjon**, og søk etter **Familie-oppdrag**.
-4. Skriv barnets fornavn og hvem barnet kan spørre. Velg om barnet skal ha skjermtid, og hvilke skjermer det bruker.
-5. Sett opp [auto-stopp](docs/KONSOLLER.md) med tannhjulet ved hver skjerm.
-6. Har du flere barn, trykker du **Legg til barn**.
-
-Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voksne. Varsler, tilgang og oppsett av et eget nettbrett står i [installasjonsguiden](docs/INSTALL.md).
-
-## Flere barn
-
-![Hvem er du: barna velger navnet sitt, og hvert barn har sine egne oppdrag](docs/img/flere-barn.png)
-
-Hvert barn har egne oppdrag, penger, regler og historikk, og en egen side i menyen. På et felles nettbrett velger barnet navnet sitt først. Etter to minutter uten bruk går siden tilbake til navnene.
-
-**Skjermtid er valgfritt for hvert barn.** Uten skjermtid gir oppdrag bare penger, og alt om skjermer er skjult. Du kan slå det på når barnet blir større.
-
-Navn og regler endres med **tannhjulet** ved siden av barnet. Fjerner du et barn, blir historikken liggende i `config/familie_oppdrag`.
-
-## Barnets side
-
-![Barnets fire faner: Oppdrag, Spille, Bok og Historikk](docs/img/barnesiden.png)
-
-| Fane | Hva barnet gjør der |
+| | |
 |---|---|
-| **Oppdrag** | Ser hva hvert oppdrag gir, og trykker **Jeg er ferdig**. Kan skrive en liten beskjed. |
-| **Spille** | Velger skjerm og hvor lenge, og starter tiden. Stopper barnet tidligere, kommer resten tilbake. Kan også be om å spare tid til i morgen. |
-| **Bok** | Melder en bok som er lest ferdig, for å få bokbonus. |
-| **Historikk** | Ser hva som er godkjent, brukt og betalt ut. |
+| **[Family board](#family-board)** | Who is home, calendar, dinner, shopping list, bus, bins, reminders and photos on one page |
+| **[Chores](#chores-and-pocket-money)** | The child reports, an adult approves, and it becomes screen time and pocket money |
+| **[Auto-stop](#auto-stop)** | Switch, PlayStation, Xbox, Apple TV and TV stop when the time is up |
+| **Easy to set up** | A page on the board takes you through it in about ten minutes |
+| **Yours** | Everything is stored in your own Home Assistant. Made for old tablets too, down to Safari 12 |
 
-Siden er laget for å virke på gamle nettbrett også, helt ned til Safari 12. Et nettbrett som ellers ville ligget i en skuff, holder fint.
+The name is Norwegian for "family chores". Everything is available in English and Norwegian, and you can [add your own language](docs/en/TRANSLATE.md).
 
-## De voksnes side
+**On this page:** [Install](#install) · [Family board](#family-board) · [Chores and pocket money](#chores-and-pocket-money) · [Auto-stop](#auto-stop) · [All the guides](#all-the-guides) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [For developers](#for-developers)
 
-![De voksnes side på telefon: PIN, godkjenning, oppdrag og skjermer](docs/img/foreldresiden.png)
+## Install
 
-Den første voksne som åpner siden, velger en PIN på 4 til 8 siffer.
+[![Open the repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
 
-- **Godkjenn:** oppdrag, bøker og sparing som venter. Her gir du også bonustid.
-- **Oppdrag:** lag, endre, slå av og slett oppdrag. Ti vanlige oppdrag ligger klare fra start.
-- **Uke:** hva du skylder, og en knapp for å markere at du har betalt. Integrasjonen flytter ingen penger.
-- **Navnene øverst:** bytt barn. Tallet viser hvor mye som venter.
-- **Skjermer:** hvilke som stopper av seg selv, og en knapp for når en voksen skal bruke dem.
+1. Press the button above. Or open HACS, choose **Custom repositories** in the three-dot menu, and add `https://github.com/chrisdrag87/familie-oppdrag` with the type **Integration**.
+2. Download **Familie-oppdrag**, and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration**, and search for **Familie-oppdrag**.
+4. Enter the child's first name and who the child can ask. Choose whether the child has screen time, and which screens it uses.
+5. Set up [auto-stop](docs/en/CONSOLES.md) with the gear next to each screen.
+6. If you have more children, press **Add child**.
+7. Open **Family** in the sidebar and then **Parents**. **Get started** takes you through the [family board](docs/en/BOARD.md) in about ten minutes.
 
-Med varsler satt opp får du beskjed med en gang barnet melder noe, og kan godkjenne rett fra varselet.
+The sidebar gets one item with each child's name, and **Parents** for the adults. Notifications, access and a separate tablet are covered in the [installation guide](docs/en/INSTALL.md).
 
-## Reglene
+## Family board
 
-Hvert barn har sine egne regler. De endres under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet ved barnet**.
+![The family board on a tablet and a phone, with calendar, dinner, bus and things to remember](docs/img/en/tavla.png)
 
-| Regel | Fra start |
+One page for the whole family, for the kitchen tablet, your phone or a screen on the wall.
+
+- **Today:** who is home, what is happening, dinner, the next bus, the bins and what to bring tomorrow.
+- **Calendar:** sync both ways with Google, or use iCloud or a calendar on the board. School disappears by itself on days off. Type "Dentist Alex Friday 2:30 pm" and the rest is filled in. Tap an event to see its address and description.
+- **Dinner and shopping list:** choose a dish and send its items straight to the list, sorted the way your shop is.
+- **Chores:** the kids open their own page.
+- **Parents, behind a PIN:** approve, add days off and messages, and change everything on the board.
+
+![Calendar, dinner, shopping list and photo mode](docs/img/en/tavla-faner.png)
+
+There are [four looks](docs/en/LOOKS.md). The house is the one shown in this guide:
+
+![The house, The colours, The day and The line](docs/img/en/tavla-utseender.png)
+
+**[Get started with the board](docs/en/BOARD.md)** · [Calendars](docs/en/CALENDARS.md) · [Tablets and wall screens](docs/en/TABLET.md)
+
+## Chores and pocket money
+
+<p align="center"><img src="docs/img/en/slik-virker-det.gif" width="800" alt="Alex reports that the table is set, an adult approves on the phone, and Alex gets ten minutes and one pound"></p>
+
+The child reports a chore as done. An adult approves it from their phone, and only then do the minutes and the money arrive. Nothing approves itself.
+
+### The child's page
+
+![The child's four tabs: Chores, Play, Book and History](docs/img/en/barnesiden.png)
+
+| Tab | What the child does there |
 |---|---|
-| Gratis skjermtid hver dag | 20 min |
-| Mest skjermtid på én dag, medregnet gratistiden | 180 min |
-| Mest penger for oppdrag | 20 kr per dag, 100 kr per uke |
-| Bonus for en lest bok, utenom ukas maks | 50 kr |
-| Spare tid til neste dag | Høyst 30 min per dag og 60 min til sammen, varer i 7 dager |
-| Oppdrag i helgen | Gir skjermtid, men ikke penger |
+| **Chores** | Sees what each chore gives, and presses **I'm done**. Can add a short message. |
+| **Play** | Chooses a screen and for how long, and starts the time. If the child stops early, the rest comes back. Can also ask to save time for tomorrow. |
+| **Book** | Reports a finished book, to get the book bonus. |
+| **History** | Sees what has been approved, used and paid out. |
 
-- Når dagens maks for penger er nådd, gir oppdrag fortsatt skjermtid.
-- Bonustid fra en voksen kommer utenom dagsmaksen og gjelder bare samme dag.
-- Meldes samme bok to ganger, får den voksne beskjed om det før godkjenning.
-- Du kan bestemme at gratistiden bare gjelder noen av skjermene. De andre må barnet tjene seg opp til.
+### Several children
 
-## Auto-stopp
+![The children choose their name, each has their own chores, and the parents approve on the phone](docs/img/en/flere-barn.png)
 
-Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automasjoner. Trykk **Legg til skjerm**, velg typen og så enheten.
+Each child has their own chores, money, rules and history. **Screen time is optional for each child.** Without it, chores only give money, and everything about screens is hidden. You can turn it on when the child is older.
 
-| Skjerm | Hva som skjer når tiden er ute |
+Names and rules are changed with the **gear** next to the child. If you remove a child, the history stays in `config/familie_oppdrag`.
+
+### What the parents do
+
+![Approval, reminders, bus and bins, and school on the board](docs/img/en/tavla-foreldre.png)
+
+The first adult chooses a PIN of 4 to 8 digits. With notifications set up, you hear about it as soon as the child reports something, and can approve straight from the notification. The integration does not move any money: you mark it as paid when you have paid.
+
+<details><summary><b>There is also a separate page in the Home Assistant sidebar</b></summary>
+
+It is called **Parents**, and has the same PIN. It is handy if you only use chores and not the board. It also shows the whole week, and which screens stop by themselves.
+
+![The separate page for parents on a phone: PIN, approval, chores and screens](docs/img/en/foreldresiden.png)
+</details>
+
+### The rules
+
+Each child has their own rules. Change them under **Settings → Devices & services → Familie-oppdrag → the gear next to the child**.
+
+| Rule | From the start |
 |---|---|
-| Nintendo Switch | Den låses, og åpnes igjen når barnet starter godkjent tid |
-| PlayStation 5 og 4 | Den går i hvilemodus |
-| Xbox og Apple TV | De slås av |
-| TV, PC, nettbrett og annet | Det du velger slås av: TV-en, en smartplugg, wifi for enheten eller et skript |
+| Free screen time every day | 20 min |
+| Most screen time in one day, including the free time | 180 min |
+| Most money for chores | 3 per day and 15 per week, in your currency |
+| Bonus for a finished book, outside the weekly limit | 5 |
+| Saving time for the next day | At most 30 min per day and 60 min in total, lasts 7 days |
+| Chores at the weekend | Give screen time, but no money |
 
-- **Vakt:** skjermen kan også stoppes når den brukes uten godkjent tid.
-- **Voksne:** trykk **Jeg skal bruke den** på Foreldre-siden, så får du være i fred.
-- **Flere barn på samme skjerm:** den stoppes først når ingen av dem har tid igjen.
-- **Stopper den ikke,** får foreldrene varsel.
+The amounts are in whole units of the currency set in Home Assistant. Currencies where 5 is a small amount, such as Norwegian kroner, start higher.
 
-**[Guiden for konsoller](docs/KONSOLLER.md)** viser hvordan du får Switch, PlayStation 5 og 4, Xbox og Apple TV inn i Home Assistant. Setter du ikke opp auto-stopp, står det «Du stopper selv» på barnets side, og da er det tilliten hjemme som gjelder.
+- When the daily limit for money is reached, chores still give screen time.
+- Bonus time from an adult is outside the daily limit, and is only valid that day.
+- If the same book is reported twice, the adult is told before approving.
+- You can decide that the free time only counts for some of the screens. The child must earn time for the others.
 
-## Feilsøking
+## Auto-stop
 
-<details><summary><b>Barnets side sier «Får ikke kontakt»</b></summary>
+The integration stops the screens itself when the time is up. You do not need any automations. Press **Add screen**, choose the type and then the device.
 
-Åpnes siden utenfor Home Assistant, må nettbrettet nå Home Assistant på nettverket hjemme. Bruker du en egen webserver, må den sende videre `/api/familie_oppdrag/barn/`. Se [installasjonsguiden](docs/INSTALL.md#eget-nettbrett).
+| Screen | What happens when the time is up |
+|---|---|
+| Nintendo Switch | It locks, and opens again when the child starts approved time |
+| PlayStation 5 and 4 | It goes into rest mode |
+| Xbox and Apple TV | They turn off |
+| TV, PC, tablet and others | What you choose is turned off: the TV, a smart plug, Wi-Fi for the device, or a script |
+
+- **Guard:** the screen can also be stopped when it is used without approved time.
+- **Adults:** press **I'm going to use it** on the parents' page, and you are left in peace.
+- **Several children on one screen:** it stops only when none of them has time left.
+- **If it does not stop,** the parents get a notification.
+
+The **[guide for consoles](docs/en/CONSOLES.md)** shows how to get Switch, PlayStation 5 and 4, Xbox and Apple TV into Home Assistant. Without auto-stop, the child's page says "You stop it", and it is down to trust.
+
+## All the guides
+
+| Guide | What it covers |
+|---|---|
+| [Installation](docs/en/INSTALL.md) | HACS, adults, notifications, PIN and the child's page |
+| [Family board](docs/en/BOARD.md) | Setup step by step, all the tabs, and what the parents control |
+| [Calendars](docs/en/CALENDARS.md) | Google, iCloud, sync with your phones, and the board in your phone's calendar |
+| [Looks](docs/en/LOOKS.md) | The four looks, day and evening |
+| [Tablets and wall screens](docs/en/TABLET.md) | iPad, Android, old tablets, and how to look after the battery |
+| [Consoles and auto-stop](docs/en/CONSOLES.md) | Switch, PlayStation 5 and 4, Xbox, Apple TV, TV and PC |
+| [Your own automations](docs/en/DEVICES.md) | Sensors, events and actions, with examples |
+| [Security](docs/en/SECURITY.md) | Who can do what, and exactly what goes online |
+| [Backup](docs/en/BACKUP.md) | What is stored where, and how to restore |
+| [Translate](docs/en/TRANSLATE.md) | Add your own language with one file |
+
+## Troubleshooting
+
+<details><summary><b>The child's page cannot connect</b></summary>
+
+If the page is opened outside Home Assistant, the tablet must reach Home Assistant on your home network. If you use your own web server, it must pass on `/api/familie_oppdrag/barn/`. See the [installation guide](docs/en/INSTALL.md#a-separate-tablet).
 </details>
-<details><summary><b>Barnets side sier «Utenfor hjemmet må du åpne siden i Home Assistant»</b></summary>
+<details><summary><b>The child's page only works at home</b></summary>
 
-Åpne siden fra menyen i Home Assistant-appen, der barnet er logget inn. Uten innlogging virker den bare på nettverket hjemme.
+Away from home, open the page from the menu in the Home Assistant app, where the child is logged in. Without a login it only works on your home network.
 </details>
-<details><summary><b>Jeg får ikke varsler</b></summary>
+<details><summary><b>The calendar is empty, or does not accept events</b></summary>
 
-Sjekk navnet på varseltjenesten i **tannhjulet** på integrasjonen. Du finner det under **Utviklerverktøy → Handlinger** ved å søke på `notify.mobile_app`. Skriv det uten `notify.` foran, og med komma mellom flere telefoner.
+See [When the calendar does not do what you want](docs/en/CALENDARS.md#when-the-calendar-does-not-do-what-you-want).
 </details>
-<details><summary><b>Knappene i varselet gjør ingenting</b></summary>
+<details><summary><b>The board does not open on the tablet</b></summary>
 
-Telefonen må være logget inn som en av brukerne du har valgt som forelder. Er ingen valgt, må det være en administrator.
+See [When the page does not open](docs/en/TABLET.md#when-the-page-does-not-open).
 </details>
-<details><summary><b>Jeg har glemt PIN-koden</b></summary>
+<details><summary><b>The pages are in the wrong language</b></summary>
 
-Kjør handlingen `familie_oppdrag.reset_pin` under **Utviklerverktøy → Handlinger** som administrator. Neste voksne som åpner siden, velger en ny.
+Open the **gear** on the integration, choose **Adults, access and notifications**, and change **Language**. If you installed a version before 0.6, it stays in Norwegian until you change it.
 </details>
-<details><summary><b>Minuttene kan ikke brukes på en av skjermene</b></summary>
+<details><summary><b>I get no notifications</b></summary>
 
-Da er bare gratistiden igjen, og den er ikke tillatt på den skjermen. Åpne skjermen med tannhjulet, og se «Gratistiden kan brukes her».
+Open the **gear** on the integration, and check that your phone is chosen under **Notifications to the parents**. If it is not in the list, open the Home Assistant app on the phone first.
 </details>
-<details><summary><b>Skjermen stopper ikke</b></summary>
+<details><summary><b>The buttons in the notification do nothing</b></summary>
 
-Se [Når noe ikke stopper](docs/KONSOLLER.md#når-noe-ikke-stopper).
+The phone must be logged in as one of the users you chose as a parent. If none is chosen, it must be an administrator.
 </details>
-<details><summary><b>Siden ser gammel ut etter en oppdatering</b></summary>
+<details><summary><b>I forgot the PIN</b></summary>
 
-Start Home Assistant på nytt og last siden på nytt. I appen: dra siden ned, eller lukk appen helt.
+Run the action `familie_oppdrag.reset_pin` under **Developer tools → Actions** as an administrator. The next adult who opens the page chooses a new one.
+</details>
+<details><summary><b>The minutes cannot be used on one of the screens</b></summary>
+
+Then only the free time is left, and it is not allowed on that screen. Open the screen with the gear, and look at "The free time can be used here".
+</details>
+<details><summary><b>The screen does not stop</b></summary>
+
+See [When something does not stop](docs/en/CONSOLES.md#when-something-does-not-stop).
+</details>
+<details><summary><b>The page looks old after an update</b></summary>
+
+Restart Home Assistant and reload the page. In the app: pull the page down, or close the app completely.
 </details>
 
-## Personvern
+## Privacy
 
-- Alt lagres i ditt eget Home Assistant. Integrasjonen sender ingenting ut av huset, bortsett fra varslene du selv setter opp, som går gjennom Home Assistant-appen.
-- **Hjemme har barnets side ingen innlogging.** Alle på nettverket ditt kan se barnets fornavn, oppdrag og historikk, og melde oppdrag. De kan aldri godkjenne noe. Utenfra må man være logget inn i Home Assistant. Mer står på [sikkerhetssiden](docs/SIKKERHET.md).
-- De voksnes side krever både en Home Assistant-bruker og PIN, og begge deler kontrolleres på serveren.
+- Everything is stored in your own Home Assistant. Notifications go through the Home Assistant app.
+- The board fetches departures, collection days and school holidays from the internet only if you add them. Names, events, messages and photos are never sent there. [See exactly what is fetched](docs/en/SECURITY.md#what-is-fetched-from-the-internet).
+- **At home, the child's page has no login.** Everyone on your network can see the child's first name, chores and history, and report chores. They can never approve anything. Away from home you must be logged in to Home Assistant. There is more on the [security page](docs/en/SECURITY.md).
+- **The family board needs a login**, until you choose to open it for your home network.
+- The parents' page needs both a Home Assistant user and a PIN, and both are checked on the server.
 
-## For utviklere
+## For developers
 
-Prøv sidene uten Home Assistant, med en oppdiktet familie:
+The [online demo](https://chrisdrag87.github.io/familie-oppdrag/) is built from the real code by `tools/web/build.py`, and runs entirely in the browser.
+
+Try the pages without Home Assistant, with a made-up family:
 
 ```
-python3 tools/demo.py
+python3 tools/demo.py --sprak=en --land=US --valuta=USD
 ```
 
-| Hvor | Hva |
+| Where | What |
 |---|---|
-| `custom_components/familie_oppdrag/engine.py` | Regnskapet. Ren Python, uten Home Assistant |
-| `custom_components/familie_oppdrag/manager.py`, `api.py` | Lagring, varsler, barnets API og de voksnes kommandoer |
-| `custom_components/familie_oppdrag/control.py` | Auto-stopp og vakt for skjermene |
-| `custom_components/familie_oppdrag/frontend/` | De to sidene, uten byggesteg |
-| `tests/` | Kjør `python3 -m pytest -q` |
-| `tools/pictures.py` | Lager alle bildene her, bare med oppdiktet innhold |
+| `custom_components/familie_oppdrag/engine.py` | The accounts. Pure Python, without Home Assistant |
+| `custom_components/familie_oppdrag/manager.py`, `api.py` | Storage, notifications, the child's API and the parents' commands |
+| `custom_components/familie_oppdrag/control.py` | Auto-stop and guard for the screens |
+| `custom_components/familie_oppdrag/board.py`, `hub.py` | The family board: its content, and the link to calendars, weather, buses and bins |
+| `custom_components/familie_oppdrag/frontend/` | All the pages, with no build step |
+| `custom_components/familie_oppdrag/frontend/sprak/` | One file per language. [How to translate](docs/en/TRANSLATE.md) |
+| `tests/` | Run `python3 -m pytest -q` |
+| `tools/pictures.py` | Makes all the pictures here, with made-up content only |
 
-Feil og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues). Ta ikke med navn, bilder eller annet privat om barn. Endringene i hver utgave står i [CHANGELOG.md](CHANGELOG.md).
+The code and its comments are in Norwegian. Issues and ideas are welcome in English or Norwegian in [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues). Please leave out names, pictures and anything else private about children. The changes in each release are in [CHANGELOG.md](CHANGELOG.md).
 
-## Lisens
+## License
 
 [MIT](LICENSE)

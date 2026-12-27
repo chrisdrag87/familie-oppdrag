@@ -1,5 +1,7 @@
 # Sikkerhet
 
+**Norsk** · [English](en/SECURITY.md)
+
 ## Hvem kan hva
 
 | Hvem | Hvordan | Kan |
@@ -7,6 +9,7 @@
 | Barnet | Ingen innlogging hjemme, Home Assistant-bruker utenfra | Se status og historikk, melde oppdrag og bøker, starte og stoppe tid, be om å spare tid |
 | Voksne | Home Assistant-bruker valgt som forelder, og PIN | Godkjenne, gi bonustid, endre oppdrag, markere utbetaling, nullstille |
 | Voksne, fra varsel | Knapp i varselet | Godkjenne eller avvise det varselet gjelder. Krever ikke PIN |
+| Alle på tavla | Home Assistant-bruker, eller åpen hjemme hvis du velger det | Se og endre avtaler, middag, handleliste og ting å huske |
 | Administrator | Home Assistant-administrator | Det samme som voksne, og fjerne PIN-en |
 
 Reglene kontrolleres på serveren. Barnet kan ikke godkjenne noe eller endre saldoen, uansett hva som sendes fra nettbrettet.
@@ -18,6 +21,42 @@ På nettverket hjemme har barnets API (`/api/familie_oppdrag/barn/`) ingen innlo
 Utenfra kreves en innlogget Home Assistant-bruker. Det gjelder både Nabu Casa og adresser som ikke hører til et hjemmenett. Selve siden `barn.html` kan lastes uten innlogging, men den inneholder ingenting om familien.
 
 **Har du en egen proxy foran Home Assistant,** må den sende med hvor besøkende kommer fra (`X-Forwarded-For`), og være lagt inn under `trusted_proxies`. Ellers ser alle ut til å være hjemme.
+
+## Familietavla
+
+Tavla krever innlogging i Home Assistant. Du kan slå på **Åpen uten innlogging hjemme**, for nettbrett som ikke får logget inn. Da gjelder dette:
+
+- Alle på nettverket deres kan se avtaler med adresse og beskrivelse, bilder, beskjeder og hvem som er hjemme.
+- De kan også legge til, endre og fjerne avtaler, middager og varer.
+- Alt under **Foreldre** krever fortsatt PIN.
+- Utenfra kreves innlogging uansett.
+
+Foreldre med PIN kan velge hvilke av kalenderne i Home Assistant som vises. Kalendere som er satt til å bare vise «Opptatt», sendes til tavla uten tittel, sted og beskrivelse. Nettleseren får dem aldri.
+
+## Abonnementet til telefonen
+
+Abonnementet er av fra start. Slår dere det på, lages en lang, tilfeldig lenke. Google og Apple kan ikke logge inn, så lenken er selve nøkkelen, også utenfra.
+
+- Den gir bare det tavla lager selv: skoletider, fridager, middager og tømmedager. Avtaler fra kalenderne deres er aldri med, og ingenting kan endres.
+- Barnas fornavn og skoletider er med, men ikke navnet på skolen.
+- Bruker dere Google, henter og lagrer Google innholdet.
+- Lager dere en ny lenke, eller slår abonnementet av, slutter den gamle å virke med en gang.
+
+## Hva som hentes fra nettet
+
+Integrasjonen har ingen egen server og samler ikke inn noe. Tavla henter dette, og bare når du har lagt det inn:
+
+| Hva | Fra | Hva som sendes |
+|---|---|---|
+| Avganger i Norge | Entur | Holdeplassen. Når du søker: søkeordet og omtrentlig sted |
+| Avganger i andre land | [Transitous](https://transitous.org/) | Det samme |
+| Tømmedager i Trondheim | Trondheim Renholdsverk | Adressen du søker opp |
+| Skoleferier i Norge | skoleruta.com | Kommunen eller fylket |
+| Skoleferier og røde dager i andre land | [OpenHolidays API](https://www.openholidaysapi.org/) | Landet og regionen |
+
+Skoleferiene sjekkes én gang i uka så lenge de står under **Hentes av seg selv**. Omtrentlig sted er rundet av til rundt ti kilometer. Alle ser også IP-adressen din, som ved vanlig nettbruk. Trykker du **Åpne i kart** på en avtale, åpnes adressen i Google Maps.
+
+Navn, avtaler, beskjeder, bilder og oppdrag blir aldri sendt til disse tjenestene. Beskjeder du sender til en telefon, går gjennom Home Assistant-appen.
 
 ## PIN
 

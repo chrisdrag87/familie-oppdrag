@@ -1,0 +1,68 @@
+# Installation
+
+**English** · [Norsk](../INSTALL.md)
+
+You need Home Assistant 2026.8 or newer, and HACS if you want updates from there. Tested on Home Assistant 2026.12.
+
+## 1. Add the integration
+
+Follow the steps in the [README](../../README.md#install).
+
+Without HACS: copy the folder `custom_components/familie_oppdrag` to `config/custom_components/`, restart Home Assistant, and add the integration.
+
+## 2. Choose the adults, and set up notifications
+
+Open **Settings → Devices & services → Familie-oppdrag → the gear → Adults, access and notifications**.
+
+| Field | Example | What it does |
+|---|---|---|
+| Who the child can ask | `Mum, Dad` | The names the child sees on their page |
+| Parents | choose users | Only these can approve. If you choose none, administrators can |
+| Notifications to the parents | choose phones | Who is told when the child reports something |
+| Language | `Auto` | The language of the pages, the board and the notifications. Auto follows Home Assistant |
+
+The child's own phone is added on the child, with the **gear** next to the child. The child is then told ten minutes before the time is up, and when it is up.
+
+Try it: report a chore from the child's page, and approve it from the notification.
+
+## 3. Choose a PIN
+
+Open **Parents** in the sidebar. The first adult chooses the PIN, which is shared by all the adults.
+
+## 4. Set up auto-stop
+
+Follow the [guide for consoles](CONSOLES.md). You can skip this and do it later.
+
+## 5. Set up the family board
+
+Follow the [guide for the board](BOARD.md), and give an [old tablet](TABLET.md) a new job.
+
+## 6. Give the child their page
+
+**On the child's phone:** install the Home Assistant app and log in with a separate, ordinary user for the child, not an administrator. The page is in the sidebar under the child's name.
+
+### A separate tablet
+
+Open this address in the browser on the tablet, with the address of your own Home Assistant:
+
+```
+http://homeassistant.local:8123/familie_oppdrag_static/barn.html
+```
+
+The page needs no login at home, and only works there. With several children, they choose their name first. If the tablet belongs to one child, add the name: `barn.html?barn=Alex`. On an iPad you can put it on the Home Screen with **Share → Add to Home Screen**.
+
+### Through your own web server
+
+You only need this if the child's page is to be part of a dashboard you already have on a web server.
+
+1. Copy `custom_components/familie_oppdrag/frontend/barn.html` and the folder `sprak` with `sprak.js` to the web server, for example as `/barn/index.html`.
+2. Put [`nginx-barn.conf`](../nginx-barn.conf) in the server block, and change the address. It only lets the child's API through.
+3. If you want a **Home** button back to the dashboard, write its address in the line `<meta name="hjem" content="">` at the top of the copy.
+
+HACS does not update the copy. Copy the files again after each update.
+
+## Updating
+
+Update in HACS and restart Home Assistant. The accounts, the chores and the PIN come along. It is a good idea to make a [backup](BACKUP.md) first.
+
+**From 0.5 to 0.6:** the family board is off until you turn it on, and the language stays Norwegian until you change it.

@@ -10,28 +10,39 @@ from homeassistant.config_entries import (
     ConfigEntry, ConfigFlow, ConfigFlowResult, ConfigSubentryData, ConfigSubentryFlow, OptionsFlow, SubentryFlowResult,
 )
 from homeassistant.core import callback
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.selector import (
     BooleanSelector, DeviceFilterSelectorConfig, DeviceSelector, DeviceSelectorConfig, EntitySelector, EntitySelectorConfig, NumberSelector, NumberSelectorConfig,
-    NumberSelectorMode, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector,
+    NumberSelectorMode, QrCodeSelector, QrCodeSelectorConfig, QrErrorCorrectionLevel, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TimeSelector,
 )
 
 from .const import (
-    CONF_ADULTS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_CHILDREN, CONF_DEVICE, CONF_FREE, CONF_GUARD, CONF_KIND, CONF_NAME, CONF_NOTIFY,
-    CONF_OWN, CONF_PARENTS, CONF_REVERSE, CONF_SCREEN_TIME, CONF_STOP, CONF_WAKE, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
+    AUTO, CONF_LANGUAGE, CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_CHILDREN, CONF_DEVICE, CONF_DINNER_TIME, CONF_FREE, CONF_GUARD, CONF_KIND, CONF_NAME, CONF_NOTIFY,
+    CONF_OPEN, CONF_OWN, CONF_PARENTS, CONF_PRIVATE, CONF_REVERSE, CONF_SCREEN_TIME, CONF_SHOPPING, CONF_STOP, CONF_WAKE, CONF_WASTE, CONF_WEATHER, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
     MONEY_NUMBERS, MONEY_SWITCHES, NINTENDO, OTHER, STOP_DOMAINS, SUBENTRY_CHILD, SUBENTRY_SCREEN, TIME_NUMBERS, TIME_SWITCHES,
 )
 from .control import device_complete, device_entities, suggested_device
 from .engine import DEFAULT_SETTINGS
+from .language import NORWEGIAN, available, start_amounts
+from .manager import _services
 
-GUIDE = "https://github.com/chrisdrag87/familie-oppdrag/blob/main/docs/KONSOLLER.md"
-KIND_OPTIONS = [SelectOptionDict(value=k, label=v) for k, v in KINDS.items()]
+DOCS = "https://github.com/chrisdrag87/familie-oppdrag/blob/main/docs/"
+KIND_OPTIONS = [SelectOptionDict(value=k, label={"Mobil eller nettbrett": "Mobil eller nettbrett / Phone or tablet", "Annet": "Annet / Other"}.get(v, v)) for k, v in KINDS.items()]
 
 
-def _rule_fields(now: dict[str, Any], numbers: dict, switches: tuple) -> dict[Any, Any]:
+def _phones(hass: Any, now: Any) -> SelectSelector:
+    """Telefonene som har Home Assistant-appen. Andre varseltjenester kan skrives inn."""
+    options = [SelectOptionDict(value=n, label=n.removeprefix("mobile_app_").replace("_", " ").capitalize())
+               for n in sorted(hass.services.async_services_for_domain("notify")) if n.startswith("mobile_app_")]
+    options += [SelectOptionDict(value=n, label=n) for n in _services(now) if n not in {o["value"] for o in options}]
+    return SelectSelector(SelectSelectorConfig(options=options, multiple=True, custom_value=True, mode=SelectSelectorMode.DROPDOWN))
+
+
+def _rule_fields(now: dict[str, Any], numbers: dict, switches: tuple, currency: str = "NOK") -> dict[Any, Any]:
     fields: dict[Any, Any] = {}
     for key, (low, high, step, unit) in numbers.items():
         fields[vol.Required(key, default=now[key])] = NumberSelector(NumberSelectorConfig(
-            min=low, max=high, step=step, unit_of_measurement=unit, mode=NumberSelectorMode.BOX))
+            min=low, max=high, step=step, unit_of_measurement=currency if unit == "kr" and currency not in ("NOK", "SEK", "DKK", "ISK") else unit, mode=NumberSelectorMode.BOX))
     for key in switches:
         fields[vol.Required(key, default=now[key])] = BooleanSelector()
     return fields
@@ -73,9 +84,9 @@ class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
             data={CONF_NAME: KINDS[k], CONF_KIND: k, CONF_FREE: True}, subentry_type=SUBENTRY_SCREEN, title=KINDS[k], unique_id=None,
         ) for k in kinds or []]
         return self.async_create_entry(
-            title="Familie-oppdrag", data={}, options={CONF_ADULTS: self._input.get(CONF_ADULTS, "")},
+            title="Familie-oppdrag", data={}, options={CONF_ADULTS: self._input.get(CONF_ADULTS, ""), CONF_BOARD: True, CONF_LANGUAGE: AUTO},
             subentries=[ConfigSubentryData(
-                data={CONF_CHILD: name, **child}, subentry_type=SUBENTRY_CHILD, title=name, unique_id=FIRST_CHILD), *screens])
+                data={CONF_CHILD: name, **start_amounts(self.hass.config.currency), **child}, subentry_type=SUBENTRY_CHILD, title=name, unique_id=FIRST_CHILD), *screens])
 
     @staticmethod
     @callback
@@ -89,24 +100,65 @@ class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class FamilieOppdragOptionsFlow(OptionsFlow):
-    """Det som er felles for familien: navn på de voksne, tilgang og varsler."""
+    """Det som er felles for familien: navn på de voksne, tilgang, varsler og familietavla."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["familien", "tavla", "adressen"])
+
+    async def async_step_familien(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             # Tømte felt sendes ikke inn. Uten dette ville den gamle teksten blitt stående.
-            return self.async_create_entry(data={CONF_ADULTS: "", CONF_NOTIFY: "", CONF_PARENTS: [], **user_input})
+            return self.async_create_entry(data={**self.config_entry.options, CONF_ADULTS: "", CONF_NOTIFY: [], CONF_PARENTS: [], **user_input})
+        languages = await self.hass.async_add_executor_job(available)
         users = [u for u in await self.hass.auth.async_get_users() if u.is_active and not u.system_generated]
         cur = self.config_entry.options
 
         def text(key: str) -> vol.Optional:
             return vol.Optional(key, description={"suggested_value": cur.get(key, "")})
 
-        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+        return self.async_show_form(step_id="familien", data_schema=vol.Schema({
             text(CONF_ADULTS): TextSelector(),
+            vol.Required(CONF_LANGUAGE, default=cur.get(CONF_LANGUAGE, NORWEGIAN)): SelectSelector(SelectSelectorConfig(options=[
+                SelectOptionDict(value=AUTO, label="Auto (Home Assistant)"), *(SelectOptionDict(value=k, label=v) for k, v in languages.items())], mode=SelectSelectorMode.DROPDOWN)),
             vol.Optional(CONF_PARENTS, default=cur.get(CONF_PARENTS, [])): SelectSelector(SelectSelectorConfig(
                 options=[SelectOptionDict(value=u.id, label=u.name or u.id) for u in users], multiple=True)),
-            text(CONF_NOTIFY): TextSelector(),
+            vol.Optional(CONF_NOTIFY, default=_services(cur.get(CONF_NOTIFY))): _phones(self.hass, cur.get(CONF_NOTIFY)),
         }))
+
+    async def async_step_tavla(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        empty = {CONF_CALENDARS: [], CONF_PRIVATE: [], CONF_WASTE: [], CONF_WEATHER: None, CONF_SHOPPING: None}
+        if user_input is not None:
+            return self.async_create_entry(data={**self.config_entry.options, **empty, **user_input})
+        cur = self.config_entry.options
+
+        def pick(key: str, domain: str, multiple: bool = False) -> dict[Any, Any]:
+            return {vol.Optional(key, description={"suggested_value": cur.get(key)}): EntitySelector(EntitySelectorConfig(domain=domain, multiple=multiple))}
+
+        return self.async_show_form(step_id="tavla", data_schema=vol.Schema({
+            vol.Required(CONF_BOARD, default=cur.get(CONF_BOARD, False)): BooleanSelector(),
+            **pick(CONF_CALENDARS, "calendar", True), **pick(CONF_PRIVATE, "calendar", True), **pick(CONF_WASTE, "calendar", True),
+            **pick(CONF_WEATHER, "weather"), **pick(CONF_SHOPPING, "todo"),
+            vol.Required(CONF_DINNER_TIME, default=cur.get(CONF_DINNER_TIME, "17:00:00")): TimeSelector(),
+            vol.Required(CONF_OPEN, default=cur.get(CONF_OPEN, False)): BooleanSelector(),
+        }))
+
+
+    async def async_step_adressen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Adressen til tavla, som tekst og QR-kode. Her er det ingenting å lagre."""
+        if user_input is not None:
+            return await self.async_step_init()
+        cur = self.config_entry.options
+        try:
+            url = get_url(self.hass, allow_external=False, allow_cloud=False) + "/tavla"
+        except NoURLAvailableError:
+            return self.async_abort(reason="ingen_adresse")
+        if not cur.get(CONF_BOARD, False):
+            return self.async_abort(reason="tavla_av")
+        return self.async_show_form(step_id="adressen" if cur.get(CONF_OPEN, False) else "adressen_innlogget", description_placeholders={"adresse": url}, data_schema=vol.Schema({
+            vol.Optional("qr"): QrCodeSelector(QrCodeSelectorConfig(data=url, scale=6, error_correction_level=QrErrorCorrectionLevel.QUARTILE))}))
+
+    async def async_step_adressen_innlogget(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self.async_step_adressen(user_input)
 
 
 class ChildFlow(ConfigSubentryFlow):
@@ -120,7 +172,7 @@ class ChildFlow(ConfigSubentryFlow):
         return self.async_show_form(step_id=step, errors=errors, data_schema=vol.Schema({
             vol.Required(CONF_CHILD, description={"suggested_value": cur.get(CONF_CHILD, "")}): str,
             vol.Required(CONF_SCREEN_TIME, default=cur.get(CONF_SCREEN_TIME, True)): BooleanSelector(),
-            vol.Optional(CONF_CHILD_NOTIFY, description={"suggested_value": cur.get(CONF_CHILD_NOTIFY, "")}): TextSelector(),
+            vol.Optional(CONF_CHILD_NOTIFY, default=_services(cur.get(CONF_CHILD_NOTIFY))): _phones(self.hass, cur.get(CONF_CHILD_NOTIFY)),
         }))
 
     # ---------- nytt barn ----------
@@ -131,7 +183,7 @@ class ChildFlow(ConfigSubentryFlow):
             if not user_input[CONF_CHILD] or self._name_taken(user_input[CONF_CHILD]):
                 errors[CONF_CHILD] = "navn_brukt"
             else:
-                return self.async_create_entry(title=user_input[CONF_CHILD], data=user_input)
+                return self.async_create_entry(title=user_input[CONF_CHILD], data={**start_amounts(self.hass.config.currency), **user_input})
         return self._child_form("user", user_input or {}, errors)
 
     # ---------- endre ----------
@@ -159,13 +211,13 @@ class ChildFlow(ConfigSubentryFlow):
             if not user_input[CONF_CHILD] or self._name_taken(user_input[CONF_CHILD], sub.subentry_id):
                 errors[CONF_CHILD] = "navn_brukt"
             else:
-                return self._save({CONF_CHILD_NOTIFY: "", **user_input})
+                return self._save({CONF_CHILD_NOTIFY: [], **user_input})
         return self._child_form("barnet", user_input or dict(sub.data), errors)
 
     async def async_step_penger(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
             return self._save({**user_input, **{k: int(user_input[k]) for k in MONEY_NUMBERS}})
-        return self.async_show_form(step_id="penger", data_schema=vol.Schema(_rule_fields(self._now(), MONEY_NUMBERS, MONEY_SWITCHES)))
+        return self.async_show_form(step_id="penger", data_schema=vol.Schema(_rule_fields(self._now(), MONEY_NUMBERS, MONEY_SWITCHES, self.hass.config.currency or "NOK")))
 
     async def async_step_tid(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         if user_input is not None:
@@ -183,6 +235,16 @@ class ScreenFlow(ConfigSubentryFlow):
     def _current(self) -> dict[str, Any]:
         return dict(self._get_reconfigure_subentry().data) if self.source == SOURCE_RECONFIGURE else {}
 
+    async def _guide(self) -> str:
+        """Veiledningen for konsoller, på familiens språk."""
+        mgr = self.hass.data.get(DOMAIN, {}).get("manager")
+        return DOCS + ("KONSOLLER.md" if mgr is None or mgr.tr.lang == "nb" else "en/CONSOLES.md")
+
+    async def _word(self, text: str) -> str:
+        """Navnet på typen, på familiens språk."""
+        mgr = self.hass.data.get(DOMAIN, {}).get("manager")
+        return mgr.tr(text) if mgr else text
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return await self._about("user", user_input)
 
@@ -193,7 +255,7 @@ class ScreenFlow(ConfigSubentryFlow):
         cur = self._current
         if user_input is not None:
             self._input = {CONF_NAME: "", CONF_CHILDREN: [], **user_input}
-            self._input[CONF_NAME] = self._input[CONF_NAME].strip() or KINDS[user_input[CONF_KIND]]
+            self._input[CONF_NAME] = self._input[CONF_NAME].strip() or await self._word(KINDS[user_input[CONF_KIND]])
             return await (self.async_step_konsoll() if user_input[CONF_KIND] in KIND_INTEGRATIONS else self.async_step_styring())
         children = [s for s in self._get_entry().subentries.values() if s.subentry_type == SUBENTRY_CHILD]
         fields: dict[Any, Any] = {
@@ -234,7 +296,7 @@ class ScreenFlow(ConfigSubentryFlow):
         fields[vol.Required(CONF_OWN, default=now.get(CONF_OWN, False))] = BooleanSelector()
         return self.async_show_form(
             step_id="switch" if kind == NINTENDO else "konsoll", errors=errors, data_schema=vol.Schema(fields),
-            description_placeholders={"skjerm": self._input[CONF_NAME], "guide": GUIDE})
+            description_placeholders={"skjerm": self._input[CONF_NAME], "guide": await self._guide()})
 
     async def async_step_switch(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         return await self.async_step_konsoll(user_input)
@@ -250,4 +312,4 @@ class ScreenFlow(ConfigSubentryFlow):
             vol.Required(CONF_GUARD, default=cur.get(CONF_GUARD, False)): BooleanSelector(),
             vol.Required(CONF_REVERSE, default=cur.get(CONF_REVERSE, False)): BooleanSelector(),
             vol.Required(CONF_OWN, default=cur.get(CONF_OWN, False)): BooleanSelector(),
-        }), description_placeholders={"skjerm": self._input[CONF_NAME], "guide": GUIDE})
+        }), description_placeholders={"skjerm": self._input[CONF_NAME], "guide": await self._guide()})

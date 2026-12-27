@@ -1,0 +1,920 @@
+"""Familietavla i Home Assistant: samler kalendere, vær, handleliste og hvem som er hjemme, og lagrer det familien selv legger inn."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import binascii
+import logging
+import os
+import re
+import secrets
+import time
+from collections.abc import Awaitable, Callable
+from datetime import date, datetime, timedelta
+from datetime import time as clock
+from typing import Any
+
+import aiohttp
+
+from homeassistant.components.calendar import CalendarEntityFeature
+from homeassistant.components.calendar.const import DATA_COMPONENT as CALENDARS
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from . import doubles, feed, groceries, pictures, school, transport, waste
+from .board import Board, clean, notes_of, read_event, who
+from .const import (
+    CONF_ADULTS, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
+)
+from .engine import EngineError
+from .manager import Manager
+
+_LOGGER = logging.getLogger(__name__)
+EVENTS_SECONDS = 60
+WEATHER_SECONDS = 600
+PNG = b"\x89PNG\r\n\x1a\n"
+MAX_PHOTO = 500_000
+WASTE_SECONDS = 43_200  # to ganger i døgnet
+RETRY_SECONDS = 300
+WASTE_PLATFORM = "waste_collection_schedule"  # integrasjonen i HACS, med renovasjonen i mange land
+SEP = "\x1f"
+
+
+class Hub:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, mgr: Manager) -> None:
+        self.hass = hass
+        self.mgr = mgr
+        self.options = dict(entry.options)
+        self.board = Board()
+        self.photos = hass.config.path(HISTORY_DIR, "bilder")
+        self._school_next = 0.0
+        self.quiet = False  # sant når tavla selv endrer valgene, og alt er tatt i bruk fra før
+        self._store: Store = Store(hass, 1, STORAGE_BOARD)
+        self._cache: dict[str, tuple[float, Any]] = {}
+        self._lock = asyncio.Lock()
+        self.problems: dict[str, str] = {}
+        self._trips: dict[str, tuple[float, list[dict[str, Any]]]] = {}  # holdeplass: når den skal hentes igjen, og avgangene
+        self._running: dict[str, asyncio.Task] = {}
+        self._waste_next = 0.0
+        media = dict(hass.config.media_dirs)
+        self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
+        self._sent = 0.0
+
+    # ---------- lagring ----------
+    async def async_load(self) -> None:
+        data = await self._store.async_load()
+        self.board = Board(data)
+        self.board.country = self.hass.config.country or "NO"
+        self._sync_people(first=data is None)
+        if data is None:
+            await self.save()
+
+    async def save(self) -> None:
+        await self._store.async_save(self.board.dump())
+
+    def _sync_people(self, first: bool) -> None:
+        """Barna fra integrasjonen står alltid i familien. Første gang tas også de voksne med."""
+        keys = set(self.mgr.kids)
+        for p in [p for p in self.board.people if p.get("kid") and p["kid"] not in keys]:
+            self.board.delete_person(p["id"])
+        if first:
+            for name in (n.strip() for n in (self.options.get(CONF_ADULTS) or "").split(",")):
+                if name:
+                    try:
+                        self.board.save_person({"name": name})
+                    except EngineError:
+                        pass
+        for kid in self.mgr.kids.values():
+            person = next((p for p in self.board.people if p.get("kid") == kid.key), None) or next(
+                (p for p in self.board.people if not p.get("kid") and p["name"].casefold() == kid.name.casefold()), None)
+            if person is None:
+                try:
+                    person = self.board.save_person({"name": kid.name})
+                except EngineError:
+                    _LOGGER.warning("Fikk ikke plass til %s på familietavla", kid.name)
+                    continue
+            person.update(kid=kid.key, name=kid.name)
+
+    # ---------- hjelpere ----------
+    async def _cached(self, key: str, seconds: float, get: Callable[[], Awaitable[Any]]) -> Any:
+        hit = self._cache.get(key)
+        if hit and hit[0] > time.monotonic():
+            return hit[1]
+        value = await get()
+        self._cache[key] = (time.monotonic() + seconds, value)
+        for old in [k for k, v in self._cache.items() if v[0] <= time.monotonic()]:
+            del self._cache[old]
+        return value
+
+    def _forget_events(self) -> None:
+        for key in [k for k in self._cache if k.startswith("events")]:
+            del self._cache[key]
+
+    async def _ask(self, domain: str, service: str, data: dict[str, Any], entity: str, answer: bool = False) -> dict[str, Any]:
+        """Kall en handling i Home Assistant, og gjør feil om til noe familien kan forstå."""
+        try:
+            res = await self.hass.services.async_call(domain, service, {**data, "entity_id": entity}, blocking=True, return_response=answer)
+        except Exception as err:  # noqa: BLE001 - integrasjonene bak kan svikte på alle måter
+            _LOGGER.warning("%s.%s svarte ikke for %s: %s", domain, service, entity, err)
+            raise EngineError("ikke_kontakt", f"Får ikke kontakt med {self.name(entity)} nå.") from err
+        return (res or {}).get(entity) or {}
+
+    def name(self, entity: str) -> str:
+        state = self.hass.states.get(entity)
+        return state.name if state else entity
+
+    def _entities(self, key: str) -> list[str]:
+        value = self.options.get(key) or []
+        return [value] if isinstance(value, str) else list(value)
+
+    # ---------- kalender ----------
+    def _calendar(self, entity: str) -> Any:
+        component = self.hass.data.get(CALENDARS)
+        return component.get_entity(entity) if component else None
+
+    async def _read_calendar(self, entity: str, first: date, days: int) -> list[Any]:
+        cal = self._calendar(entity)
+        if cal is None:
+            self.problems[entity] = f"Finner ikke {self.name(entity)}."
+            return []
+        try:
+            async with asyncio.timeout(15):
+                events = await cal.async_get_events(self.hass, dt_util.start_of_local_day(first), dt_util.start_of_local_day(first + timedelta(days=days)))
+        except Exception as err:  # noqa: BLE001 - én kalender som svikter, skal ikke ta med seg tavla
+            if entity not in self.problems:
+                _LOGGER.warning("Fikk ikke hentet %s: %s", entity, err)
+            self.problems[entity] = f"Får ikke hentet {self.name(entity)}."
+            return []
+        self.problems.pop(entity, None)
+        return events
+
+    @staticmethod
+    def _iso(value: date | datetime) -> str:
+        return dt_util.as_local(value).isoformat() if isinstance(value, datetime) else value.isoformat()
+
+    async def _events(self, first: date, days: int) -> list[dict[str, Any]]:
+        async def get() -> list[dict[str, Any]]:
+            entities, private = self._entities(CONF_CALENDARS), set(self._entities(CONF_PRIVATE))
+            lists = await asyncio.gather(*(self._read_calendar(e, first, days) for e in entities))
+            out: dict[tuple, dict[str, Any]] = {}
+            for entity, events in zip(entities, lists, strict=True):
+                owners = [p["id"] for p in self.board.people if entity in p.get("calendars", [])]
+                cal = self._calendar(entity)
+                can = bool(cal and (cal.supported_features or 0) & CalendarEntityFeature.DELETE_EVENT)
+                for e in events:
+                    hidden = entity in private
+                    title = "Opptatt" if hidden else (e.summary or "Uten navn").strip()
+                    people = owners if hidden else who(title, e.description, owners, self.board.people)
+                    start, end = self._iso(e.start), self._iso(e.end)
+                    same = out.get((title, start, end))
+                    if same:  # samme avtale i flere kalendere vises én gang
+                        same["people"] += [p for p in people if p not in same["people"]]
+                        continue
+                    out[(title, start, end)] = {
+                        "id": SEP.join((entity, e.uid or "", e.recurrence_id or "")), "title": title, "start": start, "end": end, "all_day": e.all_day,
+                        "people": list(people), "place": None if hidden else clean(e.location, 250) or None, "notes": None if hidden else notes_of(e.description) or None,
+                        "editable": bool(can and e.uid and not hidden), "repeats": bool(e.recurrence_id)}
+            return list(out.values())
+        return await self._cached(f"events-{first}-{days}", EVENTS_SECONDS, get)
+
+    # ---------- ut på nettet ----------
+    async def _get(self, request: tuple[str, str, dict[str, Any]], headers: dict[str, str], who: str) -> Any:
+        method, url, extra = request
+        try:
+            async with async_get_clientsession(self.hass).request(method, url, headers=headers, timeout=aiohttp.ClientTimeout(total=12), **extra) as r:
+                r.raise_for_status()
+                return await r.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.debug("%s svarte ikke: %s", who, err)
+            raise EngineError("ikke_kontakt", f"Får ikke kontakt med {who} nå. Prøv igjen om litt.") from err
+
+    def _background(self, key: str, work: Awaitable[None]) -> asyncio.Task:
+        """Hent i bakgrunnen, så tavla aldri venter på et tregt nett. Én henting om gangen for hver ting."""
+        task = self.hass.async_create_background_task(work, f"familie_oppdrag {key}")
+        self._running[key] = task
+        task.add_done_callback(lambda _: self._running.pop(key, None))
+        return task
+
+    # ---------- buss, bane og tog ----------
+    async def _trip(self, stop: dict[str, Any]) -> None:
+        source, key = stop["source"], f"{stop['source']} {stop['stop']}"
+        old = self._trips.get(key, (0, []))[1]
+        try:
+            data = await self._get(transport.departures(source, stop["stop"]), transport.HEADERS[source], {"entur": "Entur"}.get(source, "Transitous"))
+            self._trips[key] = (time.monotonic() + transport.SECONDS[source], transport.read_departures(source, data))
+            self.problems.pop(key, None)
+        except EngineError as err:
+            self._trips[key] = (time.monotonic() + transport.SECONDS[source], old)  # de gamle avgangene gjelder til de har gått
+            self.problems[key] = f"{stop['name']}: {err.message}"
+        except (KeyError, TypeError, ValueError):
+            _LOGGER.debug("Uventet svar om %s", stop["name"], exc_info=True)
+            self._trips[key] = (time.monotonic() + RETRY_SECONDS, old)
+            self.problems[key] = f"{stop['name']}: Forstår ikke svaret om avganger."
+
+    async def _stops(self, now: datetime) -> list[dict[str, Any]]:
+        first = []
+        for stop in self.board.stops:
+            key = f"{stop['source']} {stop['stop']}"
+            if key not in self._running and self._trips.get(key, (0, []))[0] <= time.monotonic():
+                task = self._background(key, self._trip(stop))
+                if key not in self._trips:
+                    first.append(task)
+        if first:
+            await asyncio.wait(first, timeout=2)
+        return [{"id": s["id"], "name": s["name"], "walk": s["walk"], "credit": transport.CREDIT[s["source"]], "ready": (key := f"{s['source']} {s['stop']}") in self._trips,
+                 "departures": transport.upcoming(s, self._trips.get(key, (0, []))[1], now)} for s in self.board.stops]
+
+    async def _stop_search(self, text: Any) -> list[dict[str, Any]]:
+        source = transport.source_for(self.hass.config.country)
+        data = await self._get(transport.search(source, text, self.hass.config.latitude, self.hass.config.longitude), transport.HEADERS[source], "søket etter holdeplasser")
+        return transport.read_search(source, data)
+
+    async def _stop_routes(self, stop: Any) -> list[dict[str, Any]]:
+        """Linjene fra holdeplassen. Mange avganger, så også de som går sjelden kommer med."""
+        old = next((s for s in self.board.stops if s["stop"] == stop), None)
+        source = old["source"] if old else transport.source_for(self.hass.config.country)
+        return transport.routes(transport.read_departures(source, await self._get(transport.departures(source, str(stop)[:200], 150), transport.HEADERS[source], "rutetabellen")))
+
+    # ---------- avfall ----------
+    def _waste_calendars(self) -> list[str]:
+        """De familien har valgt. Har de ikke valgt noen, brukes kalenderne til Waste Collection Schedule."""
+        return self._entities(CONF_WASTE) or sorted(e.entity_id for e in er.async_get(self.hass).entities.values() if e.platform == WASTE_PLATFORM and e.domain == "calendar" and not e.disabled_by)
+
+    async def _waste_fetch(self) -> None:
+        address = self.board.waste["address"]
+        if not address:
+            return
+        today = dt_util.now().date()
+        try:
+            data = waste.read_trv_plan(await self._get(waste.trv_plan(address["id"], today), transport.HEADERS[transport.TRANSITOUS], "Trondheim Renholdsverk"))
+        except EngineError as err:
+            self._waste_next, self.problems["avfall"] = time.monotonic() + RETRY_SECONDS, err.message  # planen fra sist gjelder så lenge
+            return
+        if self.board.waste["address"] == address:
+            self.board.waste["items"] = [x for x in self.board.waste["items"] if x["date"] < today.isoformat() and x["date"] > (today - timedelta(days=14)).isoformat()] + data
+            self._waste_next = time.monotonic() + WASTE_SECONDS
+            self.problems.pop("avfall", None)
+            await self.save()
+
+    async def _waste(self, first: date, days: int) -> list[dict[str, str]]:
+        if self.board.waste["address"] and self._waste_next <= time.monotonic() and "avfall" not in self._running:
+            self._background("avfall", self._waste_fetch())
+        found = [*await self._waste_events(first, days), *self.board.waste["items"], *waste.expand(self.board.waste["plans"], first, days)]
+        return waste.merge(found, first, days, self.board.waste["colors"])
+
+    async def _waste_events(self, first: date, days: int) -> list[dict[str, str]]:
+        async def get() -> list[dict[str, str]]:
+            out: dict[tuple[str, str], None] = {}
+            for entity in self._waste_calendars():
+                for e in await self._read_calendar(entity, first, days):
+                    out[(self._iso(e.start)[:10], (e.summary or "Avfall").strip())] = None
+            return [{"date": d, "name": n} for d, n in sorted(out)]
+        return await self._cached(f"events-avfall-{first}-{days}", EVENTS_SECONDS * 30, get)
+
+    def _target(self, people: list[str]) -> str:
+        """Kalenderen en ny avtale havner i: personens egen når det bare gjelder én, ellers en felles."""
+        usable = [e for e in self._entities(CONF_CALENDARS) if (c := self._calendar(e)) and (c.supported_features or 0) & CalendarEntityFeature.CREATE_EVENT]
+        if not usable:
+            raise EngineError("ingen_kalender", "Ingen av kalenderne kan ta imot nye avtaler. Velg en i innstillingene til Familie-oppdrag.")
+        owners = {e: [p["id"] for p in self.board.people if e in p.get("calendars", [])] for e in usable}
+        if len(people) == 1 and (own := next((e for e in usable if owners[e] == people), None)):
+            return own
+        return next((e for e in usable if not owners[e]), None) or next((e for e in usable if people and owners[e] and set(owners[e]) <= set(people)), usable[0])
+
+    def _parse_id(self, ident: Any) -> tuple[Any, str, str]:
+        entity, uid, recurrence = (str(ident).split(SEP) + ["", ""])[:3]
+        cal = self._calendar(entity) if entity in self._entities(CONF_CALENDARS) and entity not in self._entities(CONF_PRIVATE) else None
+        if cal is None or not uid:
+            raise EngineError("ukjent_avtale", "Fant ikke avtalen.")
+        return cal, uid, recurrence
+
+    async def save_event(self, body: dict[str, Any]) -> None:
+        ids = [p["id"] for p in self.board.people]
+        event = read_event(body, ids, dt_util.get_default_time_zone())
+        people = [] if len(event["people"]) == len(ids) else event["people"]
+        read = date.fromisoformat if event["all_day"] else datetime.fromisoformat
+        old = self._parse_id(body["id"]) if body.get("id") else None
+        entity = self._target(people)
+        # Velges det selv hvem det gjelder, og det ikke er deres egen kalender, står navnene i beskrivelsen
+        owners = [p["id"] for p in self.board.people if entity in p.get("calendars", [])]
+        names = [p["name"] for p in self.board.people if p["id"] in people]
+        data = {"summary": event["title"], "dtstart": read(event["start"]), "dtend": read(event["end"])}
+        text = [event["notes"]] if event["notes"] else []
+        if sorted(owners) != sorted(people):
+            text.append(("Hvem: " if self.mgr.tr.lang == "nb" else "Who: ") + (", ".join(names) if names else self.mgr.tr("Alle").lower()))
+        if text:
+            data["description"] = "\n\n".join(text)
+        if event["place"]:
+            data["location"] = event["place"]
+        await self._change(self._calendar(entity).async_create_event(**data), "lagre avtalen")
+        if old:
+            await self._remove(*old)
+
+    async def delete_event(self, ident: Any) -> None:
+        await self._remove(*self._parse_id(ident))
+
+    async def _remove(self, cal: Any, uid: str, recurrence: str) -> None:
+        if not (cal.supported_features or 0) & CalendarEntityFeature.DELETE_EVENT:
+            raise EngineError("kan_ikke_slette", "Den gamle avtalen må slettes i kalenderen den kommer fra.")
+        await self._change(cal.async_delete_event(uid, recurrence_id=recurrence or None), "fjerne avtalen")
+
+    async def _change(self, call: Awaitable[None], what: str) -> None:
+        try:
+            async with asyncio.timeout(20):
+                await call
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Klarte ikke å %s: %s", what, err)
+            raise EngineError("ikke_kontakt", f"Klarte ikke å {what}. Prøv igjen.") from err
+        finally:
+            self._forget_events()
+
+    # ---------- vær ----------
+    async def _weather(self) -> dict[str, Any]:
+        entity = self.options.get(CONF_WEATHER) or next(iter(sorted(self.hass.states.async_entity_ids("weather"))), None)
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state in ("unavailable", "unknown"):
+            return {"now": None, "hours": []}
+
+        async def get() -> list[dict[str, Any]]:
+            for kind in ("hourly", "daily"):
+                bit = 2 if kind == "hourly" else 1
+                if not (state.attributes.get("supported_features", 0) & bit):
+                    continue
+                try:
+                    res = await self._ask("weather", "get_forecasts", {"type": kind}, entity, answer=True)
+                except EngineError:
+                    return []
+                out = []
+                for f in res.get("forecast") or []:
+                    at = dt_util.parse_datetime(str(f.get("datetime")))
+                    if at and f.get("temperature") is not None:
+                        out.append({"time": dt_util.as_local(at).isoformat(), "temperature": f["temperature"], "condition": f.get("condition") or "cloudy"})
+                return out[:48] if kind == "hourly" else []
+            return []
+        hours = await self._cached(f"weather-{entity}", WEATHER_SECONDS, get)
+        temp = state.attributes.get("temperature")
+        return {"now": {"temperature": temp, "condition": state.state} if temp is not None else None, "hours": hours}
+
+    # ---------- handleliste ----------
+    async def _shopping(self) -> list[dict[str, Any]]:
+        entity = self.options.get(CONF_SHOPPING)
+        if not entity:
+            return self.board.shopping
+        try:
+            res = await self._ask("todo", "get_items", {}, entity, answer=True)
+        except EngineError:
+            self.problems[entity] = f"Får ikke hentet {self.name(entity)}."
+            return []
+        self.problems.pop(entity, None)
+        return [{"id": i.get("uid") or i["summary"], "name": i.get("summary") or "", "done": i.get("status") == "completed"} for i in res.get("items") or []]
+
+    async def _shop_run(self, plan: list[tuple[str, Any, str]]) -> None:
+        entity = self.options.get(CONF_SHOPPING)
+        if not entity:
+            self.board.shop_apply(plan)
+            return
+        for what, ident, text in plan:
+            if what == "add":
+                await self._ask("todo", "add_item", {"item": text}, entity)
+            else:
+                await self._ask("todo", "update_item", {"item": ident, **({"rename": text} if what == "edit" else {"status": "needs_action"})}, entity)
+
+    async def _shop_remove(self, idents: list[str]) -> None:
+        entity = self.options.get(CONF_SHOPPING)
+        if not entity:
+            self.board.shop_remove(idents)
+        elif idents:
+            await self._ask("todo", "remove_item", {"item": idents}, entity)
+
+    async def _shop(self, name: str, b: dict[str, Any]) -> Any:
+        """Handlingene på handlelista. Alle er like enten lista ligger her eller i Home Assistant."""
+        board, now = self.board, await self._shopping()
+        item = next((x for x in now if x["id"] == b.get("id")), None)
+        if name in ("add", "dinners"):
+            dish = str(b.get("for") or "")[:80]
+            wanted = board.ingredients(b.get("from"), int(b.get("days") or 7)) if name == "dinners" else [
+                (str(x), dish) for x in (b.get("items") if isinstance(b.get("items"), list) else [b.get("name") or ""])[:60]]
+            plan = board.shop_plan(now, wanted, fill=name == "dinners" or bool(b.get("fill")))
+            await self._shop_run(plan)
+            return sum(p[0] in ("add", "done") for p in plan)
+        if name == "clear":
+            return await self._shop_remove([x["id"] for x in now if x["done"]])
+        if name == "order":
+            return board.shop_order(b.get("sections"))
+        if item is None:
+            raise EngineError("ukjent_vare", "Varen er ikke på lista lenger.")
+        if name == "done":
+            done, entity = bool(b.get("done")), self.options.get(CONF_SHOPPING)
+            if entity:
+                await self._ask("todo", "update_item", {"item": item["id"], "status": "completed" if done else "needs_action"}, entity)
+            else:
+                board.shop_done(item["id"], done)
+            if done != item["done"]:
+                board.shop_bought(item["name"], back=not done)
+        elif name == "remove":
+            await self._shop_remove([item["id"]])
+        elif name == "edit":
+            title = str(b.get("name") or "").strip()[:80]
+            if not title:
+                raise EngineError("mangler_navn", "Skriv hva varen heter.")
+            await self._shop_run([("edit", item["id"], groceries.text(title, str(b.get("amount") or "").strip()[:20]))])
+            board.shop_place(title, b.get("section"))
+        else:
+            raise EngineError("ukjent_handling", "Ukjent handling.")
+        return None
+
+    # ---------- hvem er hjemme ----------
+    def _where(self, person: dict[str, Any]) -> tuple[bool | None, str | None]:
+        tracker = person.get("tracker")
+        if not tracker:  # står det ikke noe, brukes personen med samme navn
+            tracker = next((s.entity_id for s in self.hass.states.async_all("person") if s.name.casefold() == person["name"].casefold()), None)
+        state = self.hass.states.get(tracker) if tracker else None
+        if state is None or state.state in ("unknown", "unavailable"):
+            return None, None
+        if state.state == "home":
+            return True, None
+        return False, None if state.state == "not_home" else state.state
+
+    # ---------- barna ----------
+    def waiting(self) -> list[dict[str, Any]]:
+        """Det som venter på en voksen, eldste først."""
+        now, out = dt_util.utcnow(), []
+        for kid in self.mgr.kids.values():
+            e = kid.engine
+            rp = e.replay(now)
+            for kind, part, ident in (("oppdrag", "subs", "sid"), ("sparing", "carries", "rid"), ("bok", "books", "bid")):
+                for x in rp[part].values():
+                    if x["status"] == "venter":
+                        out.append({
+                            "kind": kind, "id": x[ident], "kid": kid.key, "name": kid.name, "ts": x["ts"], "message": x.get("message", ""), "duplicate": bool(x.get("duplicate")),
+                            "title": {"oppdrag": x.get("task_name"), "bok": x.get("title")}.get(kind) or f"Spare {x.get('minutes')} min til i morgen",
+                            "minutes": x["minutes"] if kind == "oppdrag" and kid.screen_time else None,
+                            "kr": x["kr"] if kind == "oppdrag" else e.settings["book_bonus_kr"] if kind == "bok" else None})
+        return sorted(out, key=lambda x: x["ts"])
+
+    def _kids(self, waiting: list[dict[str, Any]], parent: bool = False) -> list[dict[str, Any]]:
+        now, out = dt_util.utcnow(), []
+        for kid in self.mgr.kids.values():
+            s = kid.engine.summary(now)
+            out.append({
+                "id": kid.key, "name": kid.name, "screen_time": s["screen_time"], "minutes": s["remaining_minutes"], "kr_today": s["kr_today"], "kr_week": s["kr_week_total"],
+                "owed": s["kr_week_total"] - s["kr_paid_out_week"], "ready": sum(bool(t["available"]) for t in kid.engine.task_list(now)),
+                "waiting": sum(x["kid"] == kid.key for x in waiting), **({"tasks": list(kid.engine.tasks.values())} if parent else {})})
+        return out
+
+    # ---------- det tavla får ----------
+    async def state(self, week: str | None = None, parent: bool = False) -> dict[str, Any]:
+        now = dt_util.now()
+        monday = now.date() - timedelta(days=now.weekday())
+        if week:
+            try:
+                monday = date.fromisoformat(week)
+            except ValueError as err:
+                raise EngineError("ugyldig_dag", "Ukjent uke.") from err
+            if abs((monday - now.date()).days) > 800:
+                raise EngineError("ugyldig_dag", "Så langt fram kan ikke tavla vise.")
+        events, pickups, soon, weather, shopping, stops = await asyncio.gather(
+            self._events(monday, 14), self._waste(monday, 14), self._waste(now.date(), 2), self._weather(), self._shopping(), self._stops(now))
+        waiting = self.waiting()
+        shown, hidden = doubles.merge(events, [{**e, "editable": False} for e in self.board.school_events(monday, 14, dt_util.get_default_time_zone())], self.board.people)
+        people = []
+        for p in self.board.people:
+            home, place = self._where(p)
+            people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place,
+                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker")} if parent else {})})
+        out = {
+            **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
+            "events": shown,
+            "waste": pickups, "pickup": soon, "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
+            "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
+        if parent:
+            ahead: dict[str, dict[str, str]] = {}
+            for x in await self._waste(now.date(), 90):
+                ahead.setdefault(x["kind"] if x["kind"] != "annet" else x["name"], x)
+            out["voksen"] = {
+                "school": "skoleruta" if (self.hass.config.country or "NO") == "NO" else "openholidays" if self.hass.config.country in school.OPEN else None, "stops": self.board.stops, "address": self.address(),
+                "waste": {"address": self.board.waste["address"], "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
+                          "kinds": [{"id": k, "name": v[0], "color": self.board.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)], "lookup": (self.hass.config.country or "NO") == "NO",
+                          "remind": {k: self.board.remind[k] for k in ("on", "time")}, "phones": self.mgr.phones()},
+                "pictures": [{"id": i, "own": os.path.basename(p).startswith("tavle-")} for i, p in (await self._pictures()).items()],
+                "waiting": waiting, "kids": self._kids(waiting, True), "problems": sorted(self.problems.values()),
+                "calendars": [{"id": e, "name": self.name(e)} for e in self._entities(CONF_CALENDARS)],
+                "all_calendars": self._all_calendars(), "hidden": hidden, "guide": self.board.guide, "feed": self._feed_view(),
+                "schools": [{k: s[k] for k in ("id", "kind", "label", "people", "offer")} for s in self.board.schools],
+                "trackers": sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("person")), key=lambda x: x["name"])}
+        return out
+
+    def address(self) -> str | None:
+        """Den korte adressen til tavla på nettverket hjemme."""
+        try:
+            return get_url(self.hass, allow_external=False, allow_cloud=False) + "/tavla"
+        except NoURLAvailableError:
+            return None
+
+    @property
+    def open_at_home(self) -> bool:
+        return bool(self.options.get(CONF_OPEN))
+
+    # ---------- det alle kan gjøre ----------
+    async def act(self, name: str, b: dict[str, Any]) -> Any:
+        board = self.board
+        if name == "event":
+            return await self.save_event(b)
+        if name == "event/delete":
+            return await self.delete_event(b.get("id"))
+        async with self._lock:
+            if name == "dinner":
+                board.set_dinner(b.get("date"), b.get("name"), b.get("cook"))
+                if b.get("items") is not None and str(b.get("name") or "").strip():
+                    board.save_dish(b["name"], b["items"])
+            elif name == "dish":
+                board.save_dish(b.get("name"), b.get("items"), b.get("id"))
+            elif name == "dish/delete":
+                board.delete_dish(b.get("id"))
+            elif name == "remember":
+                board.save_remember(b)
+            elif name == "remember/delete":
+                board.delete_remember(b.get("id"))
+            elif name == "remember/done":
+                board.tick(b.get("date"), b.get("id"), b.get("done"))
+            elif name == "message":
+                await self._message(b)
+            elif name == "message/delete":
+                board.remove_message(b.get("id"))
+            elif name.startswith("shop/"):
+                added = await self._shop(name[5:], b)
+                await self.save()
+                return added
+            else:
+                raise EngineError("ukjent_handling", "Ukjent handling.")
+            await self.save()
+        return None
+
+    # ---------- beskjeder ----------
+    async def _message(self, b: dict[str, Any]) -> None:
+        if b.get("phone"):  # sjekkes først, så et nytt forsøk ikke gir to like beskjeder
+            if not self.mgr.phones():
+                raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg «Bare på tavla», eller velg telefoner i innstillingene til Familie-oppdrag.")
+            if time.monotonic() - self._sent < 5:  # et barn som trykker mange ganger, skal ikke fylle telefonene
+                raise EngineError("vent", "Vent noen sekunder før du sender en til.")
+        m = self.board.add_message(dt_util.now(), b.get("text"), b.get("who"), int(b.get("days") or 1))
+        if not b.get("phone"):
+            return
+        self._sent = time.monotonic()
+        await self.mgr.tell({"title": f"{m['who']} på tavla" if m["who"] else "Beskjed fra tavla", "message": m["text"], "data": {
+            "tag": f"fo_beskjed_{m['id']}", "url": "/familietavla", "clickAction": "/familietavla",
+            "actions": [{"action": f"FO_SVAR_{m['id']}", "title": "Svar", "behavior": "textInput", "textInputButtonTitle": "Send", "textInputPlaceholder": "Svaret kommer på tavla"}]}})
+
+    async def reply(self, text: Any, user_id: str | None) -> None:
+        """Svar skrevet rett i varselet, eller sendt med en handling i Home Assistant."""
+        async with self._lock:
+            self.board.add_message(dt_util.now(), text, await self.mgr.user_name(user_id) if user_id else None, 2)
+            await self.save()
+
+    async def write(self, text: Any, who: Any, days: int) -> None:
+        async with self._lock:
+            self.board.add_message(dt_util.now(), text, who, days)
+            await self.save()
+
+    # ---------- valg av kalender, rett fra tavla ----------
+    def _all_calendars(self) -> list[dict[str, Any]]:
+        """Alle kalendere i Home Assistant, og hva som synker med telefonen."""
+        registry, chosen, private = er.async_get(self.hass), self._entities(CONF_CALENDARS), self._entities(CONF_PRIVATE)
+        skip, out = set(self._waste_calendars()), []
+        for state in sorted(self.hass.states.async_all("calendar"), key=lambda s: s.name.casefold()):
+            entity = state.entity_id
+            if entity in skip and entity not in chosen:
+                continue
+            entry, cal = registry.async_get(entity), self._calendar(entity)
+            can = (cal.supported_features or 0) if cal else 0
+            out.append({"id": entity, "name": state.name, "on": entity in chosen, "private": entity in private, "from": entry.platform if entry else "",
+                        "add": bool(can & CalendarEntityFeature.CREATE_EVENT), "change": bool(can & CalendarEntityFeature.DELETE_EVENT)})
+        return out
+
+    def _entry(self) -> ConfigEntry:
+        return self.hass.config_entries.async_entries(DOMAIN)[0]
+
+    def _choose_calendars(self, b: dict[str, Any]) -> None:
+        known = {s.entity_id for s in self.hass.states.async_all("calendar")} | set(self._entities(CONF_CALENDARS))
+        picked = [e for e in dict.fromkeys(b.get("calendars") or []) if e in known]
+        self.options = {**self.options, CONF_CALENDARS: picked, CONF_PRIVATE: [e for e in b.get("private") or [] if e in picked]}
+        self._forget_events()
+        for gone in [k for k in self.problems if k.startswith("calendar.") and k not in picked]:
+            del self.problems[gone]
+        # Tavla bruker valget med en gang, så integrasjonen trenger ikke starte på nytt (se _reload i __init__.py)
+        self.quiet = True
+        if not self.hass.config_entries.async_update_entry(self._entry(), options=self.options):
+            self.quiet = False
+
+    async def _new_calendar(self, name: str) -> None:
+        """Den innebygde kalenderen, uten at familien må innom innstillingene."""
+        if not name:
+            raise EngineError("mangler_navn", "Skriv hva kalenderen skal hete.")
+        try:
+            flow = await self.hass.config_entries.flow.async_init("local_calendar", context={"source": "user"})
+            done = await self.hass.config_entries.flow.async_configure(flow["flow_id"], {"calendar_name": name, "import": "create_empty"})
+        except Exception as err:  # noqa: BLE001 - skjemaet tilhører en annen integrasjon og kan endre seg
+            _LOGGER.warning("Klarte ikke å lage kalender: %s", err)
+            raise EngineError("ikke_kontakt", "Klarte ikke å lage kalenderen. Legg til «Lokal kalender» i Home Assistant i stedet.") from err
+        entry = done.get("result")
+        if done.get("type") != "create_entry" or entry is None:
+            raise EngineError("navn_brukt", "Det finnes alt en kalender med det navnet.")
+        entity = None
+        for _ in range(20):  # den er som regel klar med en gang
+            entity = next((e.entity_id for e in er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id) if e.domain == "calendar"), None)
+            if entity and self.hass.states.get(entity):
+                break
+            await asyncio.sleep(.25)
+        if entity is None:
+            raise EngineError("ikke_kontakt", "Kalenderen er laget. Vent litt, og velg den i lista.")
+        self._choose_calendars({"calendars": [*self._entities(CONF_CALENDARS), entity], "private": self._entities(CONF_PRIVATE)})
+
+    # ---------- abonnement til telefonen ----------
+    def _feed_view(self) -> dict[str, Any]:
+        f = self.board.feed
+        out = {"on": f["on"], "parts": f["parts"], "home": None, "away": None}
+        if f["on"] and f["token"]:
+            path = f"/api/familie_oppdrag/kalender/{f['token']}.ics"
+            for key, extra in (("home", {"allow_external": False, "allow_cloud": False}), ("away", {"allow_internal": False, "require_ssl": True, "allow_ip": False})):
+                try:
+                    out[key] = get_url(self.hass, **extra) + path
+                except NoURLAvailableError:
+                    pass
+        return out
+
+    async def feed_text(self, token: str) -> str | None:
+        """Kalenderfila, eller ingenting hvis lenken er feil eller slått av."""
+        f, tr, tz = self.board.feed, self.mgr.tr, dt_util.get_default_time_zone()
+        if not f["on"] or not f["token"] or not secrets.compare_digest(f["token"].encode(), token.encode()):
+            return None
+        now = dt_util.now()
+        today, parts, items = now.date(), f["parts"], []
+        names = {p["id"]: p["name"] for p in self.board.people}
+
+        def title(text: str, people: list[str]) -> str:
+            who = [names[i] for i in people if i in names]
+            return text if not who or len(who) == len(names) else f"{text}, {' og '.join(who) if tr.lang == 'nb' else ' & '.join(who)}"
+        if {"skole", "fri"} & set(parts):
+            for e in self.board.school_events(today - timedelta(days=7), 100, tz):
+                if e.get("school") and "skole" in parts:
+                    items.append({"kind": "skole", "title": title(tr(e["title"]), e["people"]), "start": datetime.fromisoformat(e["start"]), "end": datetime.fromisoformat(e["end"])})
+                elif e.get("red") and "fri" in parts:
+                    items.append({"kind": "fri", "title": tr(e["title"]), "start": date.fromisoformat(e["start"]), "end": date.fromisoformat(e["end"])})
+        if "fri" in parts:
+            pupils = [p["id"] for p in self.board.people if p.get("school")]
+            for x in self.board.free_without_red():
+                if x["last"] >= (today - timedelta(days=30)).isoformat():
+                    items.append({"kind": "fri", "title": title(tr(x["name"]), x["people"] or pupils), **feed.whole_days(x["first"], x["last"])})
+        if "middag" in parts:
+            at = str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5]
+            for day, d in self.board.dinners.items():
+                if day >= (today - timedelta(days=7)).isoformat():
+                    start = datetime.combine(date.fromisoformat(day), clock.fromisoformat(at), tz)
+                    items.append({"kind": "middag", "title": f"{tr('Middag')}: {d['name']}", "start": start, "end": start + timedelta(hours=1)})
+        if "avfall" in parts:
+            for x in await self._waste(today, 90):
+                items.append({"kind": "avfall", "title": tr(f"{x['name']} hentes"), **feed.whole_days(x["date"], x["date"])})
+        return feed.build(tr("Familietavla"), items, now)
+
+    # ---------- neste skolerute ----------
+    async def _fetch_open(self, place: Any) -> list[dict[str, Any]]:
+        today, country, head = dt_util.now().date(), self.hass.config.country, transport.HEADERS[transport.TRANSITOUS]
+        out = school.read_open(await self._get(school.holidays(country, place, today), head, "openholidaysapi.org"), today)
+        red = await self._get(school.holidays(country, place, today, "PublicHolidays"), head, "openholidaysapi.org")
+        self.board.red = {**{d: n for d, n in self.board.red.items() if d >= (today - timedelta(days=30)).isoformat()}, **school.read_public(red, place)}
+        return out
+
+    async def _school_check(self) -> None:
+        """Én gang i uka: har det kommet en ny skolerute? Foreldrene får beskjed, og bestemmer selv om den skal legges inn."""
+        fresh = []
+        for s in list(self.board.schools):
+            try:
+                items = await (self._fetch_open(s["place"]) if s["kind"] == "land" else self._fetch_school(s["place"], s["kind"] == "fylke"))
+            except EngineError as err:
+                _LOGGER.info("Fikk ikke sett etter ny skolerute for %s: %s", s["label"], err.message)
+                self._school_next = time.monotonic() + 86_400
+                continue
+            async with self._lock:
+                if self.board.offer_school(s["id"], items):
+                    fresh.append(s["label"])
+        async with self._lock:
+            await self.save()
+        if fresh:
+            await self.mgr.tell({"title": "Ny skolerute", "message": "Nye ferier og fridager er klare. Se over og legg dem inn på tavla, under Foreldre.",
+                                 "data": {"tag": "fo_skolerute", "url": "/familietavla", "clickAction": "/familietavla"}})
+
+    # ---------- varsel kvelden før tømming ----------
+    async def tick(self) -> None:
+        now = dt_util.now()
+        if self.board.schools and time.monotonic() >= self._school_next:
+            if self._school_next == 0.0:  # vent litt etter oppstart
+                self._school_next = time.monotonic() + 600
+            else:
+                self._school_next = time.monotonic() + 7 * 86_400
+                await self._school_check()
+        if self.board.remind_due(now) and await self._remind(now):
+            self.board.remind["sent"] = now.date().isoformat()
+            await self.save()
+
+    async def _remind(self, now: datetime, test: bool = False) -> bool:
+        day = now.date() + timedelta(days=1)
+        items = await self._waste(day, 1) or ([{"name": "Restavfall"}] if test else [])
+        if items:
+            names = [x["name"][:1].lower() + x["name"][1:] for x in items]
+            text = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " og " + names[-1]
+            await self.mgr.tell({"title": f"{text[:1].upper() + text[1:]} hentes i morgen", "message": "Sett ut dunkene i kveld." if len(items) > 1 else "Sett ut dunken i kveld.",
+                                 "data": {"tag": "fo_avfall", "url": "/familietavla", "clickAction": "/familietavla"}})
+        return True
+
+    # ---------- bilder når ingen bruker tavla ----------
+    async def _pictures(self) -> dict[str, str]:
+        return await self._cached("bilder", 60, lambda: self.hass.async_add_executor_job(pictures.files, self.album))
+
+    async def picture(self, ident: str, size: str) -> bytes | None:
+        path = (await self._pictures()).get(ident)
+        return await self.hass.async_add_executor_job(pictures.read, path, size) if path else None
+
+    async def picture_list(self) -> list[str]:
+        return list(await self._pictures())
+
+    # ---------- det bare foreldre kan gjøre (etter PIN) ----------
+    async def parent_act(self, name: str, b: dict[str, Any], user_id: str | None) -> Any:
+        from .api import parent_action
+        board = self.board
+        if name == "state":
+            return None
+        if name == "decide":
+            yes, ident = bool(b.get("yes")), str(b.get("id"))
+            if b.get("kind") == "oppdrag":
+                return await parent_action(self.mgr, "approve" if yes else "reject", {"sid": ident, "reason": str(b.get("reason") or "")[:100]}, user_id) and None
+            if b.get("kind") == "bok":
+                return await parent_action(self.mgr, "book_decide", {"bid": ident, "approve": yes, "override": True}, user_id) and None
+            return await parent_action(self.mgr, "carry_decide", {"rid": ident, "approve": yes}, user_id) and None
+        if name in ("bonus", "payout", "task", "task/delete"):
+            action, data = {"bonus": ("bonus", {"minutes": b.get("minutes")}), "payout": ("payout", {}), "task": ("task_save", {"task": b.get("task")}),
+                            "task/delete": ("task_delete", {"id_oppdrag": b.get("id")})}[name]
+            await parent_action(self.mgr, action, {**data, "barn": b.get("kid")}, user_id)
+            return None
+        if name == "free/fetch":
+            return await self._fetch_school(b.get("place") or b.get("kommune"), b.get("kind") == "fylke")
+        if name == "free/regions":
+            return school.read_regions(await self._get(school.regions(self.hass.config.country), transport.HEADERS[transport.TRANSITOUS], "openholidaysapi.org"))
+        if name == "free/open":
+            return await self._fetch_open(b.get("place"))
+        if name == "free/check":
+            await self._school_check()
+            return sum(bool(s["offer"]) for s in board.schools)
+        if name == "calendars":
+            return self._choose_calendars(b)
+        if name == "calendar/new":
+            return await self._new_calendar(clean(b.get("name"), 40))
+        if name == "stop/search":
+            return await self._stop_search(b.get("text"))
+        if name == "stop/routes":
+            return await self._stop_routes(b.get("stop"))
+        if name == "waste/search":
+            return waste.read_trv_search(await self._get(waste.trv_search(b.get("text")), transport.HEADERS[transport.TRANSITOUS], "Trondheim Renholdsverk"))
+        if name in ("picture", "picture/delete"):
+            await self.hass.async_add_executor_job(*((pictures.save, self.album, b.get("data")) if name == "picture" else (pictures.remove, self.album, str(b.get("id")))))
+            self._cache.pop("bilder", None)
+            return None
+        if name == "remind/test":
+            if not self.mgr.phones():
+                raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.")
+            return await self._remind(dt_util.now(), test=True)
+        result = None
+        async with self._lock:
+            if name == "person":
+                await self._save_person(b)
+            elif name == "person/delete":
+                person = next((p for p in board.people if p["id"] == b.get("id")), None)
+                if person and person.get("kid"):
+                    raise EngineError("er_barn", "Barn med oppdrag fjernes i innstillingene til Familie-oppdrag.")
+                board.delete_person(b.get("id"))
+                if person:
+                    await self.hass.async_add_executor_job(self._write_photo, person["id"], None)
+            elif name == "free":
+                board.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people"))
+            elif name == "free/delete":
+                board.delete_free(b.get("id"))
+            elif name == "free/import":
+                items = [x for x in b.get("items") or [] if isinstance(x, dict)][:60]
+                people = [str(i) for i in b.get("people") or []]
+                result = sum(board.add_free(x.get("name"), x.get("first"), x.get("last"), people, "skolerute") is not None for x in items)
+                board.remember_school(b.get("source"), people, b.get("all"))
+            elif name == "free/offer":
+                result = board.answer_school(b.get("id"), bool(b.get("yes")))
+            elif name == "free/forget":
+                board.forget_school(b.get("id"))
+            elif name == "feed":
+                board.set_feed(b)
+            elif name == "guide":
+                board.set_guide(b)
+            elif name == "theme":
+                board.set_theme(b.get("theme"))
+            elif name == "countdown":
+                board.add_countdown(b.get("name"), b.get("date"))
+            elif name == "countdown/delete":
+                board.delete_countdown(b.get("id"))
+            elif name == "stop":
+                board.save_stop(b, transport.source_for(self.hass.config.country))
+            elif name == "stop/delete":
+                gone = {f"{s['source']} {s['stop']}" for s in board.stops if s["id"] == b.get("id")}
+                board.delete_stop(b.get("id"))
+                for key in gone:
+                    self._trips.pop(key, None)
+                    self.problems.pop(key, None)
+            elif name == "waste/address":
+                before = board.waste["address"], board.waste["items"]
+                board.waste["address"], board.waste["items"] = {"id": str(b.get("id"))[:40], "name": clean(b.get("name"))} if b.get("id") else None, []
+                self.problems.pop("avfall", None)
+                await self._waste_fetch()
+                if "avfall" in self.problems:
+                    board.waste["address"], board.waste["items"] = before
+                    raise EngineError("ikke_kontakt", self.problems.pop("avfall"))
+            elif name == "waste/plan":
+                board.save_waste_plan(b)
+            elif name == "waste/plan/delete":
+                board.delete_waste_plan(b.get("id"))
+            elif name == "waste/color":
+                board.waste_color(b.get("kind"), b.get("color"))
+            elif name == "message/delete":
+                board.remove_message(b.get("id"))
+            elif name == "remind":
+                board.set_remind(b)
+            elif name == "show":
+                board.set_show(b)
+            else:
+                raise EngineError("ukjent_handling", "Ukjent handling.")
+            await self.save()
+        self._forget_events()
+        return result
+
+    async def _save_person(self, b: dict[str, Any]) -> None:
+        old = next((p for p in self.board.people if p["id"] == b.get("id")), None)
+        photo = b.get("photo")
+        raw = None
+        if photo:
+            m = re.fullmatch(r"data:image/png;base64,([A-Za-z0-9+/=]+)", str(photo)[: MAX_PHOTO * 2])
+            try:
+                raw = base64.b64decode(m.group(1), validate=True) if m else b""
+            except binascii.Error:
+                raw = b""
+            if not raw.startswith(PNG) or len(raw) > MAX_PHOTO:
+                raise EngineError("ugyldig_bilde", "Klarte ikke å bruke bildet. Prøv et annet.")
+        person = self.board.save_person({**b, "name": old["name"] if old and old.get("kid") else b.get("name")})
+        if raw:
+            await self.hass.async_add_executor_job(self._write_photo, person["id"], raw)
+            person["photo"] = f"{time.time_ns():x}"  # nytt nummer, så skjermene henter det nye bildet
+        elif photo == "":
+            await self.hass.async_add_executor_job(self._write_photo, person["id"], None)
+            person.pop("photo", None)
+
+    def _write_photo(self, ident: str, raw: bytes | None) -> None:
+        path = os.path.join(self.photos, f"{ident}.png")
+        if raw is None:
+            if os.path.exists(path):
+                os.remove(path)
+            return
+        os.makedirs(self.photos, exist_ok=True)
+        with open(path + ".ny", "wb") as f:
+            f.write(raw)
+        os.replace(path + ".ny", path)
+
+    async def photo(self, ident: str) -> bytes | None:
+        if not any(p["id"] == ident and p.get("photo") for p in self.board.people):  # bare kjente personer, aldri en fri filsti
+            return None
+
+        def read() -> bytes | None:
+            try:
+                with open(os.path.join(self.photos, f"{ident}.png"), "rb") as f:
+                    return f.read()
+            except FileNotFoundError:
+                return None
+        return await self.hass.async_add_executor_job(read)
+
+    async def _fetch_school(self, kommune: Any, county: bool = False) -> list[dict[str, Any]]:
+        name = school.slug(kommune or "")
+        if not name:
+            raise EngineError("mangler_kommune", "Velg fylke." if county else "Skriv hvilken kommune skolen ligger i.")
+        try:
+            async with async_get_clientsession(self.hass).get((school.SOURCE_COUNTY if county else school.SOURCE).format(name), timeout=aiohttp.ClientTimeout(total=15)) as r:
+                if r.status == 404:
+                    raise EngineError("ukjent_kommune", "Fant ingen skolerute der. Sjekk skrivemåten, eller legg inn dagene selv.")
+                r.raise_for_status()
+                raw = b""
+                async for part in r.content.iter_chunked(65536):  # read(n) kan gi bare den første biten
+                    raw += part
+                    if len(raw) > 1_000_000:
+                        break
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise EngineError("ikke_kontakt", "Får ikke kontakt med skoleruta nå. Prøv igjen senere.") from err
+        text = raw.decode("utf-8", "replace")
+        if "END:VCALENDAR" not in text:
+            raise EngineError("ikke_kontakt", "Fikk ikke hele skoleruta. Prøv igjen.")
+        return school.free_periods(school.parse_ics(text), dt_util.now().date())

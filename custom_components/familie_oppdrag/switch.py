@@ -31,12 +31,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 class AdultSwitch(SwitchEntity, RestoreEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
-    _attr_name = "Voksen bruker"
     _attr_icon = "mdi:account-lock-open"
 
     def __init__(self, mgr: Manager, entry: ConfigEntry, screen: Screen) -> None:
         self._mgr = mgr
         self._screen = screen
+        self._attr_name = mgr.tr("Voksen bruker")
         self._attr_unique_id = f"{entry.entry_id}_{screen.key}_voksen"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f"{entry.entry_id}_skjerm_{screen.key}")}, name=screen.name)
 

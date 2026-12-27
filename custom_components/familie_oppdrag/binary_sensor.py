@@ -43,7 +43,7 @@ class SessionActive(BinarySensorEntity):
         self._device = device
         base = _base(entry, kid)
         self._attr_unique_id = f"{base}_okt_{device}"
-        self._attr_name = f"{kid.screens[device].name} godkjent økt"
+        self._attr_name = mgr.tr(f"{kid.screens[device].name} godkjent økt")
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, base)}, name="Familie-oppdrag" if kid.key == FIRST_CHILD else kid.name)
 

@@ -1,46 +1,29 @@
-# Endringer
+# Changes
 
-## 0.5.0
+**English** · [Norsk](CHANGELOG.nb.md)
 
-- **Flere barn.** Hvert barn har egne oppdrag, penger, regler, historikk, sensorer og side i menyen.
-- **Skjermtid er valgfritt** for hvert barn, og kan slås av og på senere.
-- **Auto-stopp uten automasjoner.** Legg til Nintendo Switch, PlayStation 5 og 4, Xbox, Apple TV, TV eller andre skjermer, så stopper integrasjonen dem når tiden er ute. Med vakt, bryter for voksne og varsel hvis noe ikke stopper.
-- Ny [guide](docs/KONSOLLER.md) for å få konsollene inn i Home Assistant.
-- Økter avsluttes på sekundet.
-- De voksnes side heter nå **Foreldre** i menyen.
-- På et felles nettbrett velger barnet navnet sitt først.
-- Hendelsen `familie_oppdrag_event` har feltene `child` og `child_id`, og handlingene for bonustid, utbetaling og nullstilling har feltet `child`.
-- Rettet: **Slett** på et oppdrag virket ikke.
-- Krever Home Assistant 2026.8 eller nyere.
-- Oppsett fra 0.4 flyttes automatisk. Sensorene beholder navnene sine, og egne automasjoner virker som før. Det går ikke an å gå tilbake til 0.4 uten en sikkerhetskopi.
+## 0.6.0
 
-## 0.4.1
+- **Family board.** One page for the whole family, with tabs for today, calendar, dinner, shopping list, chores and parents. Four looks. [Get started](docs/en/BOARD.md).
+- **Calendar:** Google, iCloud, local or subscription. Type the event as a sentence, and add an address and a description.
+- **Dinner and shopping list** that work together, sorted by section.
+- **Bus and bins:** the next departure with when you need to leave, and collection days with a reminder the evening before.
+- **Nursery, school and after-school club** for each child. School holidays where they are available, also for the next school year. School disappears on days off and public holidays.
+- **Get started** on the board shows the steps one by one. Calendars are chosen there too.
+- **Nothing is shown twice**, even if school and holidays are already in Google or iCloud.
+- **The board in your phone's calendar:** subscribe to school hours, days off, dinners and collection days.
+- **Messages** to the board and to phones, with replies straight from the notification. New action: `familie_oppdrag.send_message`.
+- **Photos** when nobody is using the board, and a dark screen at night.
+- **Works in an ordinary browser** on old tablets, at the address `/family`. Can be opened without a login at home if you choose so.
+- **English** on all pages, notifications and settings, with currency and clock from Home Assistant. More languages can be added with one file.
+- **[Demo in the browser](https://chrisdrag87.github.io/familie-oppdrag/)**, so anyone can try it without installing.
+- Guides in English and Norwegian, with separate pages for the board, calendars and tablets.
+- **Upgrading:** the board is off until you turn it on, and the language stays Norwegian until you change it. Everything else is as before.
 
-- **Sikkerhet:** barnets API krever innlogging når det brukes utenfra. Hjemme er alt som før.
-- Barnets side i Home Assistant-appen virker fortsatt utenfra, med barnets egen innlogging.
+## Older versions
 
-## 0.4.0
+- **0.5.0:** several children, optional screen time, and auto-stop for Nintendo Switch, PlayStation, Xbox, Apple TV, TV and others. Requires Home Assistant 2026.8.
+- **0.4.1:** the child's API requires a login from outside.
+- **0.4.0:** the rules are changed in the settings.
 
-- **Reglene endres nå i innstillingene:** gratistid, dagsmaks, penger, bokbonus, sparing, helg og enheter.
-- Du velger hvilke skjermer barnet bruker, og hvilke huset stopper. Før var dette låst i koden.
-- Du velger navnene på de voksne barnet kan spørre. Uten navn står det «en voksen».
-- Barnets side får adresse etter barnets navn, for eksempel `/alex`.
-- Oppsettet finnes på engelsk.
-- Eget ikon.
-- «Hjem»-knappen på en kopi av barnesiden er av fra start, og slås på med `<meta name="hjem">`.
-- Ny dokumentasjon med bilder, og `tools/demo.py` for å prøve sidene uten Home Assistant.
-- Oppsett fra tidligere utgaver beholder reglene og enhetene sine.
-
-## 0.3.0
-
-- Apple TV er med som skjerm.
-- Gratistiden kan begrenses til noen av skjermene.
-
-## 0.2.0
-
-- Barnets side trenger ikke lenger kode.
-- De voksnes side har PIN, som kontrolleres på serveren.
-
-## 0.1.0
-
-- Første utgave: oppdrag, godkjenning fra varsel, skjermtid, sparing, bokbonus, ukepenger og bonustid.
+The full history is in the [Norwegian version](CHANGELOG.nb.md).

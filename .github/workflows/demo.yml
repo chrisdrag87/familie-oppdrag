@@ -1,0 +1,15 @@
+name: Demo
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.ut.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm pack pyodide@314.0.8 && tar xzf pyodide-314.0.8.tgz && python3 tools/web/build.py package _site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: ut
+        uses: actions/deploy-pages@v4

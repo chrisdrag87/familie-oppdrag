@@ -29,19 +29,69 @@
   "options": {
     "step": {
       "init": {
+        "title": "Familie-oppdrag",
+        "menu_options": {
+          "familien": "Voksne, tilgang og varsler",
+          "tavla": "Familietavla",
+          "adressen": "Adressen til tavla"
+        }
+      },
+      "familien": {
         "title": "Familien",
         "description": "Navn og regler for hvert barn endres på barnet i listen over oppføringer.",
         "data": {
           "adults": "Hvem barnet kan spørre",
           "parent_user_ids": "Foreldre (Home Assistant-brukere)",
-          "notify_services": "Varsler til foreldrene"
+          "notify_services": "Varsler til foreldrene",
+          "language": "Språk"
         },
         "data_description": {
           "adults": "For eksempel «Mamma, Pappa». Tomt felt gir «en voksen».",
           "parent_user_ids": "Bare disse kan godkjenne. Velger du ingen, gjelder administratorene.",
-          "notify_services": "Varseltjenester med komma mellom, for eksempel mobile_app_mammas_telefon."
+          "notify_services": "Telefonene som skal få beskjed når noe venter. De får knappene Godkjenn og Ikke ferdig i varselet. Mangler en telefon, må Home Assistant-appen åpnes på den først.",
+          "language": "For sidene, tavla og varslene. Auto følger Home Assistant."
+        }
+      },
+      "tavla": {
+        "title": "Familietavla",
+        "description": "Velg hva tavla skal vise. Hvem som eier hvilken kalender, bilder, skoletid og utseende velges på selve tavla, under Foreldre.",
+        "data": {
+          "board": "Vis familietavla i sidemenyen",
+          "calendars": "Kalendere",
+          "private_calendars": "Vis bare «Opptatt» fra disse",
+          "waste_calendars": "Avfallskalender",
+          "weather": "Vær",
+          "shopping_list": "Handleliste",
+          "dinner_time": "Middagen er klokka",
+          "open_at_home": "Åpen uten innlogging hjemme"
+        },
+        "data_description": {
+          "calendars": "Alt som ligger som kalender i Home Assistant kan brukes, også fra Google og iCloud.",
+          "private_calendars": "Tidspunktet vises, men ikke hva det gjelder. Kalenderen må også være valgt over.",
+          "weather": "Tomt felt bruker det første været som finnes.",
+          "shopping_list": "Tomt felt gir tavla en egen liste.",
+          "open_at_home": "Alle på nettverket hjemme kan da se kalenderen og endre på tavla. Bruk den bare når nettbrettet ikke kan logge inn. Foreldre krever PIN uansett.",
+          "waste_calendars": "Tomt felt bruker kalenderne fra Waste Collection Schedule, hvis dere har den. Tømmedager kan også legges inn på tavla, under Foreldre."
+        }
+      },
+      "adressen": {
+        "title": "Tavla på en annen skjerm",
+        "description": "Åpne denne adressen på nettbrettet, eller skann koden:\n\n**{adresse}**\n\nSkjermen må være på nettverket hjemme. Virker ikke adressen på et eldre nettbrett, bruk IP-adressen til Home Assistant i stedet for navnet. Åpne menyen i nettleseren og velg «Legg til på Hjem-skjerm» for å få tavla i full skjerm.",
+        "data": {
+          "qr": "Adresse"
+        }
+      },
+      "adressen_innlogget": {
+        "title": "Tavla på en annen skjerm",
+        "description": "Åpne denne adressen på nettbrettet, eller skann koden:\n\n**{adresse}**\n\nSkjermen må være på nettverket hjemme. Virker ikke adressen på et eldre nettbrett, bruk IP-adressen til Home Assistant i stedet for navnet. Åpne menyen i nettleseren og velg «Legg til på Hjem-skjerm» for å få tavla i full skjerm.\n\nTavla ber om innlogging. Er nettbrettet for gammelt til å vise Home Assistant, slå på «Åpen uten innlogging hjemme» under Familietavla.",
+        "data": {
+          "qr": "Adresse"
         }
       }
+    },
+    "abort": {
+      "tavla_av": "Tavla er slått av. Slå på «Vis familietavla i sidemenyen» under Familietavla først.",
+      "ingen_adresse": "Home Assistant har ingen lokal adresse. Sett den under Innstillinger, System og Nettverk."
     }
   },
   "config_subentries": {
@@ -61,7 +111,7 @@
           },
           "data_description": {
             "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere.",
-            "child_notify_service": "For eksempel mobile_app_barnets_telefon. Tomt felt gir ingen varsler."
+            "child_notify_service": "Får beskjed når det er lite tid igjen og når tiden er ute. Tomt felt gir ingen varsler."
           }
         },
         "reconfigure": {
@@ -81,7 +131,7 @@
           },
           "data_description": {
             "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere.",
-            "child_notify_service": "For eksempel mobile_app_barnets_telefon. Tomt felt gir ingen varsler."
+            "child_notify_service": "Får beskjed når det er lite tid igjen og når tiden er ute. Tomt felt gir ingen varsler."
           }
         },
         "penger": {
@@ -203,6 +253,26 @@
       },
       "abort": {
         "reconfigure_successful": "Lagret."
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Send beskjed til familietavla",
+      "description": "Viser en beskjed på familietavla.",
+      "fields": {
+        "message": {
+          "name": "Beskjed",
+          "description": "Teksten som skal stå på tavla."
+        },
+        "sender": {
+          "name": "Fra",
+          "description": "Hvem beskjeden er fra."
+        },
+        "days": {
+          "name": "Dager",
+          "description": "Hvor mange dager den skal stå. 1 er ut dagen i dag."
+        }
       }
     }
   }

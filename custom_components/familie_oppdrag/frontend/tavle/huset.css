@@ -1,0 +1,50 @@
+body { font-family: Fredoka, "Helvetica Neue", Arial, sans-serif; }
+text { font-family: Fredoka, Arial, sans-serif; }
+.scene { position: relative; flex: none; overflow: hidden; } .scene svg { display: block; } .scene .tegning { position: absolute; top: 0; left: 0; }
+.oppe { position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 26px 28px; }
+.huset .klokke { font-size: 84px; font-weight: 600; letter-spacing: -2px; } .huset .dato { margin: 14px 0 0 3px; font-size: 25px; }
+.grader { font-size: 22px; margin: 3px 0 0 3px; } .natt .grader, .natt .klokke, .natt .dato { color: #fff; }
+.lapper { display: flex; padding: 0 20px 14px; margin-top: -6px; position: relative; flex: 1 0 auto; }
+.lapp { flex: 1 1 0; background: var(--flate); border-radius: 26px; padding: 16px 22px 12px; margin-right: 14px; min-width: 0; } .lapp:last-child { margin-right: 0; } .lapp.bred { flex-grow: 1.5; }
+.lapp h2 { font-size: 21px; font-weight: 600; margin-bottom: 8px; color: var(--valgt); }
+.hend { display: flex; align-items: center; width: 100%; min-height: 50px; } .hend b { font-size: 22px; font-weight: 500; flex: 1; min-width: 0; line-height: 1.1; }
+.naar { width: 62px; flex: none; font-size: 20px; color: var(--svak); }
+.hodet { display: inline-block; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; border: 2px solid var(--flate); } .hodet svg { display: block; width: 100%; height: 100%; }
+.flere { display: flex; margin-right: 12px; padding-left: 12px; flex: none; } .flere .hodet { margin-left: -12px; }
+.middagen { text-align: center; display: flex; flex-direction: column; align-items: center; background: #ffe39a; } .middagen h2 { color: #6b4300; margin: 0; } .middagen .mat { width: 104px; height: 100px; } .middagen b { font-size: 25px; line-height: 1.1; font-weight: 600; } .middagen > span:last-child { color: #6b4300; }
+.mat svg { width: 100%; height: 100%; display: block; }
+.huskes { display: flex; align-items: center; min-height: 46px; font-size: 20px; line-height: 1.15; } .huskes .hodet { margin-right: 10px; }
+.besk { margin-top: 8px; line-height: 1.2; } .besk b { font-weight: 600; }
+.flate2 { background: var(--bak); } .huset .tittel { font-weight: 600; font-size: 42px; }
+.ruter, .tallerkener { flex: 1 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(250px, auto); grid-gap: 12px; padding: 0 20px 20px; }
+.rute1 { background: var(--flate); border-radius: 22px; padding: 6px 12px 12px; min-width: 0; } .rute1.idag { background: #fff0c4; box-shadow: inset 0 0 0 4px var(--middag); } .rute1.forbi { opacity: .62; }
+.rtopp { display: flex; width: 100%; align-items: center; min-height: 48px; } .rtopp b { font-size: 22px; font-weight: 600; } .rtopp span { flex: 1; color: var(--svak); font-size: 20px; margin-left: 7px; } .rtopp i { font-style: normal; width: 36px; height: 36px; line-height: 34px; border-radius: 50%; text-align: center; background: var(--bak); font-size: 24px; }
+.liten1 { display: flex; width: 100%; align-items: center; min-height: 36px; } .liten1 .naar { font-size: 16px; width: 43px; } .liten1 b { font-weight: 500; font-size: 17px; line-height: 1.1; min-width: 0; overflow-wrap: break-word; word-break: break-word; } .liten1 .hodet { width: 30px; height: 30px; } .liten1 .flere { margin-right: 7px; } .liten1 .flere .hodet { margin-left: -12px; }
+.soppel { background: #e3e9e2; border-radius: 10px; padding: 4px 10px; font-size: 16px; margin-bottom: 4px; }
+.rute1.ny { background: none; border: 4px dashed #8fb59b; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; } .rute1.ny span { font-size: 60px; line-height: .9; } .rute1.ny b { font-weight: 600; font-size: 21px; }
+.tallerken { background: var(--flate); border-radius: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 10px; } .tallerken.idag { background: #ffe39a; }
+.tallerken .td { font-size: 20px; color: var(--svak); } .tallerken.idag .td, .tallerken.idag > span:last-child { color: #6b4300; } .tallerken .mat { width: 130px; height: 126px; } .tallerken b { font-size: 25px; line-height: 1.1; font-weight: 600; } .tallerken.tom b { font-weight: 400; font-size: 20px; } .tallerken > span:last-child { color: var(--svak); min-height: 24px; }
+.knapp, .bytt button, .faner button, .valg button { font-weight: 500; }
+.avd h2 { font-weight: 600; color: var(--valgt); }
+.faner { border: 0; } .faner button { border-radius: 30px; }
+@media (min-height: 850px) { .lapper { padding-bottom: 28px; } .ruter { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(190px, auto); } }
+@media (min-width: 1100px) { .ruter { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .oppe { padding: 16px; } .huset .klokke { font-size: 56px; } .huset .dato { font-size: 19px; margin-top: 9px; white-space: nowrap; width: 150px; } .grader { font-size: 17px; } .oppe .bytt button { padding: 0 13px; }
+  .lapper { flex-direction: column; padding: 0 12px 14px; } .lapp { margin: 0 0 12px; flex: none; }
+  .ruter { display: block; padding: 0 12px 12px; } .rute1 { margin-bottom: 12px; width: 100%; } .rute1.ny { min-height: 130px; }
+  .tallerkener { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(190px, auto); padding: 0 12px 12px; } .tallerken .mat { width: 90px; height: 88px; } .tallerken b { font-size: 20px; }
+  .huset .tittel { font-size: 32px; } .ukevalg { flex-wrap: wrap; } .ukevalg .knapp { padding: 0 15px; margin-bottom: 6px; }
+}
+.lapp .husktopp h2 { margin: 0; } .lapp .husktopp { min-height: 40px; margin-top: -5px; } .lapp .rund { width: 40px; height: 40px; line-height: 37px; } .lapp .huskes { min-height: 42px; } .lapp .huskes .hodet { width: 36px; height: 36px; } .lapp .besk { margin-top: 5px; font-size: 17px; } .rund { font-size: 26px; } .boks h2 { font-weight: 600; color: var(--valgt); }
+.barnkort, .boks { border-radius: 32px; }
+/* middag og buss deler midten. Uten holdeplass får middagen hele plassen */
+.midten { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; margin-right: 14px; } .midten .lapp { margin: 0; width: 100%; } .delt { flex-grow: 1.2; }
+.delt .middagen { flex: 1 1 auto; } .delt .middagen:not(.stor) { position: relative; min-height: 112px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; padding: 13px 14px 11px 106px; } .delt .middagen:not(.stor) h2 { font-size: 17px; } .delt .middagen:not(.stor) .mat { position: absolute; left: 12px; top: 50%; margin-top: -42px; width: 84px; height: 84px; } .delt .middagen:not(.stor) b { font-size: 23px; margin: 2px 0; } .delt .middagen:not(.stor) > span:last-child { font-size: 17px; }
+.midten .middagen { flex: 1 1 auto; } .middagen.stor { justify-content: center; } .middagen.stor .mat { margin: 6px 0; } .middagen.stor b { font-size: 29px; } .middagen > span { color: #6b4300; font-size: 19px; } .middagen .mneste { margin-top: 12px; font-size: 17px; }
+.lapp.busskort { flex: 0 0 auto; margin-top: 12px; padding: 12px 20px 8px; text-align: left; display: block; } .busskort h2 { margin-bottom: 2px; } .busskort .avg { width: 100%; margin: 0; min-height: 54px; } .busskort .mot > span { display: block; overflow: hidden; text-overflow: ellipsis; } .busskort .mot { font-size: 20px; font-weight: 500; } .busskort small { display: block; font-size: 15px; font-weight: 400; color: var(--svak); line-height: 1.2; } .busskort .om b { font-weight: 600; } .busskort .borte { color: var(--valgt); }
+.lapp h2.neste { margin-top: 14px; }
+@media (max-width: 760px) { .midten { flex: none; margin: 0 0 12px; } }
+@media (max-width: 960px) and (min-width: 761px) { .lapper { flex-wrap: wrap; } .midten { order: -1; flex: 0 0 100%; margin: 0 0 14px; } .delt { flex-direction: row; } .delt .middagen { flex: 1 1 0; width: auto; } .delt .busskort { flex: 1.3 1 0; width: auto; margin: 0 0 0 14px; } }
+.busskort.tett { padding: 7px 18px; } .busskort.tett .avg { min-height: 47px; } .middagen.stor > span { font-weight: 400; }
+@media (max-width: 1100px) and (min-width: 961px) { .lapp.busskort { padding-left: 14px; padding-right: 14px; } .busskort .linje1 { margin-right: 8px; } .busskort .om { margin-left: 6px; } .busskort small { font-size: 14px; } }

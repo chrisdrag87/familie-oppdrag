@@ -1,0 +1,117 @@
+# Familietavla
+
+![Familietavla](img/tavla.png)
+
+**Norsk** · [English](en/BOARD.md)
+
+## Kom i gang
+
+Det tar rundt ti minutter, og alt gjøres på tavla.
+
+1. Åpne **Familien** i sidemenyen til Home Assistant. Ser du den ikke, slår du på tavla under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familietavla**.
+2. Trykk **Foreldre** nederst til høyre, og velg en PIN.
+3. Følg **Kom i gang**. Den viser hva som er gjort, og hva som er neste:
+
+![Kom i gang-siden med sju steg](img/tavla-start.png)
+
+| Steg | Hva dere gjør |
+|---|---|
+| Hvem bor her? | Legger inn de voksne. Barna er der fra før |
+| Barnehage og skole | Trykker på hvert barn, og setter sted og tider |
+| Velg kalender | Google, iCloud, eller en ny på tavla med ett trykk. [Hvilken passer oss?](KALENDERE.md) |
+| Ferier og fridager | Henter skoleruta, eller fyller inn barnehagens dager |
+| Søpla | Får tømmedagene på tavla |
+| Bussen | Søker opp holdeplassen |
+| Velg utseende | Velger mellom fire |
+
+Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt setter dere tavla på [nettbrettet eller veggen](NETTBRETT.md).
+
+### Dette skjer av seg selv
+
+- **Røde dager** er lagt inn, og da er skole og barnehage borte fra kalenderen.
+- **Fridager** gjør det samme: på en planleggingsdag eller i en ferie vises ikke skolen.
+- **Ingenting står to ganger.** Ligger skole, ferier eller røde dager alt i Google eller iCloud, viser tavla dem bare én gang. Rekkefølgen dere legger det inn i, spiller ingen rolle.
+- **Neste skolerute** hentes når den kommer. Foreldrene får beskjed, og bestemmer om den skal legges inn.
+
+## Fanene
+
+| Fane | Hva du gjør der |
+|---|---|
+| **I dag** | Ser dagen. Trykk **I morgen** for å se neste dag. Trykk på middagen for å velge rett, og på bussen for alle avganger |
+| **Kalender** | Ser uka og legger inn avtaler |
+| **Middag** | Velger middag for dagene som kommer. Hver rett husker varene sine |
+| **Handleliste** | Skriver «2 l melk, brød, egg». Varene sorteres etter avdeling |
+| **Oppdrag** | Barna åpner sin egen side |
+| **Foreldre** | Alt som krever en voksen |
+
+### Avtaler
+
+![En avtale med adresse og beskrivelse, og skjemaet for å endre den](img/tavla-avtale.png)
+
+- Skriv det som en setning: «Tannlege Alex fredag 14:30». Dag, tid og person fylles ut mens du skriver.
+- Legg til adresse og beskrivelse nederst, for eksempel hva som skal være med.
+- Trykk på en avtale for å se den. **Endre** åpner alle valgene. På telefon kan du åpne adressen i kart.
+- For en ferie: trykk **Hele dagen**, og velg siste dag.
+- Ikke alle kalendere kan endres fra tavla. [Se hvilke](KALENDERE.md).
+
+## Det foreldrene styrer
+
+![Foreldre-fanen: godkjenning, ferie, buss og avfall, og skole](img/tavla-foreldre.png)
+
+| Under | Hva |
+|---|---|
+| **Kom i gang** | Stegene for å sette opp tavla. Kan skjules |
+| **Godkjenn** | Oppdrag, bøker og sparing som venter. Ekstra tid og ukepenger |
+| **Oppdrag** | Lag og endre oppdrag for hvert barn |
+| **Kalendere** | Velg kalendere, og få tavla i kalenderen på telefonen |
+| **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger |
+| **Husk og beskjeder** | Ting som skal være med, én gang eller hver uke, og beskjeder til familien |
+| **Buss og avfall** | Holdeplasser og tømmedager |
+| **Familien** | Hvem som bor her, barnehage eller skole, og skoletider |
+| **Bilder** | Bilder når ingen bruker tavla, og mørk skjerm om natta |
+| **Utseende** | [Huset, Fargene, Døgnet eller Tidslinja](UTSEENDER.md) |
+
+### Barnehage og skole
+
+Hvert barn har sitt eget sted: barnehage, barneskole, ungdomsskole eller videregående. Klokkeslettene settes for hver ukedag, og går barnet på SFO, vises det etter skolen. På fridager forsvinner skolen fra kalenderen av seg selv.
+
+Ferier og fridager ligger under **Ferie og fri → Skole og barnehage**:
+
+- **Barnehage:** barnehager har ingen felles rute. Fyll inn planleggingsdagene og ferien dere har fått fra barnehagen, så legges de inn samlet.
+- **Barne- og ungdomsskole:** hentes for kommunen. Går barna på skole i hver sin kommune, henter du én gang for hver.
+- **Videregående:** hentes for fylket.
+
+Tavla husker hvor ruta kom fra, og ser etter ny én gang i uka. Sjekk alltid mot skolen. Planleggingsdager må ofte legges inn selv. Røde dager trenger dere aldri å legge inn.
+
+### Buss, trikk, tog og båt
+
+Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere går dit. Da viser tavla når dere må gå. I Norge kommer tidene fra Entur, og i andre land fra Transitous. Dekningen i andre land varierer.
+
+### Tømmedager
+
+- **Trondheim:** søk opp adressen.
+- **Andre steder:** installer [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) fra HACS, og legg inn adressen der. Dagene kommer hit av seg selv.
+- **Finnes ikke stedet deres:** legg inn dagene selv, for eksempel hver andre tirsdag.
+
+Trykk på en dunk for å gi den samme farge som hjemme hos dere. Med varsel på får foreldrene beskjed kvelden før.
+
+### Beskjeder
+
+Skriv en beskjed under **Husk og beskjeder**, og velg hvor lenge den skal stå. Du kan også sende den til en telefon. Da kan den som får den, svare rett fra varselet, og svaret kommer på tavla.
+
+Fra en automasjon bruker du handlingen `familie_oppdrag.send_message`:
+
+```yaml
+action: familie_oppdrag.send_message
+data:
+  message: Vaskemaskinen er ferdig
+  days: 1
+```
+
+### Bilder
+
+Legg til bilder rett fra telefonen, eller legg dem i mappen `familietavla` under **Media** i Home Assistant. Bildene vises når ingen har rørt tavla på en stund.
+
+## Hvem er hjemme?
+
+Velg en person fra Home Assistant på hvert familiemedlem. Er de borte, viser tavla stedet hvis de er i en sone du har laget, ellers bare «Ute». Uten valgt person står det ingenting.

@@ -21,10 +21,11 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import api
 from .const import (
-    CHILD_KEYS, CONF_CHILD, CONF_FREE, CONF_KIND, CONF_NAME, CONF_OWN, CONF_SCREEN_TIME, DOMAIN, FIRST_CHILD, LEGACY_AUTOMATIC,
+    CHILD_KEYS, CONF_BOARD, CONF_CHILD, CONF_FREE, CONF_KIND, CONF_NAME, CONF_OWN, CONF_SCREEN_TIME, DOMAIN, FIRST_CHILD, LEGACY_AUTOMATIC,
     LEGACY_FREE, LEGACY_SCREENS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION,
 )
 from .engine import EngineError
+from .hub import Hub
 from .manager import Manager
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ def _mgr(hass: HomeAssistant) -> Manager:
 
 
 PANEL_URL = "familie-oppdrag"
+BOARD_URL = "familietavla"
 STATIC_URL = "/familie_oppdrag_static"
 PANEL_VERSION = VERSION
 
@@ -93,6 +95,18 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         mgr = _mgr(hass)
         mgr.pin.clear()
         await mgr.save_pin()
+
+    async def message(call: ServiceCall) -> None:
+        hub = hass.data.get(DOMAIN, {}).get("hub")
+        if hub is None:
+            raise HomeAssistantError("Familie-oppdrag er ikke satt opp.")
+        try:
+            await hub.write(call.data["message"], call.data.get("sender"), call.data["days"])
+        except EngineError as err:
+            raise HomeAssistantError(hub.mgr.tr(err.message)) from err
+
+    hass.services.async_register(DOMAIN, "send_message", message, vol.Schema({
+        vol.Required("message"): cv.string, vol.Optional("sender"): cv.string, vol.Optional("days", default=1): vol.All(vol.Coerce(int), vol.Range(min=1, max=30))}))
 
     for name, fn, schema in (
         ("approve_task", approve, {vol.Required("sid"): cv.string}),
@@ -145,16 +159,26 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     mgr = Manager(hass, entry)
     await mgr.async_load()
+    hub = Hub(hass, entry, mgr)
+    await hub.async_load()
     hass.data[DOMAIN]["manager"] = mgr
+    hass.data[DOMAIN]["hub"] = hub
     entry.async_on_unload(mgr.start_screens())
 
     async def _tick(now) -> None:
         await mgr.tick()
+        await hub.tick()
 
     entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=30)))
 
     async def _on_action(event: Event) -> None:
         action = str(event.data.get("action", ""))
+        if action.startswith("FO_SVAR_"):  # et svar skrevet i varselet om en beskjed
+            try:
+                await hub.reply(event.data.get("reply_text"), event.context.user_id)
+            except EngineError as err:
+                _LOGGER.warning("Svaret kom ikke på tavla: %s", err.message)
+            return
         for prefix, (name, params) in ACTION_MAP.items():
             if action.startswith(prefix):
                 uid = event.context.user_id
@@ -176,9 +200,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Foreldrepanel i sidemenyen. Tilgangen styres av websocket-kommandoene (foreldre/admin), ikke av menyen.
     await panel_custom.async_register_panel(
         hass, webcomponent_name="familie-oppdrag-panel", frontend_url_path=PANEL_URL,
-        module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title="Foreldre",
+        module_url=f"{STATIC_URL}/panel.js?v={PANEL_VERSION}", sidebar_title=mgr.tr("Foreldre"),
         sidebar_icon="mdi:account-star", require_admin=False, config={}, embed_iframe=False)
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_URL))
+    if entry.options.get(CONF_BOARD, False):
+        frontend.async_register_built_in_panel(
+            hass, "iframe", sidebar_title=mgr.tr("Familien"), sidebar_icon="mdi:home-heart", frontend_url_path=BOARD_URL,
+            config={"url": f"{STATIC_URL}/tavle.html?v={PANEL_VERSION}"}, require_admin=False, update=True)
+        entry.async_on_unload(lambda: frontend.async_remove_panel(hass, BOARD_URL))
     # Barnesiden som panel i HA, ett per barn. Siden har ingen hemmeligheter og kan bare melde oppdrag
     # og starte eller stoppe skjermtid. Adressen er barnets navn, for eksempel /alex.
     for kid in mgr.kids.values():
@@ -197,6 +226,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    hub = hass.data.get(DOMAIN, {}).get("hub")
+    if hub and hub.quiet:  # valget ble gjort på tavla, som alt bruker det
+        hub.quiet = False
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 
@@ -204,4 +237,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if ok:
         hass.data[DOMAIN].pop("manager", None)
+        hass.data[DOMAIN].pop("hub", None)
     return ok

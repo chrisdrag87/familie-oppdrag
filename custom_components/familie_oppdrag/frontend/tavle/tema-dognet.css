@@ -1,0 +1,2 @@
+@font-face { font-family: RedHat; src: url(red-hat-display.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+:root, .mork { --bak: #14162b; --flate: #1f2243; --blekk: #f3f1ff; --svak: #b3b5d8; --strek: #373b68; --valgt: #f3f1ff; --paavalgt: #14162b; --middag: #ffc857; --middagsvak: rgba(255,200,87,.16); --feil: #ff9b90; }

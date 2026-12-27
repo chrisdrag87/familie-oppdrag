@@ -1,0 +1,586 @@
+"""Det familien selv legger inn på tavla: middager, retter, huskelister, beskjeder og nedtellinger. Ren Python, uten Home Assistant."""
+from __future__ import annotations
+
+import html
+import re
+import secrets
+from datetime import date, datetime, time, timedelta
+from typing import Any
+
+from . import groceries
+from .engine import EngineError
+
+MAX_TEXT = 80
+MAX_PLACE = 250
+MAX_NOTES = 8000
+MAX_ITEMS = 40
+MAX_PEOPLE = 12
+THEMES = ("huset", "fargene", "dognet", "linja")
+COLORS = ("#d6452f", "#1f78d1", "#1c8a55", "#8a4fc4", "#c2410c", "#0f7f8c", "#c0307a", "#4a5fc1", "#7a6a00", "#5f6b73")
+PLACES = {"barnehage": "Barnehage", "barneskole": "Skole", "ungdomsskole": "Skole", "videregaende": "Skole"}
+AVATARS = ("rev", "bjorn", "ugle", "kanin", "katt", "hund", "panda", "love", "frosk", "pingvin", "gris", "enhjorning")
+
+
+def clean(value: Any, limit: int = MAX_TEXT) -> str:
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+
+
+def clean_notes(value: Any) -> str:
+    """Tekst over flere linjer. Linjeskiftene får stå."""
+    lines = [re.sub(r"[^\S\n]+", " ", x).strip() for x in str(value or "").replace("\r", "").split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()[:MAX_NOTES]
+
+
+def as_day(value: Any) -> str:
+    try:
+        return date.fromisoformat(str(value)).isoformat()
+    except ValueError as err:
+        raise EngineError("ugyldig_dag", "Ukjent dag.") from err
+
+
+WHO_LINE = re.compile(r"^[^\S\n]*(?:hvem|who):(.*)$", re.IGNORECASE | re.MULTILINE)
+
+
+def notes_of(description: str | None) -> str:
+    """Beskrivelsen slik den skal leses. Google sender HTML, og linja som sier hvem det gjelder, vises som hoder."""
+    text = str(description or "")
+    if re.search(r"</?(?:br|p|div|a|b|i|u|ul|ol|li|span|strong|em)\b[^>]*>", text, re.IGNORECASE):
+        text = re.sub(r"<br\s*/?>|</(?:p|div|li|ul|ol)>", "\n", text, flags=re.IGNORECASE)
+        text = html.unescape(re.sub(r"</?[a-z][^>]*>", "", text, flags=re.IGNORECASE))
+    return clean_notes(WHO_LINE.sub("", text, count=1))
+
+
+def read_event(body: dict[str, Any], people: list[str], tz: Any) -> dict[str, Any]:
+    """En avtale fra skjemaet på tavla, kontrollert og klar for kalenderen."""
+    title, day = clean(body.get("title"), 120), date.fromisoformat(as_day(body.get("date")))
+    if not title:
+        raise EngineError("mangler_navn", "Skriv hva som skal skje.")
+    last = date.fromisoformat(as_day(body.get("last") or day))
+    if not day <= last <= day + timedelta(days=366):
+        raise EngineError("ugyldig_tid", "Avtalen må slutte etter at den begynner.")
+    out = {"title": title, "people": [p for p in people if p in (body.get("people") or [])],
+           "place": clean(body.get("place"), MAX_PLACE) or None, "notes": clean_notes(body.get("notes")) or None}
+    if body.get("all_day"):
+        return {**out, "all_day": True, "start": day.isoformat(), "end": (last + timedelta(days=1)).isoformat()}
+    try:
+        start, end = (datetime.combine(d, time.fromisoformat(str(body[k])), tz) for d, k in ((day, "start"), (last, "end")))
+    except (KeyError, ValueError) as err:
+        raise EngineError("ugyldig_tid", "Sjekk klokkeslettet.") from err
+    if end <= start:
+        raise EngineError("ugyldig_tid", "Avtalen må slutte etter at den begynner.")
+    return {**out, "all_day": False, "start": start.isoformat(), "end": end.isoformat()}
+
+
+def who(title: str, description: str | None, owners: list[str], people: list[dict[str, Any]]) -> list[str]:
+    """Hvem en avtale gjelder. Tom liste betyr hele familien.
+
+    Først det som står i beskrivelsen («Hvem: Alex, Sam»), så eieren av kalenderen, så navn i tittelen («Alex: fotball»).
+    """
+    def named(text: str) -> list[str]:
+        return [p["id"] for p in people if re.search(rf"(?<!\w){re.escape(p['name'])}(?!\w)", text, re.IGNORECASE)]
+
+    line = WHO_LINE.search(re.sub(r"<br\s*/?>", "\n", description or "", flags=re.IGNORECASE))
+    if line:
+        return named(line.group(1))
+    return owners or named(title)
+
+
+class Board:
+    """Alt ligger i én ordbok, så det kan lagres som det er."""
+
+    def __init__(self, data: dict[str, Any] | None = None) -> None:
+        data = data or {}
+        self.dinners: dict[str, dict[str, Any]] = dict(data.get("dinners", {}))
+        self.dishes: dict[str, dict[str, Any]] = dict(data.get("dishes", {}))
+        self.remember: list[dict[str, Any]] = list(data.get("remember", []))
+        self.messages: list[dict[str, Any]] = list(data.get("messages", []))
+        self.countdowns: list[dict[str, Any]] = list(data.get("countdowns", []))
+        self.people: list[dict[str, Any]] = list(data.get("people", []))
+        self.free: list[dict[str, Any]] = list(data.get("free", []))
+        self.done: dict[str, list[str]] = dict(data.get("done", {}))
+        self.shopping: list[dict[str, Any]] = list(data.get("shopping", []))  # brukes når familien ikke har valgt en liste i Home Assistant
+        self.shop_for: dict[str, list[str]] = dict(data.get("shop_for", {}))  # hvilke retter varene er til
+        self.shop_sections: dict[str, str] = dict(data.get("shop_sections", {}))
+        self.bought: dict[str, int] = dict(data.get("bought", {}))
+        self.aisles: list[str] = list(data.get("aisles", []))
+        self.theme: str = data.get("theme", THEMES[0])
+        self.stops: list[dict[str, Any]] = list(data.get("stops", []))  # holdeplasser
+        self.waste: dict[str, Any] = {"address": None, "items": [], "plans": [], "colors": {}, **data.get("waste", {})}
+        self.remind: dict[str, Any] = {"on": False, "time": "19:00", "sent": None, **data.get("remind", {})}  # varsel kvelden før tømming
+        self.show: dict[str, Any] = {"on": False, "after": 5, "every": 20, "night": False, "from": "23:00", "to": "06:00", **data.get("show", {})}  # når ingen bruker tavla
+        self.schools: list[dict[str, Any]] = list(data.get("schools", []))  # hvor skoleruta ble hentet, så neste kan hentes av seg selv
+        self.red: dict[str, str] = dict(data.get("red", {}))  # røde dager i andre land enn Norge
+        self.feed: dict[str, Any] = {"on": False, "token": None, "parts": ["skole", "fri", "avfall"], **data.get("feed", {})}
+        self.guide: dict[str, Any] = {"hidden": False, "skipped": [], **data.get("guide", {})}
+        self.country = "NO"  # settes av hub.py
+
+    def dump(self) -> dict[str, Any]:
+        return {k: getattr(self, k) for k in ("dinners", "dishes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide")}
+
+    # ---------- middag ----------
+    def _dish(self, name: str) -> dict[str, Any] | None:
+        return next((d for d in self.dishes.values() if d["name"].casefold() == name.casefold()), None)
+
+    def set_dinner(self, day: Any, name: Any, cook: Any = None) -> None:
+        """Bestem middagen en dag. Tomt navn tar den bort. En ny rett huskes til neste gang."""
+        day, name = as_day(day), clean(name)
+        if not name:
+            self.dinners.pop(day, None)
+            return
+        dish = self._dish(name) or self.save_dish(name, [])
+        self.dinners[day] = {"dish": dish["id"], "name": dish["name"], "cook": clean(cook, 40) or None}
+
+    def save_dish(self, name: Any, items: Any, dish_id: Any = None) -> dict[str, Any]:
+        name = clean(name)
+        if not name:
+            raise EngineError("mangler_navn", "Retten må ha et navn.")
+        if not isinstance(items, list):
+            raise EngineError("ugyldig", "Ugyldig vareliste.")
+        same, dish = self._dish(name), self.dishes.get(str(dish_id)) if dish_id else None
+        if dish and same and same is not dish:
+            raise EngineError("finnes", f"{same['name']} finnes fra før.")
+        dish = dish or same
+        if dish is None:
+            dish = {"id": secrets.token_hex(4)}
+            self.dishes[dish["id"]] = dish
+        dish["name"] = name
+        for dinner in self.dinners.values():  # får retten nytt navn, følger ukemenyen med
+            if dinner["dish"] == dish["id"]:
+                dinner["name"] = name
+        dish["items"] = [x for x in (clean(i) for i in items[:MAX_ITEMS]) if x]
+        return dish
+
+    def delete_dish(self, dish_id: Any) -> None:
+        self.dishes.pop(str(dish_id), None)
+
+    def ingredients(self, first: Any, days: int) -> list[tuple[str, str]]:
+        """Varene middagene trenger, hver med navnet på retten."""
+        start, out = date.fromisoformat(as_day(first)), []
+        for n in range(max(1, min(days, 14))):
+            dinner = self.dinners.get((start + timedelta(days=n)).isoformat()) or {}
+            dish = self.dishes.get(dinner.get("dish", ""), {})
+            out += [(item, dish["name"]) for item in dish.get("items", [])]
+        return out
+
+    # ---------- handleliste ----------
+    # Lista ligger enten her eller i en liste i Home Assistant. Reglene er de samme: planen lages her, og den som eier lista, utfører den.
+    def shop_plan(self, now: list[dict[str, Any]], wanted: list[tuple[str, str]], fill: bool = False) -> list[tuple[str, Any, str]]:
+        """Hva som må gjøres for å få varene på lista. Står varen der, økes mengden. Med fill legges bare det som mangler til."""
+        have: dict[str, tuple[Any, str, bool]] = {}
+        for x in now:
+            name, amount = groceries.parse(x["name"])
+            if groceries.key(name) not in have or not x["done"]:
+                have[groceries.key(name)] = (x["id"], amount, x["done"])
+        new: dict[str, tuple[str, str]] = {}
+        plan: list[tuple[str, Any, str]] = []
+        for raw, dish in wanted:
+            for part in groceries.split(clean(raw, 300)):
+                name, amount = groceries.parse(part)
+                k = groceries.key(name)
+                if not k:
+                    continue
+                if dish:
+                    self.shop_for[k] = sorted({*self.shop_for.get(k, []), dish})[:4]
+                if k in new:
+                    new[k] = (new[k][0], groceries.add_amount(new[k][1], amount))
+                elif k not in have:
+                    new[k] = (name, amount)
+                elif have[k][2]:  # ligger i kurven fra sist: tas fram igjen
+                    plan.append(("edit", have[k][0], groceries.text(name, amount)))
+                    plan.append(("done", have[k][0], ""))
+                    have[k] = (have[k][0], amount, False)
+                elif not fill and amount:
+                    have[k] = (have[k][0], groceries.add_amount(have[k][1], amount), False)
+                    plan.append(("edit", have[k][0], groceries.text(name, have[k][1])))
+        return plan + [("add", None, groceries.text(n, a)) for n, a in new.values()]
+
+    def shop_apply(self, plan: list[tuple[str, Any, str]]) -> None:
+        """Utfør planen på tavlas egen liste."""
+        for what, ident, text in plan:
+            if what == "add" and len(self.shopping) < 300:
+                self.shopping.append({"id": secrets.token_hex(4), "name": text, "done": False})
+            for x in self.shopping:
+                if x["id"] == ident:
+                    x.update({"name": text} if what == "edit" else {"done": False})
+
+    def shop_done(self, ident: str, done: bool) -> None:
+        for x in self.shopping:
+            if x["id"] == ident:
+                x["done"] = done
+
+    def shop_remove(self, idents: list[str]) -> None:
+        self.shopping = [x for x in self.shopping if x["id"] not in idents]
+
+    def shop_bought(self, name: str, back: bool = False) -> None:
+        """Husk hvor ofte noe kjøpes, så det kan foreslås."""
+        name = groceries.parse(name)[0]
+        n = self.bought.get(name, 0) + (-1 if back else 1)
+        if n > 0:
+            self.bought[name] = n
+        else:
+            self.bought.pop(name, None)
+        if len(self.bought) > 400:
+            del self.bought[min(self.bought, key=lambda k: self.bought[k])]
+
+    def shop_place(self, name: str, section: Any) -> None:
+        """Familien flytter en vare til en annen avdeling. Det huskes."""
+        if section in groceries.SECTIONS:
+            self.shop_sections[groceries.key(name)] = section
+
+    def shop_order(self, order: Any) -> None:
+        known = [s for s in order or [] if s in groceries.SECTIONS]
+        self.aisles = [*dict.fromkeys(known), *(s for s in groceries.SECTIONS if s not in known)]
+
+    def shop_view(self, now: list[dict[str, Any]]) -> dict[str, Any]:
+        items = []
+        for x in now:
+            name, amount = groceries.parse(x["name"])
+            section, icon = groceries.place(name)
+            section = self.shop_sections.get(groceries.key(name), section)
+            items.append({"id": x["id"], "name": name, "amount": amount, "done": x["done"], "section": section, "icon": icon, "for": self.shop_for.get(groceries.key(name), [])})
+        names = {groceries.key(x["name"]) for x in items if not x["done"]}
+        self.shop_for = {k: v for k, v in self.shop_for.items() if k in names}
+        often = [n for n in sorted(self.bought, key=lambda n: -self.bought[n]) if groceries.key(n) not in names][:18]
+        order = self.aisles or list(groceries.SECTIONS)
+        return {"shopping": items, "aisles": [{"id": s, "name": groceries.SECTIONS[s][0], "icon": groceries.SECTIONS[s][1]} for s in order],
+                "often": [{"name": n, "icon": groceries.place(n)[1]} for n in often]}
+
+    # ---------- beskjeder ----------
+    def add_message(self, now: datetime, text: Any, who: Any, days: int = 1) -> dict[str, Any]:
+        """Beskjeden står til midnatt. Med to dager står den ut morgendagen."""
+        text = clean(text, 200)
+        if not text:
+            raise EngineError("mangler_tekst", "Skriv en beskjed først.")
+        end = datetime.combine(now.date() + timedelta(days=max(1, min(int(days), 30))), time(), now.tzinfo)
+        self.messages.append({"id": secrets.token_hex(4), "text": text, "who": clean(who, 40) or None, "ts": now.isoformat(), "until": end.isoformat()})
+        del self.messages[:-20]
+        return self.messages[-1]
+
+    def remove_message(self, ident: Any) -> None:
+        self.messages = [m for m in self.messages if m["id"] != ident]
+
+    # ---------- familien ----------
+    def save_person(self, body: dict[str, Any]) -> dict[str, Any]:
+        name = clean(body.get("name"), 24)
+        if not name:
+            raise EngineError("mangler_navn", "Skriv et navn.")
+        person = next((p for p in self.people if p["id"] == body.get("id")), None)
+        if any(p["name"].casefold() == name.casefold() and p is not person for p in self.people):
+            raise EngineError("navn_brukt", f"Det finnes allerede en som heter {name}.")
+        if person is None:
+            if len(self.people) >= MAX_PEOPLE:
+                raise EngineError("fullt", f"Det er plass til {MAX_PEOPLE} personer.")
+            person = {"id": secrets.token_hex(4)}
+            self.people.append(person)
+        person["name"] = name
+        if body.get("avatar") in AVATARS:
+            person["avatar"] = body["avatar"]
+        if re.fullmatch(r"#[0-9a-f]{6}", str(body.get("color", ""))):
+            person["color"] = body["color"]
+        used = [p.get(k) for k in ("avatar", "color") for p in self.people if p is not person]
+        person.setdefault("avatar", next((a for a in AVATARS if a not in used), AVATARS[0]))
+        person.setdefault("color", next((c for c in COLORS if c not in used), COLORS[0]))
+        if isinstance(body.get("calendars"), list):
+            person["calendars"] = [c for c in body["calendars"] if re.fullmatch(r"calendar\.\w+", str(c))][:20]
+        if "tracker" in body:
+            person["tracker"] = body["tracker"] if re.fullmatch(r"person\.\w+", str(body["tracker"])) else None
+        if "school" in body:
+            person["school"] = self._school(body["school"])
+            place = body.get("place") or {}
+            kind = place.get("kind") if place.get("kind") in PLACES else "barneskole"
+            person["place"] = {"kind": kind, "name": clean(place.get("name"), 40) or None} if person["school"] else None
+        return person
+
+    @staticmethod
+    def _school(value: Any) -> dict[str, list[str]] | None:
+        """Tiden per ukedag, for eksempel {"0": ["08:30", "14:00"]}. Et tredje klokkeslett er når SFO slutter. Tomt betyr ikke skole eller barnehage."""
+        out = {}
+        for day, hours in (value or {}).items():
+            try:
+                hours = [time.fromisoformat(str(x)).strftime("%H:%M") for x in hours]
+            except ValueError as err:
+                raise EngineError("ugyldig_tid", "Sjekk skoletidene.") from err
+            if str(day) not in "01234" or len(hours) not in (2, 3) or hours != sorted(set(hours)):
+                raise EngineError("ugyldig_tid", "Dagen må slutte etter at den begynner, og SFO etter skolen.")
+            out[str(day)] = hours
+        return out or None
+
+    def delete_person(self, ident: Any) -> None:
+        self.people = [p for p in self.people if p["id"] != ident]
+        self.remember = [r for r in self.remember if r.get("person") != ident]
+        for f in [f for f in self.free if ident in f["people"]]:
+            f["people"].remove(ident)
+            if not f["people"]:  # tom liste ville betydd alle
+                self.free.remove(f)
+        for s in self.schools:
+            s["people"] = [i for i in s["people"] if i != ident]
+
+    # ---------- ferie og fri ----------
+    def add_free(self, name: Any, first: Any, last: Any, people: Any = None, source: str = "egen") -> dict[str, Any] | None:
+        """Tom liste over personer betyr alle som går på skole. Barnehagen har egne dager, og må velges for seg."""
+        name, first = clean(name) or "Fri", as_day(first)
+        last = as_day(last) if last else first
+        if last < first:
+            raise EngineError("ugyldig_dag", "Siste dag må være etter første dag.")
+        known = {p["id"] for p in self.people}
+        who = [i for i in (people or []) if i in known]
+        same = next((f for f in self.free if (f["name"], f["first"], f["last"], f["source"]) == (name, first, last, source) and f["people"] and who), None)
+        if same:  # samme fri for flere barn blir én linje
+            if set(who) <= set(same["people"]):
+                return None
+            same["people"] += [i for i in who if i not in same["people"]]
+            return same
+        if any(f["first"] == first and f["last"] == last and f["people"] == who for f in self.free):
+            return None
+        item = {"id": secrets.token_hex(4), "name": name, "first": first, "last": last, "people": who, "source": source}
+        self.free.append(item)
+        self.free.sort(key=lambda f: f["first"])
+        return item
+
+    def delete_free(self, ident: Any) -> None:
+        self.free = [f for f in self.free if f["id"] != ident]
+
+    def off(self, day: date, person: str) -> str | None:
+        """Navnet på fridagen, hvis personen har fri den dagen."""
+        d, kinder = day.isoformat(), self._kind(person) == "barnehage"
+        return next((f["name"] for f in self.free if f["first"] <= d <= f["last"] and (person in f["people"] or (not f["people"] and not kinder))), None)
+
+    def _same_as_red(self, day: date, person: str, red: str) -> bool:
+        """Skoleruta har ofte med de røde dagene. De skal ikke stå to ganger."""
+        from .doubles import day_key
+        d, name = day.isoformat(), self.off(day, person)
+        f = next((f for f in self.free if f["name"] == name and f["first"] <= d <= f["last"]), None)
+        return bool(f) and (f["first"] == f["last"] or day_key(name or "") == day_key(red))
+
+    def free_without_red(self) -> list[dict[str, Any]]:
+        """Fridagene, uten dem som bare er en rød dag. Skoleruta har dem ofte med."""
+        return [f for f in self.free if f["first"] != f["last"] or not self.public(date.fromisoformat(f["first"]))]
+
+    def public(self, day: date) -> str | None:
+        """Navnet på den røde dagen. Da er både skole og barnehage stengt."""
+        from .school import public_holidays
+        return public_holidays(day.year).get(day.isoformat()) if self.country == "NO" else self.red.get(day.isoformat())
+
+    # ---------- neste skolerute ----------
+    def remember_school(self, source: Any, people: list[str], items: Any) -> None:
+        """Husk hvor ruta kom fra og hva familien har sett, så bare nye perioder foreslås."""
+        from .school import period
+        if not isinstance(source, dict) or source.get("kind") not in ("kommune", "fylke", "land"):
+            return
+        kind, place, label = source["kind"], clean(source.get("place"), 60), clean(source.get("label") or source.get("place"), 60)
+        old = next((s for s in self.schools if (s["kind"], s["place"]) == (kind, place)), None)
+        if old is None:
+            old = {"id": secrets.token_hex(4), "kind": kind, "place": place, "label": label, "people": [], "seen": [], "offer": []}
+            self.schools = [*self.schools, old][-8:]
+        known = {p["id"] for p in self.people}
+        old["people"] = [i for i in dict.fromkeys([*old["people"], *people]) if i in known]
+        old["seen"] = list(dict.fromkeys([*old["seen"], *(period(x) for x in items or [] if isinstance(x, dict))]))[-200:]
+        old["offer"] = [x for x in old["offer"] if period(x) not in old["seen"]]
+
+    def offer_school(self, ident: str, items: list[dict[str, Any]]) -> bool:
+        """Nye perioder fra kilden. Sant hvis det er noe foreldrene ikke har fått beskjed om."""
+        from .school import period
+        s = next((x for x in self.schools if x["id"] == ident), None)
+        if s is None or not s["people"]:
+            return False
+
+        def has(x: dict[str, Any]) -> bool:
+            return all(any(f["first"] <= x["first"] and f["last"] >= x["last"] and (i in f["people"] or not f["people"]) for f in self.free) for i in s["people"])
+        before = {period(x) for x in s["offer"]}
+        s["offer"] = [{"name": clean(x["name"]), "first": x["first"], "last": x["last"]} for x in items if period(x) not in s["seen"] and not has(x)]
+        return bool({period(x) for x in s["offer"]} - before)
+
+    def answer_school(self, ident: Any, yes: bool) -> int:
+        from .school import period
+        s = next((x for x in self.schools if x["id"] == ident), None)
+        if s is None:
+            return 0
+        n = sum(self.add_free(x["name"], x["first"], x["last"], s["people"], "skolerute") is not None for x in s["offer"]) if yes else 0
+        s["seen"], s["offer"] = [*s["seen"], *(period(x) for x in s["offer"])][-200:], []
+        return n
+
+    def forget_school(self, ident: Any) -> None:
+        self.schools = [s for s in self.schools if s["id"] != ident]
+
+    def set_feed(self, body: dict[str, Any]) -> None:
+        from .feed import PARTS
+        parts = [p for p in PARTS if p in (body.get("parts") if isinstance(body.get("parts"), list) else self.feed["parts"])]
+        if body.get("new") or (body.get("on") and not self.feed["token"]):
+            self.feed["token"] = secrets.token_urlsafe(32)
+        self.feed.update(on=bool(body.get("on")), parts=parts)
+        if not self.feed["on"]:
+            self.feed["token"] = None  # en gammel lenke skal aldri virke igjen
+
+    def set_guide(self, body: dict[str, Any]) -> None:
+        if "hidden" in body:
+            self.guide["hidden"] = bool(body["hidden"])
+        if body.get("skip"):
+            self.guide["skipped"] = sorted({*self.guide["skipped"], str(body["skip"])[:20]})
+
+    def _kind(self, person: str) -> str | None:
+        p = next((p for p in self.people if p["id"] == person), None)
+        return ((p.get("place") or {}).get("kind") or "barneskole") if p and p.get("school") else None
+
+    def school_events(self, first: date, days: int, tz: Any) -> list[dict[str, Any]]:
+        """Skoletid og fri som avtaler. På fridager faller skolen bort av seg selv."""
+        out = []
+        pupils = [p for p in self.people if p.get("school")]
+        for n in range(days):
+            day = first + timedelta(days=n)
+            free: dict[str, list[str]] = {}
+            red = self.public(day)
+            if red:
+                out.append({"id": f"rod-{day}", "title": red, "all_day": True, "people": [p["id"] for p in self.people], "start": day.isoformat(),
+                            "end": (day + timedelta(days=1)).isoformat(), "free": True, "red": True})
+            for p in pupils:
+                name, hours = self.off(day, p["id"]), p["school"].get(str(day.weekday()))
+                if name:
+                    if not (red and self._same_as_red(day, p["id"], red)):
+                        free.setdefault(name, []).append(p["id"])
+                elif hours and not red:
+                    at = [datetime.combine(day, time.fromisoformat(h), tz).isoformat() for h in hours]
+                    base = {"all_day": False, "people": [p["id"]], "school": True, "place": (p.get("place") or {}).get("name")}
+                    out.append({**base, "id": f"skole-{p['id']}-{day}", "title": PLACES[self._kind(p["id"])], "start": at[0], "end": at[1]})
+                    if len(at) > 2:
+                        out.append({**base, "id": f"sfo-{p['id']}-{day}", "title": "SFO", "start": at[1], "end": at[2]})
+            if day.weekday() < 5:
+                for name, who in free.items():
+                    out.append({"id": f"fri-{day}-{name}", "title": name, "all_day": True, "people": who, "start": day.isoformat(),
+                                "end": (day + timedelta(days=1)).isoformat(), "free": True})
+        return out
+
+    # ---------- huskelista ----------
+    def save_remember(self, body: dict[str, Any]) -> None:
+        text = clean(body.get("text"))
+        if not text:
+            raise EngineError("mangler_tekst", "Skriv hva som skal huskes.")
+        days = sorted({int(d) for d in body.get("days") or [] if str(d) in "0123456" and str(d)})
+        item = {"text": text, "person": body.get("person") if any(p["id"] == body.get("person") for p in self.people) else None,
+                "days": days, "date": None if days else as_day(body.get("date"))}
+        old = next((r for r in self.remember if r["id"] == body.get("id")), None)
+        if old:
+            old.update(item)
+        elif len(self.remember) >= 200:
+            raise EngineError("fullt", "Huskelista er full.")
+        else:
+            self.remember.append({"id": secrets.token_hex(4), **item})
+
+    def delete_remember(self, ident: Any) -> None:
+        self.remember = [r for r in self.remember if r["id"] != ident]
+
+    def tick(self, day: Any, ident: Any, on: Any) -> None:
+        day = as_day(day)
+        ids = [i for i in self.done.get(day, []) if i != ident]
+        self.done[day] = [*ids, str(ident)] if on else ids
+
+    # ---------- det tavla viser ----------
+    def pack(self, day: date) -> list[dict[str, Any]]:
+        """Det som skal huskes en dag. Det som gjelder hver uke, hoppes over når personen har fri. 0 er mandag."""
+        done = self.done.get(day.isoformat(), [])
+        return [{"id": r["id"], "person": r["person"], "text": r["text"], "done": r["id"] in done} for r in self.remember
+                if r["date"] == day.isoformat() or (day.weekday() in r["days"] and not (r["person"] and self.off(day, r["person"])))]
+
+    def add_countdown(self, name: Any, day: Any) -> None:
+        if not clean(name):
+            raise EngineError("mangler_navn", "Skriv hva dere gleder dere til.")
+        self.countdowns.append({"id": secrets.token_hex(4), "name": clean(name), "date": as_day(day)})
+
+    def delete_countdown(self, ident: Any) -> None:
+        self.countdowns = [c for c in self.countdowns if c["id"] != ident]
+
+    def next_up(self, today: date) -> list[dict[str, Any]]:
+        """Nedtelling til det familien har lagt inn, og til neste ferie på minst tre dager."""
+        items = [dict(c) for c in self.countdowns]
+        items += [{"id": f["id"], "name": f["name"], "date": f["first"], "free": True} for f in self.free
+                  if (date.fromisoformat(f["last"]) - date.fromisoformat(f["first"])).days >= 2]
+        out = [{**c, "days": (date.fromisoformat(c["date"]) - today).days} for c in items]
+        return sorted((c for c in out if c["days"] > 0), key=lambda c: c["days"])
+
+    def view(self, now: datetime) -> dict[str, Any]:
+        today = now.date()
+        old = (today - timedelta(days=60)).isoformat()
+        self.dinners = {d: v for d, v in self.dinners.items() if d >= old}
+        self.done = {d: v for d, v in self.done.items() if d >= (today - timedelta(days=7)).isoformat()}
+        self.remember = [r for r in self.remember if not r["date"] or r["date"] >= today.isoformat()]
+        self.free = [f for f in self.free if f["last"] >= old]
+        return {
+            "dinners": self.dinners,
+            "dishes": sorted(self.dishes.values(), key=lambda d: d["name"].casefold()),
+            "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
+            "remember": self.remember,
+            "messages": [m for m in self.messages if datetime.fromisoformat(m["until"]) > now],
+            "countdowns": self.next_up(today),
+            "free": [f for f in self.free if f["last"] >= today.isoformat()],
+            "theme": self.theme,
+            "show": self.show,
+        }
+
+    # ---------- holdeplasser og avfall ----------
+    def save_stop(self, body: dict[str, Any], source: str) -> dict[str, Any]:
+        from .transport import MAX_ROUTES, MAX_STOPS
+        old = next((s for s in self.stops if s["id"] == body.get("id")), None)
+        stop, name = str(body.get("stop") or "")[:200], clean(body.get("name"), 60)
+        if not stop or not name:
+            raise EngineError("mangler_navn", "Søk opp holdeplassen først.")
+        if old is None and len(self.stops) >= MAX_STOPS:
+            raise EngineError("for_mange", f"Det er plass til {MAX_STOPS} holdeplasser.")
+        try:
+            walk = max(0, min(60, int(body.get("walk") or 0)))
+        except (TypeError, ValueError):
+            walk = 0
+        new = {"id": old["id"] if old else secrets.token_hex(4), "source": old["source"] if old else source, "stop": stop, "name": name, "walk": walk,
+               "routes": [str(r)[:200] for r in (body.get("routes") or [])[:MAX_ROUTES]]}
+        self.stops = [new if s is old else s for s in self.stops] if old else [*self.stops, new]
+        return new
+
+    def delete_stop(self, ident: Any) -> None:
+        self.stops = [s for s in self.stops if s["id"] != ident]
+
+    def save_waste_plan(self, body: dict[str, Any]) -> None:
+        from .waste import MAX_PLANS, read_plan
+        plan, plans = read_plan(body), self.waste["plans"]
+        if body.get("id"):
+            self.waste["plans"] = [{"id": p["id"], **plan} if p["id"] == body["id"] else p for p in plans]
+        elif len(plans) >= MAX_PLANS:
+            raise EngineError("for_mange", "Det er ikke plass til flere.")
+        else:
+            plans.append({"id": secrets.token_hex(4), **plan})
+
+    def delete_waste_plan(self, ident: Any) -> None:
+        self.waste["plans"] = [p for p in self.waste["plans"] if p["id"] != ident]
+
+    def waste_color(self, kind: Any, color: Any) -> None:
+        from .waste import KINDS
+        if kind not in KINDS or not re.fullmatch(r"#[0-9a-f]{6}", str(color)):
+            raise EngineError("ukjent_farge", "Ukjent farge.")
+        self.waste["colors"][kind] = color
+
+    # ---------- varsel om tømming, og bilder når ingen bruker tavla ----------
+    @staticmethod
+    def _clock(value: Any) -> str:
+        try:
+            return time.fromisoformat(str(value)).strftime("%H:%M")
+        except ValueError as err:
+            raise EngineError("ugyldig_tid", "Sjekk klokkeslettet.") from err
+
+    def set_remind(self, body: dict[str, Any]) -> None:
+        self.remind = {"on": bool(body.get("on")), "time": self._clock(body.get("time") or "19:00"), "sent": self.remind["sent"]}
+
+    def remind_due(self, now: datetime) -> bool:
+        """Skal varselet gå nå? Har Home Assistant vært nede, kan det komme inntil tre timer for sent, men aldri to ganger."""
+        if not self.remind["on"] or self.remind["sent"] == now.date().isoformat():
+            return False
+        at = datetime.combine(now.date(), time.fromisoformat(self.remind["time"]), now.tzinfo)
+        return at <= now < at + timedelta(hours=3)
+
+    def set_show(self, body: dict[str, Any]) -> None:
+        try:
+            after, every = max(1, min(120, int(body.get("after") or 5))), max(5, min(3600, int(body.get("every") or 20)))
+        except (TypeError, ValueError) as err:
+            raise EngineError("ugyldig_tid", "Sjekk tiden.") from err
+        self.show = {"on": bool(body.get("on")), "after": after, "every": every, "night": bool(body.get("night")), "from": self._clock(body.get("from") or "23:00"), "to": self._clock(body.get("to") or "06:00")}
+
+    def set_theme(self, name: Any) -> None:
+        if name not in THEMES:
+            raise EngineError("ukjent_tema", "Ukjent utseende.")
+        self.theme = name

@@ -1,0 +1,2 @@
+@font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+:root, .mork { --bak: #d9ecdf; --flate: #fffcf5; --blekk: #26363b; --svak: #55676c; --strek: #e6e0d2; --valgt: #bb3b28; --paavalgt: #fff; --middag: #ffc53d; --middagsvak: #fff0c4; --feil: #b3261e; }
