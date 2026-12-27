@@ -44,7 +44,7 @@ window.DRAKT = (function () {
       // Alle får én linje. Det som er igjen, deles ut på rundgang til dem som har mer
       st.people.forEach(function (p) { antall[p.id] = 1; });
       for (runde = 2; runde < 5; runde += 1) { st.people.forEach(function (p) { if (egne(p).length >= runde && (igjen > 0 || !fast)) { antall[p.id] = runde; igjen -= 1; } }); }
-      var lappene = T.beskjeder(), avfall = lappene.filter(function (b) { return b.dunker; })[0], andre = lappene.filter(function (b) { return !b.dunker; });
+      var lappene = T.infoer(ned), avfall = lappene.filter(function (b) { return b.dunker; })[0], andre = lappene.filter(function (b) { return !b.dunker; }), klare = T.klare();
       function person(p) {
         var l = egne(p), vis = l.slice(0, antall[p.id]), flere = l.length - vis.length, hvor = v.imorgen || p.home === undefined || p.home === null ? '' : p.home ? 'Hjemme' : p.where || 'Ute';
         trengs += 40 + 34 * Math.max(1, vis.length);
@@ -61,8 +61,8 @@ window.DRAKT = (function () {
           h('section', { 'class': 'papir ark1' }, [magnet(T, '#d63b2f'), h('div', { 'class': 'ktopp' }, [h('h2', { text: v.imorgen ? 'I morgen' : 'I dag' }), h('button', { 'class': 'kpluss', 'aria-label': 'Ny avtale', onclick: function () { T.nyAvtale(v.dag); }, text: '+' }), T.bytter()])].concat(felles.slice(0, 2).map(function (e) { return h('div', { 'class': 'kfelles' }, [linje(T, e, h('small', { text: 'Hele familien' }))]); })).concat(folka)),
           h('div', { 'class': 'kmidt' }, [h('button', { 'class': 'papir kmiddag', onclick: function () { T.velgMiddag(v.dag); } }, [magnet(T, '#1f6fb8'), fat, h('b', { text: m ? m.name + ' kl. ' + (st.dinner_time || '17:00') : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' }), mn && hoy > 720 ? h('span', { text: (v.imorgen ? 'Dagen etter: ' : 'I morgen: ') + mn.name }) : null]), buss,
             avfall ? T.beskjed(avfall, 'kavfall') : null]),
-          h('div', { 'class': 'khoyre' }, [h('section', { 'class': 'papir gul' }, [magnet(T, '#2b8a4b'), T.huskeTopp(v), h('div', { 'class': 'krull' }, T.huskeRader(v).concat(husk.liste.length ? [] : [h('p', { 'class': 'besk', text: 'Ingenting ennå. Trykk + for å legge til.' })]).concat(andre.map(function (b) { return T.beskjed(b, 'besk'); })).concat(ned ? [h('p', { 'class': 'besk' }, [h('b', { text: ned.name }), ' om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager')])] : []))]),
-            smal || (hoy > 690 && (hoy > 860 || husk.liste.length + andre.length + (ned ? 1 : 0) < 6)) ? foto(T) : null])])]);
+          h('div', { 'class': 'khoyre' }, [h('section', { 'class': 'papir gul' }, [magnet(T, '#2b8a4b'), T.huskeTopp(v), h('div', { 'class': 'krull' }, T.huskeRader(v).concat(husk.liste.length || klare || andre.length ? [] : [h('p', { 'class': 'besk', text: 'Ingenting ennå. Trykk + for å legge til.' })]).concat([klare]).concat(andre.map(T.info)))]),
+            smal || (hoy > 690 && husk.liste.length + andre.length + (klare ? 3 : 0) < (hoy > 860 ? 8 : 6)) ? foto(T) : null])])]);
     },
     kalender: function (T) {
       var h = T.h, start = T.pluss(T.mandag(T.naa()), T.uke() * 7), idag = T.iso(T.naa()), ruter = [], i;

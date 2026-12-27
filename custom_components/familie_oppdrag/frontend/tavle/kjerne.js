@@ -274,6 +274,21 @@
   function hentes() { var i = iso(naa()); return [i, iso(pluss(naa(), 1))].map(function (d) { var l = (st.pickup || []).filter(function (a) { return a.date === d; }); return l.length ? { idag: d === i, dunker: l, fet: dunkNavn(l), tekst: d === i ? 'hentes i dag' : 'hentes i morgen' } : null; }).filter(Boolean); }
   function avfallRad(dag, klasse) { var l = st.waste.filter(function (a) { return a.date === dag; }); return l.length ? h('div', { 'class': klasse + ' medDunk', title: dunkNavn(l) + ' hentes' }, l.map(dunk).concat([h('span', { text: dunkNavn(l) })])) : null; }
   function huset() { return (st.house || []).map(function (x) { return { fet: x.name, tekst: x.kind === 'annet' ? 'trenger noen' : 'er ferdig', hus: true }; }); }
+  // Er det mange, samles de på én linje, så resten av tavla får plass
+  function husetKort() { var l = huset(); return l.length > 2 ? [{ fet: l.length + ' oppdrag klare', tekst: '', hus: true }] : l; }
+  // Det som er klart, med bilde. Lave skjermer får én knapp med alle bildene
+  function klare() {
+    var l = st.house || [], tett = l.length > 2 && !mobil() && (window.innerHeight < 850 || window.innerWidth < 1400);
+    if (!l.length) { return null; }
+    return h('button', { 'class': 'klare' + (tett ? ' tett' : ''), onclick: function () { bytt('oppdrag'); } }, tett ? [h('span', { 'class': 'klarbilder' }, l.slice(0, 6).map(function (x) { return gjorBilde(x.name); })), h('b', { text: l.length + ' oppdrag klare' })]
+      : [h('b', { 'class': 'klartopp', text: l.length + (l.length === 1 ? ' oppdrag klart' : ' oppdrag klare') })].concat(l.map(function (x) { return h('span', { 'class': 'klar1' }, [gjorBilde(x.name), h('span', { text: x.name })]); })));
+  }
+  function info(b) {  // dunker, beskjeder og nedtelling, med bildet i samme kolonne som huskelista
+    var p = b.m && st.people.filter(function (x) { return x.name === b.m.who; })[0];
+    return h(b.m ? 'button' : 'p', { 'class': 'info', onclick: function () { if (b.m) { visBeskjed(b.m); } } }, [h('span', { 'class': 'infobilde' }, b.dunker ? b.dunker.slice(0, 2).map(dunk) : b.dager !== undefined ? [h('span', { 'class': 'dagtall', text: String(b.dager) })] : p ? [hode(p)] : [h('span', { 'class': 'hodet alle', 'aria-hidden': 'true', text: '!' })]), h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])]);
+  }
+  function infoer(ned) { return hentes().concat(st.messages.map(somInfo)).concat(ned ? [{ fet: ned.name, tekst: 'om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager'), dager: ned.days }] : []); }
+  function somInfo(x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; }
   function beskjed(b, klasse) { var trykk = b.m || b.hus; return h(trykk ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : b.hus ? function () { bytt('oppdrag'); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (trykk ? ' trykkbar' : '') + (b.hus ? ' hus1' : '') }, (b.dunker || []).map(dunk).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
 
   function idagSide() {
@@ -295,7 +310,7 @@
         h('div', null, [h('div', { 'class': 'ov', text: 'Middag ' + (imorgen ? 'i morgen' : 'i dag') + ' kl. ' + (st.dinner_time || '17:00') }),
           mid ? h('div', { 'class': 'stor', text: mid.name }) : h('button', { 'class': 'lenke', onclick: function () { velgMiddag(dag); }, text: 'Velg middag' }), mid && mid.cook ? h('div', { 'class': 'svak', text: mid.cook + ' lager' }) : null]),
         h('div', null, [huskeTopp({ imorgen: imorgen, dag: dag })].concat(huskeRader({ imorgen: imorgen, dag: dag }))),
-        h('div', null, [h('div', { 'class': 'ov', text: 'Beskjeder' }), ].concat(huset().map(function (a) { return beskjed(a, 'husk'); })).concat(avfall.map(function (a) { return beskjed(a, 'husk'); })).concat(st.messages.map(function (m) { return beskjed({ fet: m.who ? m.who + ':' : '', tekst: m.text, m: m }, 'husk'); })).concat(avfall.length || st.messages.length || huset().length ? [] : [h('div', { 'class': 'svak', text: 'Ingen beskjeder' })]))
+        h('div', null, [h('div', { 'class': 'ov', text: 'Beskjeder' }), ].concat(husetKort().map(function (a) { return beskjed(a, 'husk'); })).concat(avfall.map(function (a) { return beskjed(a, 'husk'); })).concat(st.messages.map(function (m) { return beskjed({ fet: m.who ? m.who + ':' : '', tekst: m.text, m: m }, 'husk'); })).concat(avfall.length || st.messages.length || huset().length ? [] : [h('div', { 'class': 'svak', text: 'Ingen beskjeder' })]))
       ])
     ]);
   }
@@ -842,7 +857,7 @@
 
   // Det draktene bygger med
   T = {
-    hentFil: hentFil, husknapper: husknapper, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
+    hentFil: hentFil, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
@@ -863,7 +878,7 @@
     /* Det som gjenstår av dagen, tidligst først */
     videre: function (dag, erIdag) { var n = naa().getTime(); return avtaler(dag).filter(function (e) { return e.all_day || !erIdag || Date.parse(e.end) > n; }).sort(function (a, b) { return a.all_day !== b.all_day ? (a.all_day ? -1 : 1) : a.start < b.start ? -1 : 1; }); },
     husk: function (v) { var n = naa(), i = !v.imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : v.dag; return { dag: i, tittel: i === iso(n) ? 'Husk i dag' : 'Husk til i morgen', liste: st.pack[i] || [] }; },
-    beskjeder: function () { return huset().concat(hentes()).concat(st.messages.map(function (x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; })); }
+    beskjeder: function () { return husetKort().concat(hentes()).concat(st.messages.map(somInfo)); }
   };
 
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });
