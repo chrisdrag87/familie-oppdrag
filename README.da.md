@@ -111,7 +111,7 @@ Integrationen stopper selv skærmene, når tiden er gået. Du skal ikke lave aut
 | Xbox og Apple TV | De slukkes |
 | Tv, pc, tablet og andet | Det, du vælger, slukkes: tv'et, en smart plug, wi-fi til enheden eller et script |
 
-- **Vagt:** skærmen kan også stoppes, når den bruges uden godkendt tid.
+- **Vagt:** skærmen kan også stoppes, når den bruges uden godkendt tid. [Slået fra som standard](docs/en/CONSOLES.md#the-guard-is-off-by-default).
 - **Voksne:** tryk på **Jeg skal bruge den** på siden Forældre, så får du lov at være i fred.
 - **Stopper den ikke,** får forældrene besked.
 
