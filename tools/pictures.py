@@ -181,6 +181,18 @@ def leaving_pictures():
             p.click(".utknapp")
             p.locator(".utting").first.click()
             sheet(b, "tavla-ut-dora.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 645)
+            p.close()
+            p = board(b, tab="Middag", look="huset")
+            p.locator(".tallerken").first.click()
+            p.wait_for_selector(".opvare")
+            p.wait_for_timeout(400)
+            one = grab(p)
+            p.click(f".ark >> text={W('Lag maten')}")
+            if LANG != "da":  # her står tiden i det første steget
+                p.click(".kkbunn .neste")
+            p.click(".kkur")
+            p.wait_for_timeout(1100)
+            sheet(b, "tavla-oppskrift.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 645)
         finally:
             s.kill()
             s.wait()

@@ -7,13 +7,14 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import groceries, trips
+from . import groceries, recipes, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
 MAX_PLACE = 250
 MAX_NOTES = 8000
-MAX_ITEMS = 40
+MAX_ITEMS = 60
+MAX_RECIPES = 300
 MAX_PEOPLE = 12
 THEMES = ("huset", "kjoleskapet", "fargene", "dognet", "linja")
 COLORS = ("#d6452f", "#1f78d1", "#1c8a55", "#8a4fc4", "#c2410c", "#0f7f8c", "#c0307a", "#4a5fc1", "#7a6a00", "#5f6b73")
@@ -92,6 +93,7 @@ class Board:
         data = data or {}
         self.dinners: dict[str, dict[str, Any]] = dict(data.get("dinners", {}))
         self.dishes: dict[str, dict[str, Any]] = dict(data.get("dishes", {}))
+        self.recipes: dict[str, dict[str, Any]] = dict(data.get("recipes", {}))  # én for hver rett som har oppskrift
         self.remember: list[dict[str, Any]] = list(data.get("remember", []))
         self.messages: list[dict[str, Any]] = list(data.get("messages", []))
         self.countdowns: list[dict[str, Any]] = list(data.get("countdowns", []))
@@ -120,7 +122,7 @@ class Board:
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dishes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive")}
+        return {k: getattr(self, k) for k in ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -157,6 +159,55 @@ class Board:
 
     def delete_dish(self, dish_id: Any) -> None:
         self.dishes.pop(str(dish_id), None)
+        self.recipes.pop(str(dish_id), None)
+
+    # ---------- oppskrifter ----------
+    def add_recipe(self, recipe: dict[str, Any], day: Any = None, dish_id: Any = None) -> dict[str, Any]:
+        """Legg oppskriften på en rett. Retter familien har laget selv, blir ikke skrevet over uten at de er valgt."""
+        day = as_day(day) if day else None
+        url = recipe.get("url")
+        dish = self.dishes.get(str(dish_id)) if dish_id else next((self.dishes[i] for i, r in self.recipes.items() if url and r["url"] == url and i in self.dishes), None)
+        if dish is None:
+            if len(self.recipes) >= MAX_RECIPES:
+                raise EngineError("fullt", f"Det er plass til {MAX_RECIPES} oppskrifter. Slett en dere ikke bruker.")
+            name = clean(recipe["name"], 80)
+            if not name:
+                raise EngineError("mangler_navn", "Retten må ha et navn.")
+            known, tail, n = self._dish(name), f" ({recipe['site']})" if recipe.get("site") else " (2)", 2
+            if known and not known["items"] and known["id"] not in self.recipes:
+                dish = known
+            while dish is None:
+                if not self._dish(name):
+                    dish = self.save_dish(name, [])
+                else:
+                    name, n = clean(recipe["name"], 60) + (tail if n == 2 else f" ({n})"), n + 1
+        base = recipe["portions"]
+        self.recipes[dish["id"]] = {k: recipe.get(k) for k in ("url", "site", "lines", "steps", "portions", "minutes")} | {"want": base or 1, "photo": None}
+        dish["items"] = recipes.shopping(recipe["lines"])[:MAX_ITEMS]
+        if day:
+            self.dinners[day] = {"dish": dish["id"], "name": dish["name"], "cook": (self.dinners.get(day) or {}).get("cook")}
+        return dish
+
+    def _factor(self, recipe: dict[str, Any], want: int) -> float:
+        return want / (recipe["portions"] or 1)
+
+    def set_portions(self, dish_id: Any, want: Any) -> None:
+        """Flere eller færre som skal spise. Varene i retten følger med, men det familien selv har endret, blir stående."""
+        recipe, dish = self.recipes.get(str(dish_id)), self.dishes.get(str(dish_id))
+        if not recipe or not dish:
+            raise EngineError("ukjent_rett", "Fant ikke oppskriften.")
+        want = max(1, min(int(want), recipes.MAX_PORTIONS))
+        before, after = (recipes.shopping(recipe["lines"], self._factor(recipe, w)) for w in (recipe["want"], want))
+        swap = dict(zip(before, after, strict=True))
+        dish["items"] = [swap.get(x, x) for x in dish["items"]]
+        recipe["want"] = want
+
+    def recipe_view(self, dish_id: Any) -> dict[str, Any] | None:
+        recipe, dish = self.recipes.get(str(dish_id)), self.dishes.get(str(dish_id))
+        if not recipe or not dish:
+            return None
+        factor = self._factor(recipe, recipe["want"])
+        return {**recipe, "id": dish["id"], "name": dish["name"], "lines": [{**x, "text": recipes.scale(x["text"], factor)} for x in recipe["lines"]]}
 
     def ingredients(self, first: Any, days: int) -> list[tuple[str, str]]:
         """Varene middagene trenger, hver med navnet på retten."""
@@ -513,7 +564,8 @@ class Board:
         return {
             **trips.view(self),
             "dinners": self.dinners,
-            "dishes": sorted(self.dishes.values(), key=lambda d: d["name"].casefold()),
+            "dishes": [{**d, "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}
+                       for d in sorted(self.dishes.values(), key=lambda d: d["name"].casefold())],
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
             "remember": self.remember,
             "messages": [m for m in self.messages if datetime.fromisoformat(m["until"]) > now],

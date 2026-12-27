@@ -85,7 +85,7 @@ window.DRAKT = (function () {
           k.push(h('button', { 'class': 'papir kmiddag' + (m ? '' : ' tom') + (nr ? '' : ' gul'), onclick: function () { T.velgMiddag(dag); } }, [magnet(T, TALL[[0, 1, 4, 3][nr % 4]]), h('span', { 'class': 'kdagnavn', text: nr === 0 ? 'I dag' : nr === 1 ? 'I morgen' : T.stor(T.DAGER[d.getDay()]) }), fat, h('b', { text: m ? m.name : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' })]));
         })(T.pluss(T.naa(), i), i);
       }
-      return h('div', { 'class': 'side kjol flate2' }, [h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Ukas middager' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: T.visRetter, text: 'Rettene våre' }), h('button', { 'class': 'knapp sterk', onclick: T.varerTilLista, text: 'Legg varene på handlelista' })])]), h('div', { 'class': 'kruter' }, k)]);
+      return h('div', { 'class': 'side kjol flate2' }, [h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Ukas middager' }), h('div', { 'class': 'rad' }, [T.hentKnapp(), h('button', { 'class': 'knapp', onclick: T.visRetter, text: 'Rettene våre' }), h('button', { 'class': 'knapp sterk', onclick: T.varerTilLista, text: 'Legg varene på handlelista' })])]), h('div', { 'class': 'kruter' }, k)]);
     }
   };
 })();

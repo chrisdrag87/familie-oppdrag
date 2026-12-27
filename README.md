@@ -49,6 +49,7 @@ One page for the whole family, for the kitchen tablet, your phone or a screen on
 - **Who is driving:** choose a driver for football practice. If nobody has said yes, the parents are asked the evening before.
 - **Time to leave:** the board counts down and shows what to bring. A light can flash, and a speaker can say it.
 - **Dinner and shopping list:** choose a dish and send its items straight to the list, sorted the way your shop is.
+- **Recipes:** paste a link, choose the number of servings, and cook one step at a time in large text.
 - **Chores:** the kids open their own page.
 - **Parents, behind a PIN:** approve, add days off and messages, and change everything on the board.
 

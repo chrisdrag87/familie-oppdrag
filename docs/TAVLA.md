@@ -39,7 +39,7 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 |---|---|
 | **I dag** | Ser dagen. Trykk **I morgen** for å se neste dag. Trykk på middagen for å velge rett, og på bussen for alle avganger |
 | **Kalender** | Ser uka og legger inn avtaler |
-| **Middag** | Velger middag for dagene som kommer. Hver rett husker varene sine |
+| **Middag** | Velger middag for dagene som kommer. Hver rett husker varene sine, og kan ha en [oppskrift](#oppskrifter) |
 | **Handleliste** | Skriver «2 l melk, brød, egg». Varene sorteres etter avdeling |
 | **Oppdrag** | Barna åpner sin egen side |
 | **Foreldre** | Alt som krever en voksen |
@@ -53,6 +53,22 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 - Trykk på en avtale for å se den. **Endre** åpner alle valgene. På telefon kan du åpne adressen i kart.
 - For en ferie: trykk **Hele dagen**, og velg siste dag.
 - Ikke alle kalendere kan endres fra tavla. [Se hvilke](KALENDERE.md).
+
+### Oppskrifter
+
+![Oppskriften på en middag, og ett steg om gangen i stor skrift](img/tavla-oppskrift.png)
+
+1. Trykk **Hent oppskrift** på fanen **Middag**, eller trykk på en dag og velg **Hent en oppskrift**. Da blir den middagen den dagen.
+2. Lim inn lenken og trykk **Hent**. Det er lettest på telefonen, der du kan kopiere lenken rett fra siden.
+3. Trykk på middagen for å se oppskriften.
+
+- **Antall porsjoner:** mengdene og varene til handlelista regnes om. Står det mengder i selve framgangsmåten, gjelder de fortsatt det opprinnelige antallet, og det står det en beskjed om.
+- **Legg varene på lista:** bare det som mangler, legges til. Vann, salt og pepper tas ikke med. Vil dere aldri ha med en vare, kan den tas ut av retten.
+- **Lag maten:** ett steg om gangen i stor skrift. Står det en tid i steget, kan den startes som en klokke med lyd. Skjermen går ikke til hvile så lenge.
+- **Virker med** Matprat, Godt, Meny og Oda, og med de fleste andre sider som legger ved oppskriften slik søkemotorene vil ha den.
+- **Virker ikke lenken?** Noen sider slipper bare inn vanlige nettlesere. Kopier teksten og lim den inn i stedet, med hver ingrediens på sin egen linje.
+
+Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken til siden den kom fra, følger alltid med. Tavla henter bare sider på internett, aldri noe på nettverket hjemme.
 
 ## Det foreldrene styrer
 

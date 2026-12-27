@@ -6,6 +6,7 @@
 
 - **Hvem kjører?** Velg sjåfør på hver avtale, for én dag eller hver uke. En rød bil med spørsmålstegn viser at ingen har sagt ja. Kvelden før får foreldrene spørsmål på telefonen, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig. [Slik virker det](docs/TAVLA.md#hvem-kjører).
 - **Ut døra.** Tavla teller ned når dere må gå, og viser hva som skal være med. Det gjelder skolen også, og den sier fra om nedbør. Et lys kan blinke, og en høyttaler kan si det. Det finnes en hendelse til egne automasjoner. [Slik virker det](docs/TAVLA.md#når-dere-må-gå).
+- **Oppskrifter.** Lim inn lenken fra for eksempel Matprat, Godt, Meny eller Oda, så ligger oppskriften på middagen. Velg antall porsjoner, legg varene på handlelista, og lag maten ett steg om gangen i stor skrift, med klokke. Du kan også lime inn teksten. [Slik virker det](docs/TAVLA.md#oppskrifter).
 - **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
 - **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.
 

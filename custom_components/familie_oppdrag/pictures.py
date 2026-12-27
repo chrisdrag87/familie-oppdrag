@@ -18,7 +18,7 @@ from .engine import EngineError
 FOLDER = "familietavla"
 KINDS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_FILES, MAX_UPLOAD, MAX_READ = 1000, 3_000_000, 40_000_000
-SIZES = {"vis": 1920, "liten": 300}
+SIZES = {"vis": 1920, "liten": 300, "rett": 1000}
 
 
 def _ident(name: str) -> str:
@@ -42,23 +42,27 @@ def files(root: str) -> dict[str, str]:
 
 
 def read(path: str, size: str) -> bytes | None:
-    """Bildet i passende størrelse og riktig vei opp. Eldre nettbrett tåler ikke bilder rett fra et kamera."""
     if os.path.getsize(path) > MAX_READ:
         return None
+    with open(path, "rb") as f:
+        return shrink(f.read(), size)
+
+
+def shrink(raw: bytes, size: str) -> bytes | None:
+    """Bildet i passende størrelse og riktig vei opp. Eldre nettbrett tåler ikke bilder rett fra et kamera."""
     try:
         from PIL import Image, ImageOps, UnidentifiedImageError
     except ImportError:  # finnes i Home Assistant, men ikke nødvendigvis overalt
-        with open(path, "rb") as f:
-            return f.read()
+        return raw if raw.startswith(b"\xff\xd8\xff") else None
     try:
-        with Image.open(path) as img:
+        with Image.open(io.BytesIO(raw)) as img:
             if img.width * img.height > 120_000_000:
                 return None
             img.draft("RGB", (SIZES[size] * 2, SIZES[size] * 2))
             img = ImageOps.exif_transpose(img)
             img.thumbnail((SIZES[size], SIZES[size]))
             out = io.BytesIO()
-            img.convert("RGB").save(out, "JPEG", quality=84 if size == "vis" else 70)  # uten opplysninger om sted og kamera
+            img.convert("RGB").save(out, "JPEG", quality=70 if size == "liten" else 84)  # uten opplysninger om sted og kamera
             return out.getvalue()
     except (UnidentifiedImageError, OSError, ValueError):
         return None

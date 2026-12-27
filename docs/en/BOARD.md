@@ -39,7 +39,7 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 |---|---|
 | **Today** | See the day. Press **Tomorrow** for the next one. Tap dinner to choose a dish, and the bus for all departures |
 | **Calendar** | See the week and add events |
-| **Dinner** | Choose dinners for the days ahead. Each dish remembers its items |
+| **Dinner** | Choose dinners for the days ahead. Each dish remembers its items, and can have a [recipe](#recipes) |
 | **Shopping list** | Type "2 l milk, bread, eggs". Items are sorted by section |
 | **Chores** | The kids open their own page |
 | **Parents** | Everything that needs an adult |
@@ -53,6 +53,22 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 - Tap an event to see it. **Edit** opens all the choices. On a phone you can open the address in maps.
 - For a holiday: press **All day**, and choose the last day.
 - Not every calendar can be changed from the board. [See which](CALENDARS.md).
+
+### Recipes
+
+![The recipe for a dinner, and one step at a time in large text](../img/en/tavla-oppskrift.png)
+
+1. Press **Get a recipe** on the **Dinner** tab, or tap a day and choose **Get a recipe** there. Then it becomes the dinner for that day.
+2. Paste the link and press **Get**. This is easiest on a phone, where you can copy the link straight from the page.
+3. Tap the dinner to see the recipe.
+
+- **Servings:** the amounts and the items for the shopping list are recalculated. If there are amounts in the method itself, they are still for the original number, and a note says so.
+- **Add to shopping list:** only what is missing is added. Water, salt and pepper are left out. If you never want an item, remove it from the dish.
+- **Start cooking:** one step at a time in large text. If a step mentions a time, you can start it as a timer with sound. The screen stays on meanwhile.
+- **Works with** most recipe sites, since they include the recipe in the form search engines ask for.
+- **The link doesn't work?** Some sites only let ordinary browsers in. Copy the text and paste it instead, with each ingredient on its own line.
+
+The recipe and the photo are stored in your own Home Assistant, for your own use. The link to the page it came from is always shown. The board only fetches pages on the internet, never anything on your home network.
 
 ## What the parents control
 

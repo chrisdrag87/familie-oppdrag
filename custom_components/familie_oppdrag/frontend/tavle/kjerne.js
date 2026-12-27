@@ -326,7 +326,10 @@
   }
 
   // ---------- Middag ----------
-  function velgMiddag(dag) { var m = st.dinners[dag] || {}; ark = { type: 'middag', dag: dag, navn: m.name || '', kokk: m.cook || '', varer: null }; tegn(); }
+  // Har middagen en oppskrift, er det den man vil se. Derfra kan middagen byttes
+  function velgMiddag(dag) { var m = st.dinners[dag]; if (m && window.OPPSKRIFT.har(m.dish)) { window.OPPSKRIFT.vis(m.dish, dag); } else { byttMiddag(dag); } }
+  function hentKnapp() { return h('button', { 'class': 'knapp', onclick: function () { window.OPPSKRIFT.hent(null); }, text: 'Hent oppskrift' }); }
+  function byttMiddag(dag) { var m = st.dinners[dag] || {}; ark = { type: 'middag', dag: dag, navn: m.name || '', kokk: m.cook || '', varer: null }; tegn(); }
   function varerTilLista() {
     gjor('shop/dinners', { from: iso(naa()), days: 8 }, function (j) { return j.added ? j.added + (j.added === 1 ? ' vare' : ' varer') + ' lagt på handlelista.' : 'Alt til middagene står alt på handlelista.'; });
   }
@@ -340,7 +343,7 @@
       })(pluss(start, i));
     }
     return h('div', { 'class': 'side' }, [
-      h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Middag' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: visRetter, text: 'Rettene våre' }), h('button', { 'class': 'knapp sterk', onclick: varerTilLista, text: 'Legg varene på handlelista' })])]),
+      h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Middag' }), h('div', { 'class': 'rad' }, [hentKnapp(), h('button', { 'class': 'knapp', onclick: visRetter, text: 'Rettene våre' }), h('button', { 'class': 'knapp sterk', onclick: varerTilLista, text: 'Legg varene på handlelista' })])]),
       h('div', { 'class': 'meny' }, rader)
     ]);
   }
@@ -354,6 +357,7 @@
       felt.innerHTML = '';
       if (d && sok && !kjent) { felt.appendChild(h('p', { 'class': 'nyrett' }, [h('b', { text: 'Ny rett. ' }), 'Den huskes til neste gang.'])); }
       if (d && treff.length) { felt.appendChild(h('div', { 'class': 'valg' }, treff.map(function (r) { return h('button', { 'class': kjent === r ? 'paa' : '', onclick: function () { a.navn = inp.value = r.name; a.varer = null; mal(); }, text: r.name }); }))); }
+      felt.appendChild(kjent && kjent.recipe ? h('button', { 'class': 'lenke', onclick: function () { window.OPPSKRIFT.vis(kjent.id, a.dag); }, text: 'Se oppskriften' }) : h('button', { 'class': 'lenke', onclick: function () { window.OPPSKRIFT.hent(a.dag, a.rett ? a.rett.id : null); }, text: 'Hent en oppskrift' }));
       felt.appendChild(rettVarer(a, kjent));
       if (!d) { return; }
       felt.appendChild(h('p', { 'class': 'ledetekst', text: 'Hvem lager?' }));
@@ -380,8 +384,8 @@
   function endreRett(r) { ark = { type: 'middag', dag: null, rett: r || null, navn: r ? r.name : '', kokk: '', varer: null }; tegn(); if (!r) { fokus(); } }
   function retterArk() {
     return bakgrunn([h('h2', { 'class': 'stor', text: 'Rettene våre' }), h('div', { 'class': 'retter' }, st.dishes.map(function (r) {
-      return h('button', { onclick: function () { endreRett(r); } }, [h('b', { text: r.name }), h('span', { text: r.items.join(', ') || 'Ingen varer' })]);
-    })), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: function () { endreRett(null); }, text: 'Ny rett' }), h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])]);
+      return h('button', { onclick: function () { if (r.recipe) { window.OPPSKRIFT.vis(r.id); } else { endreRett(r); } } }, [h('b', { text: r.name }), r.recipe ? h('i', { 'class': 'opmerke', text: 'Oppskrift' }) : null, h('span', { text: r.items.join(', ') || 'Ingen varer' })]);
+    })), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: function () { endreRett(null); }, text: 'Ny rett' }), hentKnapp(), h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])]);
   }
   function arket() { return ark.lag ? ark.lag() : ark.type === 'avtale' ? avtaleArk() : ark.type === 'vis' ? visArk() : ark.type === 'vare' ? vareArk() : ark.type === 'avdelinger' ? avdelingArk() : ark.type === 'husk' ? huskArk() : ark.type === 'beskjed' ? beskjedArk() : ark.type === 'huskeliste' ? huskelisteArk() : ark.type === 'retter' ? retterArk() : middagArk(); }
 
@@ -757,7 +761,7 @@
       if (Date.now() > visNeste) { nesteBilde(); }
       return;
     }
-    if (!mobil() && (st.show.on || erNatt()) && !ark && !window.TURER.aktiv() && !document.hidden && Date.now() - sist > st.show.after * 60000) { hvil(false); }
+    if (!mobil() && (st.show.on || erNatt()) && !ark && !window.TURER.aktiv() && !window.OPPSKRIFT.aktiv() && !document.hidden && Date.now() - sist > st.show.after * 60000) { hvil(false); }
   }, 2000);
 
   // ---------- beskjeder ----------
@@ -821,7 +825,7 @@
     hentFil: hentFil, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
-    st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
+    st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
     uke: function () { return uke; }, bla: function (n) { uke = n === 0 ? 0 : uke + n; tegn(); hent(); },
     esc: function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); },
     svg: function (s) { var e = h('div', { 'class': 'tegning' }); e.innerHTML = s; return e; },
@@ -846,14 +850,14 @@
   window.addEventListener('blur', function () { if (fane === 'oppdrag') { sist = Date.now(); } });
   window.addEventListener('resize', function () { if (st && !skriver()) { tegn(); } });
   setInterval(function () {  // tilbake til I dag når ingen bruker tavla
-    if (st && Date.now() - sist > HVILE * (fane === 'oppdrag' || ark ? 3 : 1) && (fane !== 'idag' || ark || dagvalg !== null)) { varetekst = ''; bytt('idag'); }
+    if (st && !window.OPPSKRIFT.aktiv() && Date.now() - sist > HVILE * (fane === 'oppdrag' || ark ? 3 : 1) && (fane !== 'idag' || ark || dagvalg !== null)) { varetekst = ''; bytt('idag'); }
   }, 5000);
   setInterval(function () { var k = document.getElementById('klokke'), n = naa(), t = S.klokka(n); if (k && k.textContent !== t && !ark) { tegn(); } }, 1000);
   setInterval(function () { if (!ark && !document.hidden) { hent(); } }, 15000);
   setInterval(function () { if (fane === 'handle' && !ark && !document.hidden) { hent(); } }, 4000);  // flere handler gjerne samtidig
   // Barnesiden ligger i en ramme og låner tegningene herfra
   window.TAVLE = { hode: function (id) { var k = st.kids.filter(function (x) { return x.id === id; })[0]; return k ? hode(barnPerson(k)) : null; }, bilde: gjorBilde, bytt: function () { barnet = null; tegn(); }, flere: function () { return st.kids.length > 1; }, rort: function () { sist = Date.now(); }, nytt: hent };
-  window.TURER.start(T);
+  window.TURER.start(T); window.OPPSKRIFT.start(T);
   var start = /#(\w+)/.exec(location.hash);
   if (start && FANER.some(function (f) { return f[0] === start[1]; })) { fane = start[1]; }
   merk();

@@ -40,7 +40,7 @@ board = importlib.import_module("fo.board")
 sys.path.insert(0, str(Path(__file__).parent))
 import demo_board  # noqa: E402
 
-school, transport, waste, doubles, trips = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips"))
+school, transport, waste, doubles, trips, recipes = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes"))
 language = importlib.import_module("fo.language")
 TRIPS = demo_board.departures
 
@@ -187,6 +187,26 @@ PARENT_CALLS = {
 }
 BOARD = board.Board()
 demo_board.fill(BOARD, NOW)
+RECIPES = demo_board.RECIPES.get(SET["lang"], demo_board.RECIPES["en"])
+
+
+def recipe(b) -> str:
+    """Tekst leses på ordentlig. Bak en lenke ligger alltid den samme oppskriften, for demoen er ikke på nettet."""
+    text, n = str(b.get("text") or ""), b.get("n")
+    url = recipes.link(text)
+    found = recipes.from_text(RECIPES[1] if url else text)
+    if not found or not found["lines"]:
+        raise engine.EngineError("ingen_oppskrift", "Fant ingen ingredienser i teksten. Sett hver ingrediens på sin egen linje.")
+    if url:
+        shown = recipes.site(url).split(".")[-2:-1] in (["example"], ["eksempel"])  # ellers ville demoen sagt at en ekte side hadde denne oppskriften
+        found.update(minutes=25, **({"url": url, "site": recipes.site(url)} if shown else {"name": "Demo: " + found["name"]}))
+        n = 1
+    dish = BOARD.add_recipe({**found, "name": found["name"] or W("Oppskrift")}, b.get("date"), b.get("id"))
+    BOARD.recipes[dish["id"]].update(photo=str(n) if n is not None else None, **({"minutes": 60} if n == 0 else {}))
+    return dish["id"]
+
+
+recipe({"text": RECIPES[0], "n": 0, "id": BOARD._dish(W("Fiskegrateng"))["id"]})
 for _arg in sys.argv[1:]:
     if _arg.startswith("--folk="):  # flere i familien, for å se hvordan tavla tåler det
         BOARD.people += [dict(p) for p in demo_board.MORE[:max(0, int(_arg[7:]) - 4)]]
@@ -393,7 +413,7 @@ BOARD_CALLS = {
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
-    "dinner": dinner,
+    "dinner": dinner, "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
     **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
 }
 
@@ -463,6 +483,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith(("/api/familie_oppdrag/tavle/vis/", "/api/familie_oppdrag/tavle/liten/")):
             x = PICTURES[int(Path(path).name)]
             self.reply(demo_board.picture(x), kind="image/svg+xml") if isinstance(x, int) else self.reply(base64.b64decode(x.split(",", 1)[1]), kind="image/jpeg")
+        elif path.startswith("/api/familie_oppdrag/tavle/rettbilde/") and Path(path).name in BOARD.recipes:
+            self.reply(demo_board.plate(int(BOARD.recipes[Path(path).name]["photo"] or 0)), kind="image/svg+xml")
+        elif path.startswith("/api/familie_oppdrag/tavle/oppskrift/") and (r := BOARD.recipe_view(Path(path).name)):
+            self.reply(r)
         elif path == "/api/familie_oppdrag/tavle/varer":
             self.reply([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in groceries.LISTS.get(SET["lang"], groceries.ENGLISH).items()])
         elif path == "/api/familie_oppdrag/tavle/state":
@@ -487,7 +511,7 @@ class Handler(BaseHTTPRequestHandler):
                     res = PARENT_BOARD[name[7:]](body)
                     return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
-                return self.reply(board_state(self.week(), added=added if isinstance(added, int) else 0))
+                return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str)) else 0))
             except engine.EngineError as err:
                 return self.reply({"code": err.code, "message": err.message}, 400)
         child = self.path.startswith("/api/familie_oppdrag/barn/")

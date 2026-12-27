@@ -26,13 +26,14 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import doubles, feed, groceries, pictures, school, transport, trips, waste
+from . import doubles, feed, groceries, pictures, recipes, school, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
 from .engine import EngineError
 from .manager import Manager
+from .web import fetch
 
 _LOGGER = logging.getLogger(__name__)
 EVENTS_SECONDS = 60
@@ -550,6 +551,8 @@ class Hub:
             return await self.save_event(b)
         if name == "event/delete":
             return await self.delete_event(b.get("id"))
+        if name == "recipe/fetch":
+            return await self._recipe(b)
         async with self._lock:
             if name == "dinner":
                 board.set_dinner(b.get("date"), b.get("name"), b.get("cook"))
@@ -559,6 +562,9 @@ class Hub:
                 board.save_dish(b.get("name"), b.get("items"), b.get("id"))
             elif name == "dish/delete":
                 board.delete_dish(b.get("id"))
+                await self.hass.async_add_executor_job(self._write_photo, f"rett-{self._dish_id(b)}", None)
+            elif name == "recipe/portions":
+                board.set_portions(b.get("id"), b.get("want"))
             elif name == "remember":
                 board.save_remember(b)
             elif name == "remember/delete":
@@ -583,6 +589,48 @@ class Hub:
                 raise EngineError("ukjent_handling", "Ukjent handling.")
             await self.save()
         return None
+
+    # ---------- oppskrifter ----------
+    @staticmethod
+    def _dish_id(b: dict[str, Any]) -> str:
+        ident = str(b.get("id") or "")
+        if not re.fullmatch(r"[0-9a-f]{8}", ident):  # blir en del av et filnavn
+            raise EngineError("ukjent_rett", "Fant ikke oppskriften.")
+        return ident
+
+    async def _recipe(self, b: dict[str, Any]) -> str:
+        """Fra en lenke, eller fra tekst som er limt inn. Gir id-en til retten."""
+        text = str(b.get("text") or "").strip()[:recipes.MAX_INPUT]
+        if not text:
+            raise EngineError("mangler_tekst", "Lim inn en lenke eller en oppskrift først.")
+        url = recipes.link(text)
+        if url:
+            page, url, charset = await fetch(url, 4_000_000)
+            found = await self.hass.async_add_executor_job(recipes.from_page, page.decode(charset, "replace"), url)
+            if not found or not found["name"]:
+                raise EngineError("ingen_oppskrift", "Fant ingen oppskrift på den siden. Kopier teksten på siden og lim den inn her i stedet.")
+        else:
+            found = await self.hass.async_add_executor_job(recipes.from_text, text)
+            if not found or not found["lines"]:
+                raise EngineError("ingen_oppskrift", "Fant ingen ingredienser i teksten. Sett hver ingrediens på sin egen linje.")
+            found["name"] = found["name"] or self.mgr.tr("Oppskrift")
+        photo = None
+        if found["picture"]:
+            try:
+                raw = (await fetch(found["picture"], 12_000_000))[0]
+                photo = await self.hass.async_add_executor_job(pictures.shrink, raw, "rett")
+            except EngineError:
+                _LOGGER.debug("Fikk ikke bildet til oppskriften")
+        async with self._lock:
+            dish = self.board.add_recipe(found, b.get("date"), self._dish_id(b) if b.get("id") else None)
+            await self.hass.async_add_executor_job(self._write_photo, f"rett-{dish['id']}", photo)
+            if photo:
+                self.board.recipes[dish["id"]]["photo"] = f"{time.time_ns():x}"
+            await self.save()
+        return dish["id"]
+
+    async def recipe_photo(self, ident: str) -> bytes | None:
+        return await self._read_photo(f"rett-{ident}") if (self.board.recipes.get(ident) or {}).get("photo") else None
 
     # ---------- beskjeder ----------
     async def _message(self, b: dict[str, Any]) -> None:
@@ -1005,8 +1053,11 @@ class Hub:
             await self.hass.async_add_executor_job(self._write_photo, person["id"], None)
             person.pop("photo", None)
 
+    def _photo_path(self, name: str) -> str:
+        return os.path.join(self.photos, f"{name}.{'jpg' if name.startswith('rett-') else 'png'}")
+
     def _write_photo(self, ident: str, raw: bytes | None) -> None:
-        path = os.path.join(self.photos, f"{ident}.png")
+        path = self._photo_path(ident)
         if raw is None:
             if os.path.exists(path):
                 os.remove(path)
@@ -1019,10 +1070,12 @@ class Hub:
     async def photo(self, ident: str) -> bytes | None:
         if not any(p["id"] == ident and p.get("photo") for p in self.board.people):  # bare kjente personer, aldri en fri filsti
             return None
+        return await self._read_photo(ident)
 
+    async def _read_photo(self, name: str) -> bytes | None:
         def read() -> bytes | None:
             try:
-                with open(os.path.join(self.photos, f"{ident}.png"), "rb") as f:
+                with open(self._photo_path(name), "rb") as f:
                     return f.read()
             except FileNotFoundError:
                 return None

@@ -147,3 +147,109 @@ def speak(lang: str) -> None:
     tell = told_in(lang)
     for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TRIPS", "TEXTS"):
         globals()[name] = tell(globals()[name])
+
+
+# Egne oppskrifter, skrevet til demoen. Den første hører til torsdagen. Den andre kommer når noen limer inn en lenke.
+RECIPES = {"nb": ("""Fiskegrateng
+4 porsjoner
+Ingredienser
+600 g torsk
+250 g makaroni
+4 gulrøtter
+Til sausen:
+3 ss smør
+4 ss hvetemel
+6 dl melk
+3 egg
+1 ts salt
+150 g revet ost
+Slik gjør du
+Sett ovnen på 200 grader, og kok makaronien i 8 minutter.
+Smelt smøret i en kjele og rør inn melet. Spe med melken, litt om gangen, og la sausen småkoke i 5 minutter mens du rører.
+Ta kjelen av varmen. Rør inn eggeplommene og salt. Pisk eggehvitene stive og vend dem inn til slutt.
+Legg torsk i biter og makaroni i en smurt form, hell over sausen og dryss på ost.
+Stek midt i ovnen i 35 minutter, til toppen er gyllen. Server med revne gulrøtter.""", """Tomatpasta med basilikum
+4 porsjoner
+Ingredienser
+400 g pasta
+2 bokser hakkede tomater
+1 løk
+2 fedd hvitløk
+2 ss olivenolje
+1 bunt basilikum
+100 g parmesan
+Slik gjør du
+Kok pastaen i 10 minutter i godt saltet vann.
+Hakk løk og hvitløk, og stek dem blanke i olje.
+Ha i tomatene og la sausen småkoke i 10 minutter.
+Vend inn pasta og basilikum, og riv over parmesan."""), "en": ("""Fish pie
+4 servings
+Ingredients
+600 g cod
+800 g potatoes
+4 carrots
+For the sauce:
+3 tbsp butter
+4 tbsp flour
+600 ml milk
+1 tsp salt
+150 g grated cheese
+Method
+Heat the oven to 200 degrees and boil the potatoes for 20 minutes.
+Melt the butter in a pan and stir in the flour. Add the milk a little at a time, and let the sauce simmer for 5 minutes while you stir.
+Put the cod in pieces in a dish and pour over the sauce.
+Mash the potatoes, spread them on top and sprinkle with cheese.
+Bake for 35 minutes, until the top is golden. Serve with grated carrots.""", """Tomato pasta with basil
+4 servings
+Ingredients
+400 g pasta
+2 cans chopped tomatoes
+1 onion
+2 cloves garlic
+2 tbsp olive oil
+1 bunch basil
+100 g parmesan
+Method
+Boil the pasta for 10 minutes in salted water.
+Chop the onion and garlic, and fry them gently in oil.
+Add the tomatoes and let the sauce simmer for 10 minutes.
+Stir in the pasta and basil, and grate over the parmesan."""), "da": ("""Fiskefrikadeller
+4 portioner
+Ingredienser
+600 g torsk
+1 løg
+2 æg
+4 spsk hvedemel
+1 dl mælk
+1 tsk salt
+3 spsk smør
+Til servering:
+800 g kartofler
+4 gulerødder
+Sådan gør du
+Kog kartoflerne i 20 minutter.
+Hak torsken fint, og rør den med salt, æg, mel, mælk og revet løg.
+Lad farsen hvile i 15 minutter på køl.
+Form frikadeller med en ske, og steg dem i smør i 4 minutter på hver side.
+Servér med kartofler og revne gulerødder.""", """Tomatpasta med basilikum
+4 portioner
+Ingredienser
+400 g pasta
+2 dåser hakkede tomater
+1 løg
+2 fed hvidløg
+2 spsk olivenolie
+1 bundt basilikum
+100 g parmesan
+Sådan gør du
+Kog pastaen i 10 minutter i letsaltet vand.
+Hak løg og hvidløg, og steg dem blanke i olie.
+Kom tomaterne i, og lad saucen simre i 10 minutter.
+Vend pasta og basilikum i, og riv parmesan over.""")}
+
+
+def plate(n: int) -> str:
+    """Et tegnet bilde av maten."""
+    food = ('<rect x="230" y="190" width="540" height="330" rx="60" fill="#c9693c"/><rect x="262" y="222" width="476" height="266" rx="40" fill="#f3cf7a"/><path d="M290 300q60-50 120 0t120 0 120 0 70 0M290 380q60-50 120 0t120 0 120 0 70 0M300 448q60-40 120 0t120 0 120 0" stroke="#d99a3d" stroke-width="16" fill="none" stroke-linecap="round"/><g fill="#5d9e54"><circle cx="360" cy="342" r="10"/><circle cx="520" cy="420" r="10"/><circle cx="640" cy="340" r="10"/><circle cx="470" cy="262" r="10"/></g>' if n == 0 else
+            '<circle cx="500" cy="355" r="250" fill="#fffdf6"/><circle cx="500" cy="355" r="190" fill="#efe6d2"/><path d="M370 360c20-130 240-130 262-6 18 110-250 120-240 18 10-80 190-84 196-2 4 62-140 62-140 6" stroke="#edc65b" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M420 330q80-70 170 6-20 80-100 70-80-10-70-76z" fill="#c8402b"/><path d="M480 320c10-50 60-50 70-30-10 30-40 44-70 30zM520 350c40-30 76 0 70 20-30 14-60 6-70-20z" fill="#3f8a4c"/>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710"><rect width="1000" height="710" fill="{"#7fb6b0" if n == 0 else "#e9b872"}"/>{food}</svg>'
