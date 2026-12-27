@@ -79,6 +79,10 @@ Vil du at huset skal stoppe en skjerm, lager du en automasjon. Hver skjerm har e
 
 Åpnes siden utenfor Home Assistant, må nettbrettet nå Home Assistant på nettverket hjemme. Bruker du en egen webserver, må den sende videre `/api/familie_oppdrag/barn/`. Se [installasjonsguiden](docs/INSTALL.md#eget-nettbrett).
 </details>
+<details><summary><b>Barnets side sier «Utenfor hjemmet må du åpne siden i Home Assistant»</b></summary>
+
+Åpne siden fra menyen i Home Assistant-appen, der barnet er logget inn. Uten innlogging virker den bare på nettverket hjemme.
+</details>
 <details><summary><b>Jeg får ikke varsler</b></summary>
 
 Sjekk navnet på varseltjenesten i tannhjulet under **Familien**. Du finner det under **Utviklerverktøy → Handlinger** ved å søke på `notify.mobile_app`. Skriv det uten `notify.` foran, og med komma mellom flere telefoner.
@@ -103,7 +107,7 @@ Start Home Assistant på nytt og last siden på nytt. I appen: dra siden ned, el
 ## Personvern
 
 - Alt lagres i ditt eget Home Assistant. Integrasjonen sender ingenting ut av huset, bortsett fra varslene du selv setter opp, som går gjennom Home Assistant-appen.
-- **Barnets side har ingen innlogging.** Alle som når Home Assistant på nettverket ditt, kan se barnets fornavn, oppdrag og historikk, og melde oppdrag. De kan aldri godkjenne noe. Når du Home Assistant fra internett, gjelder det også der. Les [sikkerhetssiden](docs/SIKKERHET.md) før du åpner for det.
+- **Hjemme har barnets side ingen innlogging.** Alle på nettverket ditt kan se barnets fornavn, oppdrag og historikk, og melde oppdrag. De kan aldri godkjenne noe. Utenfra må man være logget inn i Home Assistant. Mer står på [sikkerhetssiden](docs/SIKKERHET.md).
 - De voksnes side krever både en Home Assistant-bruker og PIN, og begge deler kontrolleres på serveren.
 
 ## For utviklere

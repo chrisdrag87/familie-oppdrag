@@ -1,5 +1,10 @@
 # Endringer
 
+## 0.4.1
+
+- **Sikkerhet:** barnets API krever innlogging når det brukes utenfra. Hjemme er alt som før.
+- Barnets side i Home Assistant-appen virker fortsatt utenfra, med barnets egen innlogging.
+
 ## 0.4.0
 
 - **Reglene endres nå i innstillingene:** gratistid, dagsmaks, penger, bokbonus, sparing, helg og enheter.

@@ -1,15 +1,18 @@
-"""Barne-API (smalt, uten innlogging) og foreldre-kommandoer (innlogget Home Assistant-bruker + PIN)."""
+"""Barne-API (smalt, uten innlogging hjemme) og foreldre-kommandoer (innlogget Home Assistant-bruker + PIN)."""
 from __future__ import annotations
 
 import logging
 from http import HTTPStatus
+from ipaddress import ip_address
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http import KEY_AUTHENTICATED, HomeAssistantView
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.network import is_cloud_connection
+from homeassistant.util.network import is_local
 
 from .const import DOMAIN
 from .engine import EngineError
@@ -24,8 +27,18 @@ def get_manager(hass: HomeAssistant):
 
 
 # ---------------------------------------------------------------- barne-API
+def from_home(hass: HomeAssistant, request) -> bool:
+    """Kommer forespørselen fra nettverket hjemme? Er det uklart, er svaret nei."""
+    if is_cloud_connection(hass):
+        return False
+    try:
+        return is_local(ip_address(request.remote or ""))
+    except ValueError:
+        return False
+
+
 class BarnView(HomeAssistantView):
-    """Ingen innlogging og ingen kode. Barnesiden kan bare melde oppdrag, starte/stoppe økter,
+    """Ingen innlogging hjemme, men utenfra må man være logget inn i Home Assistant. Barnesiden kan bare melde oppdrag, starte/stoppe økter,
     be om sparing og melde bøker. Den kan aldri godkjenne noe eller endre saldo.
     """
 
@@ -40,6 +53,8 @@ class BarnView(HomeAssistantView):
         setattr(self, method, self._handle)
 
     async def _handle(self, request):
+        if not request.get(KEY_AUTHENTICATED) and not from_home(self.hass, request):
+            return self.json({"code": "logg_inn", "message": "Utenfor hjemmet må du åpne siden i Home Assistant."}, HTTPStatus.UNAUTHORIZED)
         mgr = get_manager(self.hass)
         if mgr is None:
             return self.json({"code": "ikke_klar", "message": "Systemet er ikke klart ennå."}, HTTPStatus.SERVICE_UNAVAILABLE)

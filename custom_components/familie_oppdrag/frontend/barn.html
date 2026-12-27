@@ -145,7 +145,11 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   function call(path, body) {
     var opt = { headers: {}, cache: 'no-store' };
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-    return fetch(API + path, opt).then(function (r) {
+    // Inne i Home Assistant følger innloggingen med, så siden også virker utenfra.
+    var ha = null;
+    try { ha = inHA && window.parent.document.querySelector('home-assistant').hass; } catch (e) { ha = null; }
+    var send = ha && ha.fetchWithAuth ? ha.fetchWithAuth(API + path, opt) : fetch(API + path, opt);
+    return send.then(function (r) {
       return r.json().then(function (j) { return { status: r.status, json: j }; }, function () { return { status: r.status, json: {} }; });
     });
   }

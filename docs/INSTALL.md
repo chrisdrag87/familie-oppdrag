@@ -37,7 +37,7 @@ Prøv det: meld et oppdrag fra barnets side, og godkjenn det fra varselet.
 http://homeassistant.local:8123/familie_oppdrag_static/barn.html
 ```
 
-Siden krever ingen innlogging. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
+Siden krever ingen innlogging hjemme, og virker bare der. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
 
 ### Gjennom en egen webserver
 

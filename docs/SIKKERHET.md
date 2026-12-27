@@ -4,20 +4,20 @@
 
 | Hvem | Hvordan | Kan |
 |---|---|---|
-| Barnet | Ingen innlogging | Se status og historikk, melde oppdrag og bøker, starte og stoppe tid, be om å spare tid |
+| Barnet | Ingen innlogging hjemme, Home Assistant-bruker utenfra | Se status og historikk, melde oppdrag og bøker, starte og stoppe tid, be om å spare tid |
 | Voksne | Home Assistant-bruker valgt som forelder, og PIN | Godkjenne, gi bonustid, endre oppdrag, markere utbetaling, nullstille |
 | Voksne, fra varsel | Knapp i varselet | Godkjenne eller avvise det varselet gjelder. Krever ikke PIN |
 | Administrator | Home Assistant-administrator | Det samme som voksne, og fjerne PIN-en |
 
 Reglene kontrolleres på serveren. Barnet kan ikke godkjenne noe eller endre saldoen, uansett hva som sendes fra nettbrettet.
 
-## Barnets side er åpen
+## Barnets side er åpen hjemme
 
-Barnets API (`/api/familie_oppdrag/barn/`) og siden `barn.html` har ingen innlogging. Alle som når Home Assistant, kan lese barnets fornavn, oppdrag, beskjeder og historikk, og melde oppdrag i barnets navn.
+På nettverket hjemme har barnets API (`/api/familie_oppdrag/barn/`) ingen innlogging, så et nettbrett på veggen virker uten bruker. Alle på nettverket kan lese barnets fornavn, oppdrag, beskjeder og historikk, og melde oppdrag i barnets navn. Gi gjester et eget gjestenett, og bruk bare fornavn eller et kallenavn.
 
-- Hjemme gjelder det alle på samme nettverk. Gi gjester et eget gjestenett.
-- **Når Home Assistant kan nås fra internett, kan også barnets API nås derfra** av den som kjenner adressen. Bruk helst VPN, eller sperr `/api/familie_oppdrag/barn/` for trafikk utenfra i en proxy foran Home Assistant. Hold adressen for deg selv.
-- Bruk bare fornavn eller et kallenavn.
+Utenfra kreves en innlogget Home Assistant-bruker. Det gjelder både Nabu Casa og adresser som ikke hører til et hjemmenett. Selve siden `barn.html` kan lastes uten innlogging, men den inneholder ingenting om familien.
+
+**Har du en egen proxy foran Home Assistant,** må den sende med hvor besøkende kommer fra (`X-Forwarded-For`), og være lagt inn under `trusted_proxies`. Ellers ser alle ut til å være hjemme.
 
 ## PIN
 
