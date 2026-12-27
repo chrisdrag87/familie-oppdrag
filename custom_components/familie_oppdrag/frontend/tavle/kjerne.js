@@ -351,14 +351,16 @@
   function rett(navn) { var n = navn.trim().toLowerCase(); return st.dishes.filter(function (r) { return r.name.toLowerCase() === n; })[0]; }
   function middagArk() {
     var a = ark, d = a.dag ? fraIso(a.dag) : null, felt = h('div'), feilen = h('p', { 'class': 'feiltekst', role: 'alert' });
-    var inp = h('input', { type: 'text', maxlength: 80, placeholder: 'Skriv en egen rett, eller velg under', 'aria-label': 'Rett' });
+    var inp = h('input', { type: 'text', maxlength: 500, placeholder: d ? 'Skriv en rett, eller lim inn en lenke' : 'Skriv hva retten heter', 'aria-label': 'Rett' });
+    var ERLENKE = /^\s*https?:\/\/\S+\.\S+/, lengde = a.navn.length;
+    function hentOppskrift(t) { window.OPPSKRIFT.hent(a.dag, a.rett ? a.rett.id : null, t); }
     inp.value = a.navn;
     function mal() {
       var kjent = a.rett || rett(a.navn), sok = a.navn.trim().toLowerCase(), treff = st.dishes.filter(function (r) { return !sok || kjent || r.name.toLowerCase().indexOf(sok) >= 0; });
       felt.innerHTML = '';
       if (d && sok && !kjent) { felt.appendChild(h('p', { 'class': 'nyrett' }, [h('b', { text: 'Ny rett. ' }), 'Den huskes til neste gang.'])); }
-      if (d && treff.length) { felt.appendChild(h('div', { 'class': 'valg' }, treff.map(function (r) { return h('button', { 'class': kjent === r ? 'paa' : '', onclick: function () { a.navn = inp.value = r.name; a.varer = null; mal(); }, text: r.name }); }))); }
-      felt.appendChild(kjent && kjent.recipe ? h('button', { 'class': 'lenke', onclick: function () { window.OPPSKRIFT.vis(kjent.id, a.dag); }, text: 'Se oppskriften' }) : h('button', { 'class': 'lenke', onclick: function () { window.OPPSKRIFT.hent(a.dag, a.rett ? a.rett.id : null); }, text: 'Hent en oppskrift' }));
+      if (d && treff.length) { felt.appendChild(h('div', { 'class': 'valg' }, treff.slice().sort(function (x, y) { return (y.recipe ? 1 : 0) - (x.recipe ? 1 : 0); }).map(function (r) { return h('button', { 'class': (kjent === r ? 'paa' : '') + (r.recipe ? ' medbilde' : ''), onclick: function () { a.navn = inp.value = r.name; a.varer = null; mal(); } }, [r.recipe && r.recipe.photo ? window.OPPSKRIFT.foto(r.id, r.recipe.photo) : null, h('span', { raa: r.name })]); }))); }
+      felt.appendChild(kjent && kjent.recipe ? h('button', { 'class': 'lenke', onclick: function () { window.OPPSKRIFT.vis(kjent.id, (st.dinners[a.dag] || {}).dish === kjent.id ? a.dag : null); }, text: 'Se oppskriften' }) : h('span'));
       felt.appendChild(rettVarer(a, kjent));
       if (!d) { return; }
       felt.appendChild(h('p', { 'class': 'ledetekst', text: 'Hvem lager?' }));
@@ -366,8 +368,9 @@
     }
     a.mal = mal;
     // Skrives det et nytt navn, skal ikke varene fra den forrige retten bli med
-    inp.addEventListener('input', function () { a.navn = inp.value; feilen.textContent = ''; mal(); });
+    inp.addEventListener('input', function () { var limt = inp.value.length - lengde > 8; lengde = inp.value.length; if (limt && ERLENKE.test(inp.value)) { hentOppskrift(inp.value.trim()); return; } a.navn = inp.value; feilen.textContent = ''; mal(); });
     function lagre() {
+      if (ERLENKE.test(a.navn)) { hentOppskrift(a.navn.trim()); return; }
       if (!a.navn.trim()) { feilen.textContent = t_('Skriv hva retten heter.'); inp.focus(); return; }
       var varer = a.varer;
       if ((a.nyvare || '').trim()) { var k = a.rett || rett(a.navn); varer = (varer || (k ? k.items : [])).concat(a.nyvare.split(',').map(function (x) { return x.trim(); }).filter(Boolean)); }
@@ -376,7 +379,7 @@
     }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { lagre(); } });
     mal();
-    return bakgrunn([h('h2', { 'class': 'stor', text: d ? 'Middag ' + DAGER[d.getDay()] + ' ' + d.getDate() + '. ' + MND[d.getMonth()] : a.rett ? 'Endre rett' : 'Ny rett' }), h('div', { 'class': 'felt' }, [inp]), feilen, felt,
+    return bakgrunn([h('h2', { 'class': 'stor', text: d ? 'Middag ' + DAGER[d.getDay()] + ' ' + d.getDate() + '. ' + MND[d.getMonth()] : a.rett ? 'Endre rett' : 'Ny rett' }), h('div', { 'class': 'felt' }, [inp]), feilen, a.rett && a.rett.recipe ? null : h('button', { 'class': 'opphent', onclick: function () { hentOppskrift(); } }, [h('b', { text: 'Hent oppskrift fra Matprat eller en annen side' }), h('span', { text: d ? 'Den blir middagen denne dagen, og huskes til neste gang.' : 'Ingredienser og framgangsmåte kommer med.' })]), felt,
       h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: 'Lagre' }), h('button', { 'class': 'knapp', onclick: d ? lukk : visRetter, text: 'Avbryt' }),
         d && st.dinners[a.dag] ? h('button', { 'class': 'knapp', onclick: function () { ark = null; gjor('dinner', { date: a.dag, name: '' }); }, text: 'Fjern middagen' }) : null,
         a.rett ? h('button', { 'class': 'knapp', onclick: function () { ark = { type: 'retter' }; gjor('dish/delete', { id: a.rett.id }); }, text: 'Slett retten' }) : null])]);

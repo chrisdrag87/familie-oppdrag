@@ -81,7 +81,7 @@ window.DRAKT = (function () {
       var h = T.h, i, k = [];
       for (i = 0; i < 8; i += 1) {
         (function (d, nr) {
-          var dag = T.iso(d), m = T.st().dinners[dag], fat = h('span', { 'class': 'fat' }); fat.innerHTML = FAT; if (m) { fat.appendChild(T.mat(m.name)); }
+          var dag = T.iso(d), m = T.st().dinners[dag], fat = h('span', { 'class': 'fat' }); fat.innerHTML = FAT; if (m) { fat = window.OPPSKRIFT.bilde(m) || fat; if (fat.className === 'fat') { fat.appendChild(T.mat(m.name)); } }
           k.push(h('button', { 'class': 'papir kmiddag' + (m ? '' : ' tom') + (nr ? '' : ' gul'), onclick: function () { T.velgMiddag(dag); } }, [magnet(T, TALL[[0, 1, 4, 3][nr % 4]]), h('span', { 'class': 'kdagnavn', text: nr === 0 ? 'I dag' : nr === 1 ? 'I morgen' : T.stor(T.DAGER[d.getDay()]) }), fat, h('b', { text: m ? m.name : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' })]));
         })(T.pluss(T.naa(), i), i);
       }

@@ -58,9 +58,11 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 
 ![Oppskriften på en middag, og ett steg om gangen i stor skrift](img/tavla-oppskrift.png)
 
-1. Trykk **Hent oppskrift** på fanen **Middag**, eller trykk på en dag og velg **Hent en oppskrift**. Da blir den middagen den dagen.
-2. Lim inn lenken og trykk **Hent**. Det er lettest på telefonen, der du kan kopiere lenken rett fra siden.
+1. Trykk på en dag på fanen **Middag**, og velg **Hent oppskrift fra Matprat eller en annen side**. Dere kan også lime lenken rett inn i feltet for retten.
+2. Lim inn lenken og trykk **Hent**. Oppskriften blir middagen den dagen. Det er lettest på telefonen, der du kan kopiere lenken rett fra siden.
 3. Trykk på middagen for å se oppskriften.
+
+Oppskriften huskes under **Rettene våre**. Neste gang trykker dere på en dag og velger den på bildet. Dere kan også samle oppskrifter uten å velge dag: trykk **Hent oppskrift** øverst, og velg dagen når dere vil.
 
 - **Antall porsjoner:** mengdene og varene til handlelista regnes om. Står det mengder i selve framgangsmåten, gjelder de fortsatt det opprinnelige antallet, og det står det en beskjed om.
 - **Legg varene på lista:** bare det som mangler, legges til. Vann, salt og pepper tas ikke med. Vil dere aldri ha med en vare, kan den tas ut av retten.

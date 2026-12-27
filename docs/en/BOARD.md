@@ -58,9 +58,11 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 
 ![The recipe for a dinner, and one step at a time in large text](../img/en/tavla-oppskrift.png)
 
-1. Press **Get a recipe** on the **Dinner** tab, or tap a day and choose **Get a recipe** there. Then it becomes the dinner for that day.
-2. Paste the link and press **Get**. This is easiest on a phone, where you can copy the link straight from the page.
+1. Tap a day on the **Dinner** tab, and choose **Get the recipe from a website**. You can also paste the link straight into the field for the dish.
+2. Paste the link and press **Get**. The recipe becomes the dinner for that day. This is easiest on a phone, where you can copy the link straight from the page.
 3. Tap the dinner to see the recipe.
+
+The recipe is remembered under **Our dishes**. Next time, tap a day and choose it by its photo. You can also collect recipes without choosing a day: press **Get a recipe** at the top, and choose the day whenever you like.
 
 - **Servings:** the amounts and the items for the shopping list are recalculated. If there are amounts in the method itself, they are still for the original number, and a note says so.
 - **Add to shopping list:** only what is missing is added. Water, salt and pepper are left out. If you never want an item, remove it from the dish.

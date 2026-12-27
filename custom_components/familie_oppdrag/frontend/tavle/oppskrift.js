@@ -32,13 +32,14 @@ window.OPPSKRIFT = (function () {
         h('div', { 'class': 'felt' }, [inp]), h('p', { 'class': 'feiltekst', role: 'alert', text: a.feil }),
         h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', disabled: a.venter, onclick: send, text: a.venter ? 'Henter …' : 'Hent' }), h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Avbryt' })])]);
     });
+    if (tekst) { setTimeout(function () { var k = document.querySelector('.ark .knapp.sterk'); if (k) { k.click(); } }, 0); }
     if (!tekst) { setTimeout(function () { var i = document.querySelector('.ark textarea'); if (i) { i.focus(); } }, 0); }
   }
 
   // ---------- vise ----------
   var bilde = {};
   function foto(id, nr) {
-    var b = h('div', { 'class': 'opfoto' }), n = id + '?v=' + nr;
+    var b = h('span', { 'class': 'opfoto' }), n = id + '?v=' + nr;
     function sett(u) { if (u) { b.style.backgroundImage = 'url("' + u + '")'; } }
     if (bilde[n]) { sett(bilde[n]); } else { T.hentFil('rettbilde/' + n, function (u) { bilde[n] = u; sett(u); }); }
     return b;
@@ -65,7 +66,7 @@ window.OPPSKRIFT = (function () {
         h('div', { 'class': 'optopp' }, [r.recipe.photo ? foto(id, r.recipe.photo) : null, h('div', { 'class': 'ophode' }, [
           dag ? h('p', { 'class': 'svak', text: 'Middag ' + T.DAGER[T.fraIso(dag).getDay()] + (m && m.cook ? ', ' + m.cook + ' lager' : '') }) : null, h('h2', { 'class': 'stor', raa: r.name }),
           h('p', { 'class': 'svak' }, info.concat(o && o.url ? [info.length ? ', fra ' : 'Fra ', h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer', raa: o.site })] : [])), antall(r, id)])]),
-        !o ? h('p', { 'class': 'svak', text: 'Laster …' }) : h('div', { 'class': 'opdel' }, [
+        dag ? null : naar(r), !o ? h('p', { 'class': 'svak', text: 'Laster …' }) : h('div', { 'class': 'opdel' }, [
           h('div', { 'class': 'oping' }, [h('h2', { text: 'Ingredienser' })].concat(grupper(o.lines, function (x, i) {
             return h('button', { 'class': 'opvare' + (haket[i] ? ' gjort' : ''), role: 'checkbox', 'aria-checked': String(!!haket[i]), onclick: function () { haket[i] = !haket[i]; T.tegn(); } }, [h('i', { 'class': 'hake', 'aria-hidden': 'true' }), h('span', { raa: tall(x.text) })]);
           }))),
@@ -79,6 +80,16 @@ window.OPPSKRIFT = (function () {
       var g = document.querySelector('.ark.oppskrift'); if (g) { var rull = g.scrollTop; setTimeout(function () { b.scrollTop = rull; }, 0); }
       return ark;
     });
+  }
+  // Uten dag: velg når dere skal ha den. Retten huskes uansett
+  function naar(r) {
+    var i, d = [];
+    for (i = 0; i < 8; i += 1) { d.push(T.pluss(T.naa(), i)); }
+    return h('div', { 'class': 'opnaar' }, [h('p', { 'class': 'ledetekst', text: 'Når skal dere ha den?' }), h('div', { 'class': 'valg' }, d.map(function (x, nr) {
+      var dag = T.iso(x), m = T.st().dinners[dag], den = m && m.dish === r.id;
+      return h('button', { 'class': den ? 'paa' : '', 'aria-pressed': String(!!den), onclick: function () { if (den) { vis(r.id, dag); return; } T.st().dinners[dag] = { dish: r.id, name: r.name, cook: m ? m.cook : null }; vis(r.id, dag); T.gjor('dinner', { date: dag, name: r.name, cook: m ? m.cook : null }, 'Lagt inn som middag.'); } },
+        [h('span', { text: nr === 0 ? 'I dag' : nr === 1 ? 'I morgen' : T.stor(T.DAGER[x.getDay()]) }), m && !den ? h('small', { raa: m.name }) : null]);
+    })), h('p', { 'class': 'svak', text: 'Oppskriften ligger under Rettene våre, så dere finner den igjen.' })]);
   }
   function nummer(l) { var n = 0; return grupper(l, function (s) { n += 1; return h('p', { 'class': 'optrinn' }, [h('b', { raa: String(n) }), h('span', { raa: s.text })]); }); }
 
@@ -126,5 +137,5 @@ window.OPPSKRIFT = (function () {
   }, 1000);
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });
 
-  return { start: function (t) { T = t; h = T.h; }, hent: hent, vis: vis, har: function (id) { var r = rett(id); return !!(r && r.recipe); }, aktiv: function () { return !!(kok || klokke); } };
+  return { start: function (t) { T = t; h = T.h; }, hent: hent, vis: vis, foto: foto, bilde: function (m) { var r = m && rett(m.dish); return r && r.recipe && r.recipe.photo ? foto(r.id, r.recipe.photo) : null; }, har: function (id) { var r = rett(id); return !!(r && r.recipe); }, aktiv: function () { return !!(kok || klokke); } };
 })();
