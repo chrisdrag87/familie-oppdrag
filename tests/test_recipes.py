@@ -53,7 +53,9 @@ def test_portions(line, factor, want):
 
 @pytest.mark.parametrize("line, want", [
     ("2 fedd hvitløk, finhakket", ("Hvitløk", "")), ("2 bokser hakkede tomater (à 400 g)", ("Hakkede tomater", "2 bokser")), ("1 stk. eggeplomme", ("Egg", "1")), ("3 dl revet hvitost til toppen", ("Hvitost", "3 dl")),
-    ("kokende vann", None), ("0,5 ts kvernet pepper", None), ("2 eggs, beaten", ("Eggs", "2")), ("2 cloves garlic", ("Garlic", "")), ("1 spsk hakket persille", ("Persille", "")), ("En klype muskat", ("Muskat", ""))])
+    ("kokende vann", None), ("0,5 ts kvernet pepper", None), ("2 eggs, beaten", ("Eggs", "2")), ("2 cloves garlic", ("Garlic", "")), ("1 spsk hakket persille", ("Persille", "")), ("En klype muskat", ("Muskat", "")),
+    ("1 båt hvitløk", ("Hvitløk", "")), ("0,25 potte frisk basilikum eller oregano", ("Basilikum", "1 potte")), ("0,5 stk. agurk i skiver", ("Agurk", "1")), ("0,5 dl ris- eller eplecidereddik", ("Eplecidereddik", "0,5 dl")),
+    ("2 cm revet frisk ingefær", ("Ingefær", "")), ("1 ts fersk ingefær", ("Ingefær", "")), ("250 g fersk pasta", ("Fersk pasta", "250 g")), ("2 stk rå eggeplommer", ("Egg", "2")), ("2 ss hot honey", ("Hot honey", ""))])
 def test_what_goes_on_the_shopping_list(line, want):
     assert recipes.item(line) == want
 

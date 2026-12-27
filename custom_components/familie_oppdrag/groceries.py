@@ -104,7 +104,7 @@ DANISH = _read(_DANISH)
 LISTS = {"nb": NORSK, "da": DANISH}  # andre språk får den engelske
 KNOWN = {**ENGLISH, **DANISH, **NORSK}  # alle kjennes igjen, uansett hvilket språk familien bruker
 
-UNITS = r"kg|hg|g|l|dl|cl|ml|stk|pk|pakke|pakker|pose|poser|boks|bokser|flaske|flasker|glass|bunt|kartong|kartonger|brett|ds|dåser?|flasker?|glas|bundt|bakker?|karton|kartoner|ruller?|bøtter?|packs?|bags?|cans?|tins?|bottles?|box|boxes|jars?|lbs?|oz|pcs|bunch|loaf|loaves|cartons?"
+UNITS = r"potter?|kg|hg|g|l|dl|cl|ml|stk|pk|pakke|pakker|pose|poser|boks|bokser|flaske|flasker|glass|bunt|kartong|kartonger|brett|ds|dåser?|flasker?|glas|bundt|bakker?|karton|kartoner|ruller?|bøtter?|packs?|bags?|cans?|tins?|bottles?|box|boxes|jars?|lbs?|oz|pcs|bunch|loaf|loaves|cartons?"
 _FRONT = re.compile(rf"^(\d+(?:[.,]\d+)?)\s*(?:x\s+)?(?:({UNITS})\b\.?)?\s+(.+)$", re.IGNORECASE)
 _BACK = re.compile(rf"^(.+?)\s+(?:x\s*)?\(?(\d+(?:[.,]\d+)?)\s*({UNITS})?\)?$", re.IGNORECASE)
 _ENDINGS = ("", "s", "es", "er", "r", "e", "en", "et", "a", "ene", "ne")

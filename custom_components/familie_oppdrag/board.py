@@ -23,6 +23,8 @@ AVATARS = ("rev", "bjorn", "ugle", "kanin", "katt", "hund", "panda", "love", "fr
 
 
 def clean(value: Any, limit: int = MAX_TEXT) -> str:
+    if not isinstance(value, (str, int, float)):  # en liste eller ordbok er ikke noe noen har skrevet
+        return ""
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
 

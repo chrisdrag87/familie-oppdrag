@@ -483,3 +483,13 @@ def test_family_holiday_covers_the_school_holiday():
     assert names([day("Ferie", ["p"])], [day("Juleferie", ["a"])]) == [("Ferie", ["p"]), ("Juleferie", ["a"])]  # bare pappa har ferie
     assert names([day("Hyttetur", [])], [day("Juleferie", ["a"])]) == [("Hyttetur", []), ("Juleferie", ["a"])]
     assert names([day("Ferie", [])], [day("1. juledag", ["a"], red=True)]) == [("Ferie", []), ("1. juledag", ["a"])]
+
+
+def test_only_text_becomes_a_dish():
+    b = board.Board()
+    b.set_dinner("2026-09-18", {"a": 1})
+    assert not b.dishes and not b.dinners
+    with pytest.raises(EngineError):
+        b.save_dish(["Taco"], [])
+    b.save_dish("Taco", ["Lefser", {"a": 1}, None])
+    assert [d["items"] for d in b.dishes.values()] == [["Lefser"]]

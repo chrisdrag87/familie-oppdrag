@@ -22,19 +22,19 @@ _NICE = ((0, ""), (.25, "¼"), (1 / 3, "⅓"), (.5, "½"), (2 / 3, "⅔"), (.75,
 _NUM = r"(?:\d+\s+\d/\d|\d+\s*[¼½¾⅓⅔⅛]|\d+/\d+|\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛])"
 _METRIC = r"kg|hg|gr?|gram|liter|litre?s?|l|dl|cl|ml"
 _SPOONS = (r"ss|ts|spsk|tsk|spiseskje(?:er)?|teskje(?:er)?|krm|kryddermål|tbsps?|tsps?|tablespoons?|teaspoons?|cups?|klyper?|knivspiss|knsp|nype|neve(?:r|fuller)?|håndfull|håndfuld|"
-           r"pinch(?:es)?|handfuls?|dash(?:es)?|fedd|fed|båter?|cloves?|stilk(?:er|e)?|stalks?|sticks?|skiver?|slices?|rashers?|kvist(?:er|e)?|sprigs?|blad(?:er)?|dråper?")
+           r"pinch(?:es)?|handfuls?|dash(?:es)?|fedd|fed|båt(?:er)?|cloves?|stilk(?:er|e)?|stalks?|sticks?|skiver?|slices?|rashers?|kvist(?:er|e)?|sprigs?|blad(?:er)?|dråper?|bit(?:er)?|cm|ark|stang|stenger")
 _COUNT = r"stk|styk|stykker|pcs|pieces?"
-_PACKS = (r"pakker?|pk|poser?|bokser?|boks|flasker?|glass|glas|bunt(?:er)?|bundter?|bundt|kartong(?:er)?|beger|bæger|beg(?:re)?|ds|dåser?|bakker?|tuber?|ruller?|packs?|packets?|bags?|cans?|tins?|jars?|bottles?|box|boxes|bunch(?:es)?|lbs?|oz")
+_PACKS = (r"potter?|pakker?|pk|poser?|bokser?|boks|flasker?|glass|glas|bunt(?:er)?|bundter?|bundt|kartong(?:er)?|beger|bæger|beg(?:re)?|ds|dåser?|bakker?|tuber?|ruller?|packs?|packets?|bags?|cans?|tins?|jars?|bottles?|box|boxes|bunch(?:es)?|lbs?|oz")
 _LINE = re.compile(rf"^(?P<about>(?:ca|cirka|omtrent|about|approx)\.?\s*)?(?P<n>{_NUM})(?:\s*(?:-|–|til|to)\s*(?P<m>{_NUM}))?\s*(?:(?P<unit>{_METRIC}|{_SPOONS}|{_COUNT}|{_PACKS})\b\.?)?\s*(?P<rest>.*)$", re.IGNORECASE)
 _LOOSE = re.compile(rf"^(?:en |et |ei |a )?(?P<unit>{_SPOONS}|{_COUNT}|{_PACKS})\b\.?\s+(?P<rest>.+)$", re.IGNORECASE)
 
 # Slik varen er gjort klar, hører ikke hjemme på handlelista
-_READY = (r"(?:fin|grov|ny|fersk)?(?:hakket|hakkede|revet|revne|kvernet|malt|malte|strimlet|kuttet|kuttede|skåret|presset|klippet|banket)|romtemperert[e]?|sammenvisp(?:et|ede)|visp(?:et|ede)|lettpisket|smeltet|avkjølt|kaldt?|kalde|lunken[t]?|"
-          r"varmt?|kokende|kokte?|kokt|skrelte?|skrellet|rensede?|renset|store?|små|middels|ekstra|god[et]?|litt|noen|nøytral|evt\.?|eventuelt|"
+_READY = (r"(?:fin|grov|ny|fersk)?(?:hakket|hakkede|revet|revne|kvernet|malt|malte|strimlet|kuttet|kuttede|skåret|presset|klippet|banket)|romtemperert[e]?|sammenvisp(?:et|ede)|visp(?:et|ede)|lettpisket|smeltet|avkjølt|kaldt?|kalde|lunken[t]?|hardkokte?|rå|hele?|"
+          r"varmt?|kokende|kokte?|kokt|skrelte?|skrellet|rensede?|renset|store?|små|middels|ekstra|god[et]?|litt|noen|frisk[et]?|nøytral|evt\.?|eventuelt|"
           r"(?:fint|groft|frisk|friskkværnet|let)?\s?(?:hakkede?|revet|revne|kværnet|snittede?|skiveskårne?)|stødt|smeltede?|pisket|blødt?|koldt?|kogende|"
-          r"(?:finely |freshly |roughly |coarsely |thinly )?(?:chopped|grated|ground|sliced|crushed|minced|diced|beaten|melted|softened|peeled|shredded)|large|small|medium|cold|warm|hot|boiling|some|a little|a few|lean|extra|fresh|ekstra virgin|extra virgin")
+          r"(?:finely |freshly |roughly |coarsely |thinly )?(?:chopped|grated|ground|sliced|crushed|minced|diced|beaten|melted|softened|peeled|shredded)|large|small|medium|cold|warm|hot(?! honey| sauce| dog)|boiling|some|a little|a few|lean|extra|fresh|ekstra virgin|extra virgin")
 _READY_RE = re.compile(rf"^(?:{_READY})\s+", re.IGNORECASE)
-_CUT = re.compile(r"\s*(?:\(|,|;|\*| – | - |\s(?:eller|or|samt|torn|cut|plus|pluss|etter smak|efter smag|to taste|to serve|for serving|for dusting|for frying)\b"
+_CUT = re.compile(r"\s*(?:\(|,|;|\*| – | - |\s(?:i|in) (?:skiver?|ringer?|biter?|strimler?|terninger?|båter?|staver?|skiver|tern|strimler|slices|rings|cubes|strips)\b|\s(?:eller|or|samt|torn|cut|plus|pluss|etter smak|efter smag|to taste|to serve|for serving|for dusting|for frying)\b"
                   r"|\s(?:til|for the|to) (?:steking|stegning|servering|pynt|toppen|formen|pensling|pynting|baking|garnish|serve|drizzle|å |at |dish|top|bakeplaten|panna|smak)).*$", re.IGNORECASE)
 _NOT_BOUGHT = {"vann", "vand", "water", "salt", "pepper", "peber", "flaksalt", "havsalt", "salt og pepper", "salt & pepper", "salt og peber", "salt and pepper", "sort pepper", "sort peber", "black pepper", "sea salt", "salt og nykvernet pepper"}
 _EGGS = re.compile(r"^(?:eggeplommer?|eggehviter?|æggeblommer?|æggehvider?|egg yolks?|egg whites?)$", re.IGNORECASE)
@@ -94,12 +94,16 @@ def item(line: str, factor: float = 1) -> tuple[str, str] | None:
         name, unit, value = loose["rest"], loose["unit"].lower(), 0.0
     else:
         name, value = line, 0.0
-    name = re.sub(r"^(?:av|of|med)\s+", "", re.sub(r"\s+", " ", name).strip(), flags=re.IGNORECASE)
+    name = re.sub(r"^(?:av|of|med|eller|og|or|and)\s+", "", re.sub(r"\s+", " ", name).strip(), flags=re.IGNORECASE)
+    name = re.sub(r"^\w+-\s+(?:eller|og|or|and)\s+", "", name, flags=re.IGNORECASE)  # «ris- eller eplecidereddik»
     if groceries.key(name) not in groceries.KNOWN:  # «hakkede tomater» er en vare, «hakket løk» er det ikke
         name = _CUT.sub("", name).strip(" .:")
         while groceries.key(name) not in groceries.KNOWN and (short := _READY_RE.sub("", name)) != name:
             name = short
-    if not name or groceries.key(name) in _NOT_BOUGHT:
+        fresh = re.match(r"fersk[et]?\s+(.+)$", name, re.IGNORECASE)
+        if fresh and groceries.KNOWN.get(groceries.key(fresh[1]), ("",))[0] == "frukt":  # men fersk pasta er noe annet enn pasta
+            name = fresh[1]
+    if not name or groceries.key(name) in _NOT_BOUGHT or re.fullmatch(r"salt (?:og|and|&) .{0,20}(?:pepper|peber)", name, re.IGNORECASE):
         return None
     if _EGGS.match(name):
         name, unit = {"æ": "Æg", "e": "Egg"}[name[0].lower()] if " " not in name else "Eggs", "stk"
