@@ -30,6 +30,16 @@ Alle på samme tidslinje, så dere ser hvem som er opptatt samtidig. Blir mørk 
 
 ![Tidslinja](img/utseende-linja.png)
 
+## Barnas sider og foreldresiden
+
+De samme fire utseendene gjelder barnas sider og siden **Foreldre** i Home Assistant. Øverst er barnets side, nederst foreldresiden:
+
+![Barnets side og foreldresiden i de fire utseendene](img/sider-utseender.png)
+
+- **For hele familien:** åpne **Foreldre** i sidemenyen, og velg **Utseende**. Valget gjelder tavla også.
+- **Barnet kan velge sitt eget:** trykk på paletten øverst på barnets side.
+- **Enkel** følger fargene i Home Assistant. Hadde dere sidene før 0.7.0 og ikke bruker tavla, beholder de dette til dere velger noe annet.
+
 ## Ulikt utseende på to skjermer
 
 Utseendet gjelder alle skjermene. Vil dere låse én skjerm til et bestemt, skriver dere det i adressen: `/tavla?drakt=dognet`. Navnene er `huset`, `fargene`, `dognet` og `linja`.

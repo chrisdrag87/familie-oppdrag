@@ -40,7 +40,7 @@ window.FOSprak = window.FOSprak || (function () {
   function penger(n) { var v = S.valuta, t = TEGN[v]; return /^(NOK|SEK|DKK|ISK)$/.test(v) ? n + ' kr' : t ? (t.charAt(0) === ' ' ? n + t : t + n) : n + ' ' + v; }
   function etter(s) {
     if (ord._mnd) { s = s.replace(new RegExp('(\\d{1,2})\\. (' + ord._mnd.join('|') + ')', 'g'), S.lang === 'en' && S.land === 'US' ? '$2 $1' : S.lang === 'en' ? '$1 $2' : '$1. $2'); }
-    s = s.replace(/(\d+) \/ (\d+) kr(?![a-zæøå])/g, function (x, a, b) { return penger(a) + ' / ' + penger(b); }).replace(/(^|[^\d])(\d+) kr(?![a-zæøå])/g, function (x, f, n) { return f + penger(n); });
+    s = s.replace(/(\d+) \/ (\d+) kr(?![a-zæøå])/g, function (x, a, b) { return / kr$/.test(penger(a)) ? x : penger(a) + ' / ' + penger(b); }).replace(/(^|[^\d])(\d+) kr(?![a-zæøå])/g, function (x, f, n) { return f + penger(n); });
     if (S.lang === 'en') {
       s = s.replace(/(\d),(\d)/g, '$1.$2').replace(/^(\d{1,2})\.$/, '$1').replace(/^at (\d\d)$/, function (x, n) { return S.time(+n) + (S.h12 ? '' : ':00'); });
       if (S.land === 'US') { s = s.replace(new RegExp('(' + ord._dager.join('|') + ') (?=' + ord._mnd.join('|') + ')', 'g'), '$1, '); }

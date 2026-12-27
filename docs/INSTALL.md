@@ -1,6 +1,6 @@
 # Installasjon
 
-**Norsk** · [English](en/INSTALL.md)
+**Norsk** · [Dansk](da/INSTALL.md) · [English](en/INSTALL.md)
 
 Du trenger Home Assistant 2026.8 eller nyere. Fra 2026.11 er Marketplace innebygd, og oppdateringene kommer derfra. På 2026.8 til 2026.10 heter det samme HACS og må installeres først. Prøvd på Home Assistant 2026.12.
 
@@ -55,7 +55,7 @@ Siden krever ingen innlogging hjemme, og virker bare der. Med flere barn velger 
 
 Dette trenger du bare hvis barnesiden skal være en del av et dashbord du allerede har på en webserver.
 
-1. Kopier `custom_components/familie_oppdrag/frontend/barn.html`, og `sprak.js` med mappen `sprak`, til webserveren, for eksempel som `/barn/index.html`.
+1. Kopier `custom_components/familie_oppdrag/frontend/barn.html`, og `sprak.js` med mappen `sprak`, og mappen `tavle`, til webserveren, for eksempel som `/barn/index.html`.
 2. Legg [`nginx-barn.conf`](nginx-barn.conf) i server-blokken, og bytt ut adressen. Den slipper bare barnets API gjennom.
 3. Vil du ha en **Hjem**-knapp tilbake til dashbordet, skriver du adressen i linjen `<meta name="hjem" content="">` øverst i kopien.
 

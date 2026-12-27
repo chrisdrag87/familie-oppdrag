@@ -56,10 +56,10 @@ for _arg in sys.argv[1:]:
         if _arg.startswith(_k):
             SET[_v] = _arg[len(_k):]
 TR = language.Translator(SET["lang"], SET["currency"], SET["country"])
-START_AMOUNTS = {**language.start_amounts(SET["currency"]), "money_day_cap": 5, "money_week_cap": 25} if SET["lang"] != "nb" else {}  # litt rom, så barna i demoen ikke har nådd taket
-W = demo_board.english if SET["lang"] != "nb" else (lambda x: x)
+START_AMOUNTS = {**language.start_amounts(SET["currency"]), "money_day_cap": 5, "money_week_cap": 25} if language.start_amounts(SET["currency"]) else {}  # litt rom, så barna i demoen ikke har nådd taket
+W = demo_board.told_in(SET["lang"])
 if SET["lang"] != "nb":
-    demo_board.speak_english()
+    demo_board.speak(SET["lang"])
 
 
 def starters() -> dict:
@@ -81,7 +81,7 @@ def now() -> datetime:
 
 
 def build_alex() -> engine.Engine:
-    e = engine.Engine(tasks=starters(), settings={**START_AMOUNTS, "devices": list(NAMES), "free_devices": ["appletv"], "device_names": NAMES})
+    e = engine.Engine(tasks=starters(), settings={"book_bonus_kr": 20, **START_AMOUNTS, "devices": list(NAMES), "free_devices": ["appletv"], "device_names": NAMES})
     monday = NOW.replace(hour=0, minute=0) - timedelta(days=NOW.weekday())
     n = 0
 
@@ -118,7 +118,7 @@ def build_alex() -> engine.Engine:
     return e
 
 
-CAT = "mate_katten" if SET["lang"] == "nb" else "feed_the_cat"
+CAT = {"nb": "mate_katten", "da": "fodre_katten"}.get(SET["lang"], "feed_the_cat")
 
 
 def build_sam() -> engine.Engine:
@@ -156,6 +156,10 @@ def snapshot(key: str, parent: bool = False) -> dict:
         "screens": [{"id": k, "name": n, "level": "automatisk" if k in AUTO else "aeresord", "controlled": k in AUTO, "adult": k in ADULT, "failed": False}
                     for k, n in NAMES.items()],
         "settings": E.settings, "history": [x for x in reversed(E.events) if x["type"] in keep][:80]}
+    for c in out["children"]:
+        p, s = next((p for p in BOARD.people if p.get("kid") == c["id"]), {}), KIDS[c["id"]][1].summary(t)
+        c.update(avatar=p.get("avatar"), color=p.get("color"), ready=sum(bool(x["available"]) for x in KIDS[c["id"]][1].task_list(t)), minutes=s["remaining_minutes"] if s["screen_time"] else None, kr=s["kr_week_total"])
+    out.update(look=BOARD.look(True, None if parent else key), own_look=BOARD.looks.get(key, ""), dark=DARK)
     if parent:
         out["all_tasks"] = list(E.tasks.values())
         out["waiting"] = {k: sum(x["status"] == "venter" for p in ("subs", "carries", "books") for x in e.replay(t)[p].values()) for k, (_, e) in KIDS.items()}
@@ -439,7 +443,7 @@ class Handler(BaseHTTPRequestHandler):
                  "/tavle/": lambda: (ROOT / "frontend/tavle.html").read_bytes(), "/tavle/barn.html": lambda: (ROOT / "frontend/barn.html").read_bytes()}
         if path in pages:
             page = pages[path]()
-            self.reply(page.replace("SETT", json.dumps(SET)) if isinstance(page, str) else page, kind="text/html")
+            self.reply(page.replace("SETT", json.dumps({**SET, "look": BOARD.look(True), "dark": DARK})) if isinstance(page, str) else page, kind="text/html")
         elif path == "/panel.js":
             self.reply((ROOT / "frontend/panel.js").read_bytes(), kind="text/javascript")
         elif path.endswith("/sprak.js"):
@@ -448,7 +452,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply((ROOT / "frontend/sprak" / Path(path).name).read_bytes())
         elif path == "/api/familie_oppdrag/barn/state":
             self.reply(snapshot(self.kid()))
-        elif path.startswith("/tavle/tavle/") and (ROOT / "frontend/tavle" / Path(path).name).is_file():
+        elif "/tavle/" in path and not path.startswith("/api/") and (ROOT / "frontend/tavle" / Path(path).name).is_file():
             kind = {".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".jpg": "image/jpeg"}.get(Path(path).suffix, "text/plain")
             self.reply((ROOT / "frontend/tavle" / Path(path).name).read_bytes(), kind=kind)
         elif path.startswith("/api/familie_oppdrag/tavle/bilde/") and Path(path).name in PHOTOS:
@@ -459,7 +463,7 @@ class Handler(BaseHTTPRequestHandler):
             x = PICTURES[int(Path(path).name)]
             self.reply(demo_board.picture(x), kind="image/svg+xml") if isinstance(x, int) else self.reply(base64.b64decode(x.split(",", 1)[1]), kind="image/jpeg")
         elif path == "/api/familie_oppdrag/tavle/varer":
-            self.reply([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in (groceries.NORSK if SET["lang"] == "nb" else groceries.ENGLISH).items()])
+            self.reply([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in groceries.LISTS.get(SET["lang"], groceries.ENGLISH).items()])
         elif path == "/api/familie_oppdrag/tavle/state":
             self.reply(board_state(self.week()))
         else:
@@ -491,7 +495,9 @@ class Handler(BaseHTTPRequestHandler):
         key = self.kid(body)
         try:
             if child:
-                CHILD_CALLS[name](KIDS[key][1], body)
+                BOARD.set_kid_look(key, body.get("look")) if name == "look" else CHILD_CALLS[name](KIDS[key][1], body)
+            elif name == "look":
+                BOARD.set_look(body["look"])
             elif name != "state":
                 PARENT_CALLS[name](KIDS[key][1], body)
             self.reply(snapshot(key, parent=not child))

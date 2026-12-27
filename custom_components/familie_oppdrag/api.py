@@ -83,7 +83,15 @@ class BarnView(HomeAssistantView):
 async def _state(mgr, kid, body):
     snap = mgr.snapshot(kid)
     snap["history"] = kid.history(40)
-    return snap
+    return mgr.hass.data[DOMAIN]["hub"].dress(snap, kid.key)
+
+
+async def _look(mgr, kid, body):
+    """Barnet velger utseende på sin egen side. Tomt er det samme som resten av familien."""
+    hub = mgr.hass.data[DOMAIN]["hub"]
+    hub.board.set_kid_look(kid.key, body.get("look"))
+    await hub.save()
+    return await _state(mgr, kid, {})
 
 
 async def _submit(mgr, kid, body):
@@ -119,7 +127,7 @@ def register_views(hass: HomeAssistant) -> None:
     for path, method, fn in (
         ("state", "get", _state), ("submit", "post", _submit),
         ("session/start", "post", _session_start), ("session/stop", "post", _session_stop),
-        ("carry", "post", _carry), ("book", "post", _book),
+        ("carry", "post", _carry), ("book", "post", _book), ("look", "post", _look),
     ):
         hass.http.register_view(BarnView(hass, path, method, fn))
     hass.http.register_view(BoardView(hass))
@@ -210,7 +218,7 @@ class BoardView(HomeAssistantView):
             if path == "state":
                 return self.json(await hub.state(request.query.get("uke")))
             if path == "varer":
-                return self.json([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in (groceries.NORSK if mgr.tr.lang == "nb" else groceries.ENGLISH).items()])
+                return self.json([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in groceries.LISTS.get(mgr.tr.lang, groceries.ENGLISH).items()])
             if path == "vis":
                 return self.json(await hub.picture_list())
             size, _, ident = path.partition("/")
@@ -332,7 +340,17 @@ async def ws_state(hass, mgr, uid, msg):
     snap["all_tasks"] = list(kid.engine.tasks.values())
     snap["waiting"] = mgr.waiting()
     snap["is_admin"] = (await hass.auth.async_get_user(uid)).is_admin
-    return snap
+    return hass.data[DOMAIN]["hub"].dress(snap)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/look", vol.Required("look"): str, vol.Optional("barn"): str})
+@websocket_api.async_response
+@_ws_guard()
+async def ws_look(hass, mgr, uid, msg):
+    hub = hass.data[DOMAIN]["hub"]
+    hub.board.set_look(msg["look"])
+    await hub.save()
+    return {"ok": True}
 
 
 def _simple(name: str, schema: dict, action: str):
@@ -364,7 +382,7 @@ WS_SIMPLE = [
 @websocket_api.async_response
 @_ws_guard(needs_pin=False)
 async def ws_pin_status(hass, mgr, uid, msg):
-    return {**mgr.locale(), "has_pin": mgr.pin.has_pin, "unlocked": mgr.pin.is_unlocked(uid)}
+    return {**mgr.locale(), "look": hass.data[DOMAIN]["hub"].dress({"children": []})["look"], "dark": hass.states.is_state("sun.sun", "below_horizon"), "has_pin": mgr.pin.has_pin, "unlocked": mgr.pin.is_unlocked(uid)}
 
 
 @websocket_api.websocket_command({vol.Required("type"): "familie_oppdrag/pin_setup", vol.Required("pin"): str})
@@ -404,5 +422,5 @@ async def ws_pin_lock(hass, mgr, uid, msg):
 
 
 def register_websocket(hass: HomeAssistant) -> None:
-    for cmd in [ws_pin_status, ws_pin_setup, ws_pin_unlock, ws_pin_lock, ws_state, *WS_SIMPLE]:
+    for cmd in [ws_pin_status, ws_pin_setup, ws_pin_unlock, ws_pin_lock, ws_state, ws_look, *WS_SIMPLE]:
         websocket_api.async_register_command(hass, cmd)

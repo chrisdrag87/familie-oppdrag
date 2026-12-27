@@ -1,6 +1,6 @@
 """Konstanter for Familie-oppdrag."""
 DOMAIN = "familie_oppdrag"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 STORAGE_KEY = "familie_oppdrag"
 STORAGE_VERSION = 1
 HISTORY_DIR = "familie_oppdrag"

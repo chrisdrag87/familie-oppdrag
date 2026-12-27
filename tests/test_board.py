@@ -316,7 +316,7 @@ def test_translation_of_notifications_and_errors():
     assert language.Translator("nb")("Tast PIN-koden") == "Tast PIN-koden"
     assert language.Translator("en", "USD", "US")("Restavfall hentes i morgen") == "Trash collected tomorrow"
     langs = language.available()
-    assert langs == {"nb": "Norsk", "en": "English"}
+    assert langs == {"nb": "Norsk", "da": "Dansk", "en": "English"} and language.pick("auto", "da", langs) == "da"
     assert [language.pick(a, b, langs) for a, b in (("auto", "nn"), ("auto", "de"), ("nb", "en"), ("en", "nb"), (None, "no"))] == ["nb", "en", "nb", "en", "nb"]
 
 
@@ -329,6 +329,33 @@ def test_language_files_keep_every_placeholder():
         for a, b in words.items():
             if not a.startswith("_"):
                 assert sorted(re.findall(r"\{\d\}", a)) == sorted(re.findall(r"\{\d\}", b)), a
+
+
+def test_danish():
+    import json
+    language = importlib.import_module("fo_board.language")
+    t = language.Translator("da", "DKK", "DK")
+    for nb, da in {
+        "Alex har meldt ferdig: Dekke på bordet": "Alex har meldt færdig: Dække bord",
+        "Kl. 14:30. Belønning: +10 min, +5 kr.": "Kl. 14:30. Belønning: +10 min, +5 kr.",
+        "Matavfall og papp og papir hentes i morgen": "Madaffald og pap og papir hentes i morgen",
+        "Har du gjort dette? Mor eller Far ser på det og godkjenner. Du får penger først når de har sagt ja.": "Har du gjort det? Mor eller Far ser på det og godkender. Du får først penge, når de har sagt ja.",
+        "Feil PIN.": "Forkert PIN.", "Xbox godkjent økt": "Xbox godkendt tid",
+    }.items():
+        assert t(nb) == da
+    en, da = (json.loads((ROOT / f"frontend/sprak/{x}.json").read_text("utf-8")) for x in ("en", "da"))
+    assert set(en) - {"_land"} == set(da) - {"_land"}  # ingen setning mangler
+
+    def keys(x, at=""):
+        return {f"{at}/{k}" for k in x} | {y for k, v in x.items() if isinstance(v, dict) for y in keys(v, f"{at}/{k}")}
+    assert keys(json.loads((ROOT / "translations/nb.json").read_text("utf-8"))) == keys(json.loads((ROOT / "translations/da.json").read_text("utf-8")))
+    d = importlib.import_module("fo_board.doubles")
+    for a, b in (("Skærtorsdag", "Skjærtorsdag"), ("Påskedag", "Første påskedag"), ("Anden påskedag", "Andre påskedag"), ("Pinsedag", "Første pinsedag"), ("2. juledag", "Andre juledag"), ("Juledag", "Første juledag"), ("Nytårsdag", "Første nyttårsdag"), ("Efterårsferie", "Høstferie")):
+        assert d.day_key(a) == d.day_key(b), a
+    g = importlib.import_module("fo_board.groceries")
+    assert g.parse("400 g hakket oksekød") == ("Hakket oksekød", "400 g") and g.parse("2 dåser flåede tomater") == ("Flåede tomater", "2 dåser")
+    assert [g.place(x)[0] for x in ("Rugbrød", "Letmælk", "Hakket oksekød", "Affaldsposer", "Tandpasta", "Fiskepinde", "Slik", "Bleer", "Danskvand", "Smør", "Løg", "Æg")] == [
+        "brod", "kjol", "kjott", "hus", "pleie", "frys", "snacks", "barn", "drikke", "kjol", "frukt", "kjol"]
 
 
 def test_english_groceries():
@@ -352,6 +379,8 @@ doubles, feed_mod, school_mod = (importlib.import_module(f"fo_board.{n}") for n 
 def test_public_holidays():
     days = school_mod.public_holidays(2027)
     assert days["2027-03-26"] == "Langfredag" and days["2027-05-06"] == "Kristi himmelfartsdag" and days["2027-05-17"] == "Grunnlovsdagen og andre pinsedag"
+    danish = school_mod.public_holidays(2027, "DK")
+    assert danish["2027-03-25"] == "Skjærtorsdag" and len(danish) == 10 and not {"2027-05-01", "2027-05-17", "2027-04-23"} & {d for d, n in danish.items() if n != "Andre pinsedag"}
     assert school_mod.easter(2026) == date(2026, 4, 5) and school_mod.easter(2038) == date(2038, 4, 25)
 
 
@@ -426,3 +455,20 @@ def test_feed():
         {"kind": "fri", "title": "Høstferie", **feed_mod.whole_days("2026-10-05", "2026-10-09")}], datetime(2026, 9, 17, tzinfo=OSLO))
     assert "DTSTART:20260917T150000Z" in text and "DTEND;VALUE=DATE:20261010" in text and "Kjøttboller\\, saus\\; og" in text
     assert all(len(x.encode()) <= 75 for x in text.split("\r\n")) and "ø" * 60 in text.replace("\r\n ", "")
+
+
+def test_look_of_the_pages():
+    old = board_mod.Board({}) if "board_mod" in globals() else importlib.import_module("fo_board.board").Board({})
+    assert old.look(False) == "" and old.look(True) == "huset"  # uten tavle ser sidene ut som før en oppgradering
+    old.set_look("dognet")
+    old.set_kid_look("1", "fargene")
+    assert old.look(False) == "dognet" and old.look(False, "1") == "fargene" and old.look(False, "2") == "dognet"
+    again = type(old)(old.dump())
+    assert again.look(False, "1") == "fargene"
+    again.set_kid_look("1", "")
+    assert again.look(False, "1") == "dognet"
+    again.set_look("")
+    assert again.look(True, "1") == "" and again.theme == "dognet"  # tavla beholder sitt
+    for f in (lambda: again.set_look("x"), lambda: again.set_kid_look("1", "x")):
+        with pytest.raises(EngineError):
+            f()

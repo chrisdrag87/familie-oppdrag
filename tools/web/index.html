@@ -43,23 +43,24 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: c
 <footer><div class="gruppe" id="drakt"></div><div class="gruppe" id="skjerm"></div><p id="bunn"></p></footer>
 <script type="module">
 const q = new URLSearchParams(location.search), husket = (() => { try { return localStorage.getItem('fo-sprak'); } catch { return null; } })();
-const lang = ['nb', 'en'].includes(q.get('lang')) ? q.get('lang') : husket || (/^(nb|no|nn|da|sv)/i.test(navigator.language) ? 'nb' : 'en');
+const lang = ['nb', 'da', 'en'].includes(q.get('lang')) ? q.get('lang') : husket || (/^da/i.test(navigator.language) ? 'da' : /^(nb|no|nn|sv)/i.test(navigator.language) ? 'nb' : 'en');
 const ORD = {
   nb: { side: [['tavle', 'Tavla'], ['barn', 'Barnets side'], ['voksen', 'Foreldre']], drakt: [['huset', 'Huset'], ['fargene', 'Fargene'], ['dognet', 'Døgnet'], ['linja', 'Tidslinja']], skjerm: [['nettbrett', 'Nettbrett'], ['telefon', 'Telefon']], hent: 'Installer den', tittel: 'Starter demoen', tekst: 'Hele tavla kjører i nettleseren din. Første gang lastes noen megabyte, så det kan ta et halvt minutt.', feil: 'Demoen startet ikke', feiltekst: 'Prøv en nyere nettleser, eller et vanlig vindu hvis du bruker et privat.', bunn: '<b>PIN er 2468.</b> Familien er oppdiktet, og ingenting lagres.', nytt: 'Start på nytt' },
+  da: { side: [['tavle', 'Tavlen'], ['barn', 'Barnets side'], ['voksen', 'Forældre']], drakt: [['huset', 'Huset'], ['fargene', 'Farverne'], ['dognet', 'Døgnet'], ['linja', 'Tidslinjen']], skjerm: [['nettbrett', 'Tablet'], ['telefon', 'Telefon']], hent: 'Installer den', tittel: 'Starter demoen', tekst: 'Hele tavlen kører i din browser. Første gang hentes nogle megabyte, så det kan tage et halvt minut.', feil: 'Demoen startede ikke', feiltekst: 'Prøv en nyere browser eller et almindeligt vindue, hvis du bruger et privat.', bunn: '<b>PIN er 2468.</b> Familien er opdigtet, og intet gemmes.', nytt: 'Start forfra' },
   en: { side: [['tavle', 'Board'], ['barn', "Child's page"], ['voksen', 'Parents']], drakt: [['huset', 'The house'], ['fargene', 'The colours'], ['dognet', 'The day'], ['linja', 'The line']], skjerm: [['nettbrett', 'Tablet'], ['telefon', 'Phone']], hent: 'Install it', tittel: 'Starting the demo', tekst: 'The whole board runs in your browser. The first time it loads a few megabytes, so it can take half a minute.', feil: 'The demo did not start', feiltekst: 'Try a newer browser, or an ordinary window if you are using a private one.', bunn: '<b>The PIN is 2468.</b> The family is made up, and nothing is saved.', nytt: 'Start again' }
 }[lang];
 const $ = (id) => document.getElementById(id), id = Math.random().toString(36).slice(2, 10), ramme = $('tavla');
 let side = ['tavle', 'barn', 'voksen'].includes(q.get('page')) ? q.get('page') : 'tavle', drakt = ORD.drakt.some((d) => d[0] === q.get('look')) ? q.get('look') : 'huset', skjerm = 'nettbrett', py = null, answer = null;
 
 document.documentElement.lang = lang;
-$('hent').textContent = ORD.hent; if (lang === 'nb') { $('hent').href += '/blob/main/README.nb.md'; }
+$('hent').textContent = ORD.hent; if (lang !== 'en') { $('hent').href += '/blob/main/README.' + lang + '.md'; }
 $('vtittel').textContent = ORD.tittel; $('vtekst').textContent = ORD.tekst; $('bunn').innerHTML = ORD.bunn + ' <button type="button">' + ORD.nytt + '</button>'; $('bunn').querySelector('button').onclick = () => location.reload();
 function valg(el, liste, na, f) { $(el).replaceChildren(...liste.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = k === na ? 'paa' : ''; b.setAttribute('aria-pressed', k === na); b.onclick = () => f(k); return b; })); }
 function vis() {
   valg('side', ORD.side, side, (k) => { side = k; apne(); });
-  valg('drakt', ORD.drakt, drakt, (k) => { drakt = k; side = 'tavle'; if (py) { py.runPython('demo.BOARD.set_theme("' + k + '")'); } apne(); }); $('drakt').style.display = side === 'tavle' ? '' : 'none';
+  valg('drakt', ORD.drakt, drakt, (k) => { drakt = k; if (py) { py.runPython('demo.BOARD.set_theme("' + k + '")'); } apne(); });
   valg('skjerm', ORD.skjerm, skjerm, (k) => { skjerm = k; vis(); });
-  valg('sprak', [['nb', 'Norsk'], ['en', 'English']], lang, (k) => { try { localStorage.setItem('fo-sprak', k); } catch { /* uten lagring */ } location.search = '?' + new URLSearchParams({ lang: k, page: side, look: drakt }); });
+  valg('sprak', [['nb', 'Norsk'], ['da', 'Dansk'], ['en', 'English']], lang, (k) => { try { localStorage.setItem('fo-sprak', k); } catch { /* uten lagring */ } location.search = '?' + new URLSearchParams({ lang: k, page: side, look: drakt }); });
   document.body.className = skjerm;
 }
 function apne() { vis(); if (!answer) { return; } ramme.src = 'live/' + id + { tavle: '/tavle/?auto=1&drakt=' + drakt, barn: '/barn/', voksen: '/voksen/' }[side]; ramme.hidden = false; ramme.onload = () => setTimeout(() => { $('venter').hidden = true; }, 350); }
@@ -76,7 +77,7 @@ try {
   const [{ loadPyodide }, pakke] = await Promise.all([import('./pyodide/pyodide.mjs'), fetch('demo.zip').then((r) => { if (!r.ok) { throw new Error('demo.zip'); } return r.arrayBuffer(); })]); framdrift(35);
   py = await loadPyodide({ indexURL: new URL('pyodide/', location.href).href }); framdrift(80);
   py.unpackArchive(pakke, 'zip', { extractDir: '/demo' });
-  py.globals.set('START_VALG', JSON.stringify(['--kl=16:30', ...(lang === 'en' ? ['--sprak=en', '--land=GB', '--valuta=GBP'] : [])]));
+  py.globals.set('START_VALG', JSON.stringify(['--kl=16:30', ...({ en: ['--sprak=en', '--land=GB', '--valuta=GBP'], da: ['--sprak=da', '--land=DK', '--valuta=DKK'] }[lang] || [])]));
   py.runPython(await (await fetch('run.py')).text()); answer = py.globals.get('answer'); framdrift(100);
   if (drakt !== 'huset') { py.runPython('demo.BOARD.set_theme("' + drakt + '")'); }
   apne();

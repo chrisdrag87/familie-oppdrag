@@ -55,7 +55,10 @@ def free_periods(events: list[dict[str, Any]], today: date) -> list[dict[str, An
     return sorted((e for e in out if e["last"] >= today.isoformat()), key=lambda e: e["first"])
 
 
-# ---------- røde dager i Norge, regnet ut uten nett ----------
+# ---------- røde dager i Norge og Danmark, regnet ut uten nett. Store bededag er ikke helligdag i Danmark fra 2024 ----------
+OWN = ("NO", "DK")
+
+
 def easter(year: int) -> date:
     a, b, c = year % 19, year // 100, year % 100
     h = (19 * a + b - b // 4 - (8 * b + 13) // 25 + 15) % 30
@@ -64,11 +67,11 @@ def easter(year: int) -> date:
     return date(year, n // 31, n % 31 + 1)
 
 
-def public_holidays(year: int) -> dict[str, str]:
+def public_holidays(year: int, country: str = "NO") -> dict[str, str]:
     e = easter(year)
     days = [(date(year, 1, 1), "Første nyttårsdag"), (e - timedelta(days=3), "Skjærtorsdag"), (e - timedelta(days=2), "Langfredag"), (e, "Første påskedag"), (e + timedelta(days=1), "Andre påskedag"),
-            (date(year, 5, 1), "Første mai"), (date(year, 5, 17), "Grunnlovsdagen"), (e + timedelta(days=39), "Kristi himmelfartsdag"), (e + timedelta(days=49), "Første pinsedag"), (e + timedelta(days=50), "Andre pinsedag"),
-            (date(year, 12, 25), "Første juledag"), (date(year, 12, 26), "Andre juledag")]
+            *(((date(year, 5, 1), "Første mai"), (date(year, 5, 17), "Grunnlovsdagen")) if country == "NO" else ()),
+            (e + timedelta(days=39), "Kristi himmelfartsdag"), (e + timedelta(days=49), "Første pinsedag"), (e + timedelta(days=50), "Andre pinsedag"), (date(year, 12, 25), "Første juledag"), (date(year, 12, 26), "Andre juledag")]
     out: dict[str, str] = {}
     for d, name in days:
         out[d.isoformat()] = f"{out[d.isoformat()]} og {name.lower()}" if d.isoformat() in out else name  # Kristi himmelfartsdag kan falle på 1. eller 17. mai

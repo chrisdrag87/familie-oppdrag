@@ -2,6 +2,18 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.7.0
+
+- **Nytt utseende på barnas sider og foreldresiden**, med de samme [fire utseendene](docs/UTSEENDER.md#barnas-sider-og-foreldresiden) som tavla. Barnet kan velge sitt eget.
+- **Barnets side:** det som kan gjøres nå, står øverst, og det som venter eller er gjort, er samlet under. Dyr, tegninger til oppdrag og skjermer, og en stor nedtelling når skjermtiden går. På telefon ligger fanene nederst.
+- **Foreldresiden:** det som venter, står først, bonustid gis med ett trykk, og oppdragene er en ryddig liste.
+- **Dansk** på alle sider, varsler og innstillinger, med dansk [forside](README.da.md), [installasjonsguide](docs/da/INSTALL.md) og [demo](https://chrisdrag87.github.io/familie-oppdrag/?lang=da).
+- **Danske helligdager** er innebygd, så barnehage og skole forsvinner av seg selv de dagene.
+- **Handlelista** kjenner igjen vanlige danske varer og setter dem i riktig avdeling.
+- Beløp i andre kroner enn norske vises kortere på barnets side: «15 / 20 kr».
+- Tekstene på tavla sier Marketplace i stedet for HACS.
+- **Oppgradering:** språket er det samme som før. Bruker dere ikke tavla, ser barnas sider og foreldresiden også ut som før, til dere velger et utseende under **Foreldre → Utseende**.
+
 ## 0.6.0
 
 - **Familietavla.** Én side for hele familien med faner for i dag, kalender, middag, handleliste, oppdrag og foreldre. Fire utseender. [Kom i gang](docs/TAVLA.md).

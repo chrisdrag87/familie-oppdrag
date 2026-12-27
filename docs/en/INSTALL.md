@@ -1,6 +1,6 @@
 # Installation
 
-**English** · [Norsk](../INSTALL.md)
+**English** · [Norsk](../INSTALL.md) · [Dansk](../da/INSTALL.md)
 
 You need Home Assistant 2026.8 or newer. From 2026.11 the Marketplace is built in, and updates come from there. On 2026.8 to 2026.10 the same thing is called HACS and has to be installed first. Tested on Home Assistant 2026.12.
 
@@ -55,7 +55,7 @@ The page needs no login at home, and only works there. With several children, th
 
 You only need this if the child's page is to be part of a dashboard you already have on a web server.
 
-1. Copy `custom_components/familie_oppdrag/frontend/barn.html` and the folder `sprak` with `sprak.js` to the web server, for example as `/barn/index.html`.
+1. Copy `custom_components/familie_oppdrag/frontend/barn.html` `sprak.js`, and the folders `sprak` and `tavle` to the web server, for example as `/barn/index.html`.
 2. Put [`nginx-barn.conf`](../nginx-barn.conf) in the server block, and change the address. It only lets the child's API through.
 3. If you want a **Home** button back to the dashboard, write its address in the line `<meta name="hjem" content="">` at the top of the copy.
 

@@ -15,3 +15,5 @@
 | Backup and restore | [Backup](en/BACKUP.md) | [Sikkerhetskopi](BACKUP.md) |
 | Add your own language | [Translate](en/TRANSLATE.md) | |
 | What is new | [Changes](../CHANGELOG.md) | [Endringer](../CHANGELOG.nb.md) |
+
+**Dansk:** [Forside](../README.da.md) · [Installation](da/INSTALL.md)

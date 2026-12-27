@@ -1,0 +1,279 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Familie-oppdrag",
+        "description": "Du kan tilføje flere børn og ændre alt senere.",
+        "data": {
+          "child_name": "Barnets fornavn",
+          "adults": "Hvem barnet kan spørge",
+          "screen_time": "Barnet har skærmtid"
+        },
+        "data_description": {
+          "adults": "For eksempel »Mor, Far«. Vises på barnets side. Et tomt felt giver »en voksen«.",
+          "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere."
+        }
+      },
+      "enheter": {
+        "title": "Skærme",
+        "description": "Vælg de skærme, barnet bruger. Autostop sætter du op bagefter med tandhjulet ved hver skærm.",
+        "data": {
+          "kinds": "Skærme, barnet bruger"
+        }
+      }
+    },
+    "error": {
+      "minst_en": "Vælg mindst én skærm."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Familie-oppdrag",
+        "menu_options": {
+          "familien": "Voksne, adgang og beskeder",
+          "tavla": "Familietavle",
+          "adressen": "Adressen til tavlen"
+        }
+      },
+      "familien": {
+        "title": "Familien",
+        "description": "Navn og regler for hvert barn ændres på barnet på listen over poster.",
+        "data": {
+          "adults": "Hvem barnet kan spørge",
+          "parent_user_ids": "Forældre (Home Assistant-brugere)",
+          "notify_services": "Beskeder til forældrene",
+          "language": "Sprog"
+        },
+        "data_description": {
+          "adults": "For eksempel »Mor, Far«. Et tomt felt giver »en voksen«.",
+          "parent_user_ids": "Kun disse kan godkende. Vælger du ingen, gælder det administratorerne.",
+          "notify_services": "De telefoner, der skal have besked, når noget venter. De får knapperne Godkend og Ikke færdig i beskeden. Mangler en telefon, skal Home Assistant-appen først åbnes på den.",
+          "language": "Til siderne, tavlen og beskederne. Auto følger Home Assistant."
+        }
+      },
+      "tavla": {
+        "title": "Familietavle",
+        "description": "Vælg, hvad tavlen skal vise. Hvem der ejer hvilken kalender, billeder, skoletid og udseende vælges på selve tavlen under Forældre.",
+        "data": {
+          "board": "Vis familietavlen i sidemenuen",
+          "calendars": "Kalendere",
+          "private_calendars": "Vis kun »Optaget« fra disse",
+          "waste_calendars": "Affaldskalender",
+          "weather": "Vejr",
+          "shopping_list": "Indkøbsliste",
+          "dinner_time": "Aftensmaden er klokken",
+          "open_at_home": "Åben uden login hjemme"
+        },
+        "data_description": {
+          "calendars": "Alt, der ligger som kalender i Home Assistant, kan bruges, også fra Google og iCloud.",
+          "private_calendars": "Tidspunktet vises, men ikke hvad det handler om. Kalenderen skal også være valgt ovenfor.",
+          "weather": "Et tomt felt bruger det første vejr, der findes.",
+          "shopping_list": "Et tomt felt giver tavlen sin egen liste.",
+          "open_at_home": "Alle på netværket hjemme kan så se kalenderen og ændre på tavlen. Brug den kun, når tabletten ikke kan logge ind. Forældre kræver PIN under alle omstændigheder.",
+          "waste_calendars": "Et tomt felt bruger kalenderne fra Waste Collection Schedule, hvis I har den. Skraldedage kan også lægges ind på tavlen under Forældre."
+        }
+      },
+      "adressen": {
+        "title": "Tavlen på en anden skærm",
+        "description": "Åbn denne adresse på tabletten, eller scan koden:\n\n**{adresse}**\n\nSkærmen skal være på netværket hjemme. Virker adressen ikke på en ældre tablet, så brug IP-adressen til Home Assistant i stedet for navnet. Åbn menuen i browseren, og vælg »Føj til hjemmeskærm« for at få tavlen i fuld skærm.",
+        "data": {
+          "qr": "Adresse"
+        }
+      },
+      "adressen_innlogget": {
+        "title": "Tavlen på en anden skærm",
+        "description": "Åbn denne adresse på tabletten, eller scan koden:\n\n**{adresse}**\n\nSkærmen skal være på netværket hjemme. Virker adressen ikke på en ældre tablet, så brug IP-adressen til Home Assistant i stedet for navnet. Åbn menuen i browseren, og vælg »Føj til hjemmeskærm« for at få tavlen i fuld skærm.\n\nTavlen beder om login. Er tabletten for gammel til at vise Home Assistant, så slå »Åben uden login hjemme« til under Familietavle.",
+        "data": {
+          "qr": "Adresse"
+        }
+      }
+    },
+    "abort": {
+      "tavla_av": "Tavlen er slået fra. Slå først »Vis familietavlen i sidemenuen« til under Familietavle.",
+      "ingen_adresse": "Home Assistant har ingen lokal adresse. Sæt den under Indstillinger, System og Netværk."
+    }
+  },
+  "config_subentries": {
+    "barn": {
+      "initiate_flow": {
+        "user": "Tilføj barn",
+        "reconfigure": "Rediger barnet"
+      },
+      "entry_type": "Barn",
+      "step": {
+        "user": {
+          "title": "Nyt barn",
+          "data": {
+            "child_name": "Barnets fornavn",
+            "screen_time": "Barnet har skærmtid",
+            "child_notify_service": "Beskeder til barnets telefon"
+          },
+          "data_description": {
+            "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere.",
+            "child_notify_service": "Får besked, når der er lidt tid tilbage, og når tiden er gået. Et tomt felt giver ingen beskeder."
+          }
+        },
+        "reconfigure": {
+          "title": "Rediger barnet",
+          "menu_options": {
+            "barnet": "Navn, skærmtid til eller fra, og beskeder",
+            "penger": "Penge",
+            "tid": "Skærmtid"
+          }
+        },
+        "barnet": {
+          "title": "Barnet",
+          "data": {
+            "child_name": "Barnets fornavn",
+            "screen_time": "Barnet har skærmtid",
+            "child_notify_service": "Beskeder til barnets telefon"
+          },
+          "data_description": {
+            "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere.",
+            "child_notify_service": "Får besked, når der er lidt tid tilbage, og når tiden er gået. Et tomt felt giver ingen beskeder."
+          }
+        },
+        "penger": {
+          "title": "Penge",
+          "data": {
+            "money_day_cap": "Flest penge om dagen",
+            "money_week_cap": "Flest penge om ugen",
+            "book_bonus_kr": "Bonus for en læst bog",
+            "weekend_tasks_give_money": "Opgaver i weekenden giver penge"
+          },
+          "data_description": {
+            "book_bonus_kr": "Kommer ud over ugens loft."
+          }
+        },
+        "tid": {
+          "title": "Skærmtid",
+          "data": {
+            "free_minutes_weekday": "Gratis skærmtid på hverdage",
+            "free_minutes_weekend": "Gratis skærmtid i weekenden",
+            "daily_max_weekday": "Mest skærmtid på hverdage",
+            "daily_max_weekend": "Mest skærmtid i weekenden",
+            "carryover_max_per_day": "Mest tid, der kan spares op om dagen",
+            "carryover_bank_max": "Mest tid sparet op i alt",
+            "carryover_expiry_days": "Opsparet tid varer i",
+            "weekend_tasks_give_minutes": "Opgaver i weekenden giver skærmtid"
+          }
+        }
+      },
+      "error": {
+        "navn_brukt": "Skriv et navn, der ikke er brugt før."
+      },
+      "abort": {
+        "reconfigure_successful": "Gemt."
+      }
+    },
+    "skjerm": {
+      "initiate_flow": {
+        "user": "Tilføj skærm",
+        "reconfigure": "Rediger skærmen"
+      },
+      "entry_type": "Skærm",
+      "step": {
+        "user": {
+          "title": "Ny skærm",
+          "data": {
+            "kind": "Type",
+            "name": "Navn",
+            "free": "Gratistiden kan bruges her",
+            "children": "Hvem bruger den"
+          },
+          "data_description": {
+            "name": "For eksempel »Tv på værelset«. Et tomt felt giver navnet på typen.",
+            "free": "Er den slået fra, skal barnet tjene tid for at bruge skærmen.",
+            "children": "Vælger du ingen, gælder den alle børnene."
+          }
+        },
+        "reconfigure": {
+          "title": "Rediger skærmen",
+          "data": {
+            "kind": "Type",
+            "name": "Navn",
+            "free": "Gratistiden kan bruges her",
+            "children": "Hvem bruger den"
+          },
+          "data_description": {
+            "name": "For eksempel »Tv på værelset«. Et tomt felt giver navnet på typen.",
+            "free": "Er den slået fra, skal barnet tjene tid for at bruge skærmen.",
+            "children": "Vælger du ingen, gælder den alle børnene."
+          }
+        },
+        "switch": {
+          "title": "Autostop: {skjerm}",
+          "description": "Vælg Switchen, så låser integrationen den, når tiden er gået, og åbner den, når barnet starter godkendt tid. **Den er låst, når ingen har tid.**\n\nKan du ikke finde den på listen? [Sådan får du Switchen ind i Home Assistant]({guide}#nintendo-switch).",
+          "data": {
+            "device": "Nintendo Switch",
+            "own_automation": "Jeg har lavet min egen automatisering, der stopper den"
+          },
+          "data_description": {
+            "device": "Lad feltet være tomt, hvis barnet selv skal stoppe.",
+            "own_automation": "Så styrer integrationen ikke skærmen, men barnet får at vide, at den stopper af sig selv."
+          }
+        },
+        "konsoll": {
+          "title": "Autostop: {skjerm}",
+          "description": "Vælg enheden, så slukker integrationen den, når tiden er gået. Du behøver ingen automatisering.\n\nKan du ikke finde den på listen? [Sådan får du PlayStation 5 og 4, Xbox og Apple TV ind i Home Assistant]({guide}).",
+          "data": {
+            "device": "Enhed",
+            "guard": "Stop den også, når den bruges uden godkendt tid",
+            "wake": "Tænd den, når tiden starter",
+            "own_automation": "Jeg har lavet min egen automatisering, der stopper den"
+          },
+          "data_description": {
+            "device": "Lad feltet være tomt, hvis barnet selv skal stoppe.",
+            "guard": "Den stoppes efter 20 sekunder. Voksne slår først kontakten »Voksen bruger« til.",
+            "own_automation": "Så styrer integrationen ikke skærmen, men barnet får at vide, at den stopper af sig selv."
+          }
+        },
+        "styring": {
+          "title": "Autostop: {skjerm}",
+          "description": "Vælg det, der skal slukkes, når tiden er gået: tv'et, en smart plug, wi-fi til enheden i routeren eller et script. Du behøver ingen automatisering. [Tips og eksempler]({guide}#tv-pc-og-andre-skjermer).",
+          "data": {
+            "stop_entities": "Sluk, når tiden er gået",
+            "wake": "Tænd igen, når tiden starter",
+            "guard": "Stop den også, når den bruges uden godkendt tid",
+            "reverse": "Omvendt: tænd for at stoppe",
+            "own_automation": "Jeg har lavet min egen automatisering, der stopper den"
+          },
+          "data_description": {
+            "stop_entities": "Lad feltet være tomt, hvis barnet selv skal stoppe.",
+            "wake": "Nødvendigt for smart plug og wi-fi, ellers forbliver de slukket.",
+            "guard": "Den stoppes efter 20 sekunder. Voksne slår først kontakten »Voksen bruger« til.",
+            "reverse": "Til kontakter, der blokerer, når de er tændt, for eksempel »Bloker enhed« i nogle routere.",
+            "own_automation": "Så styrer integrationen ikke skærmen, men barnet får at vide, at den stopper af sig selv."
+          }
+        }
+      },
+      "error": {
+        "feil_enhet": "Denne enhed mangler det, der skal til for at stoppe den. Vælg selve konsollen, ikke en konto eller en spiller."
+      },
+      "abort": {
+        "reconfigure_successful": "Gemt."
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Send besked til familietavlen",
+      "description": "Viser en besked på familietavlen.",
+      "fields": {
+        "message": {
+          "name": "Besked",
+          "description": "Teksten, der skal stå på tavlen."
+        },
+        "sender": {
+          "name": "Fra",
+          "description": "Hvem beskeden er fra."
+        },
+        "days": {
+          "name": "Dage",
+          "description": "Hvor mange dage den skal stå. 1 er resten af dagen i dag."
+        }
+      }
+    }
+  }
+}

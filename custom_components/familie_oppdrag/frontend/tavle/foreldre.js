@@ -308,7 +308,7 @@ window.FORELDRE = (function () {
 
   // ---------- kalendere ----------
   var LES = 'https://github.com/chrisdrag87/familie-oppdrag/blob/main/docs/', abo = null;
-  function veiledning(nb, en) { return LES + (window.FOSprak.lang === 'nb' ? nb : 'en/' + en); }
+  function veiledning(nb, en) { return LES + (/^(nb|da)$/.test(window.FOSprak.lang) ? nb : 'en/' + en); }
   function lenke(tekst, url) { return h('a', { 'class': 'knapp', href: url, target: '_blank', rel: 'noopener noreferrer', text: tekst }); }
   function synk(c) {
     if (c.from === 'google') { return c.add && c.change ? 'Google. Synker begge veier med telefonene.' : 'Google, men bare til å lese. Gi Home Assistant tilgang til å lese og skrive, i innstillingene til Google Kalender.'; }

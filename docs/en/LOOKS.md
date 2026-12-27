@@ -30,6 +30,16 @@ Everyone on the same timeline, so you see who is busy at the same time. Turns da
 
 ![The line](../img/en/utseende-linja.png)
 
+## The children's pages and the parents' page
+
+The same four looks apply to the children's pages and the **Parents** page in Home Assistant. The child's page is at the top, the parents' page at the bottom:
+
+![The child's page and the parents' page in the four looks](../img/en/sider-utseender.png)
+
+- **For the whole family:** open **Parents** in the sidebar, and choose **Look**. The choice applies to the board too.
+- **Children can choose their own:** tap the palette at the top of the child's page.
+- **Simple** follows the colours in Home Assistant. If you had the pages before 0.7.0 and do not use the board, they keep this until you choose something else.
+
 ## Different looks on two screens
 
 The look applies to all the screens. To lock one screen to a certain look, write it in the address: `/family?drakt=dognet`. The names are `huset`, `fargene`, `dognet` and `linja`.

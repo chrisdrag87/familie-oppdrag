@@ -29,7 +29,7 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 ### What happens by itself
 
 - **Days off** remove school from the calendar: during a holiday or on a training day, school is not shown.
-- **Public holidays** do the same. In Norway they are built in. In countries covered by the OpenHolidays API, they come along when you get the school holidays.
+- **Public holidays** do the same. In Norway and Denmark they are built in. In countries covered by the OpenHolidays API, they come along when you get the school holidays.
 - **Nothing is shown twice.** If school or holidays are already in Google or iCloud, the board shows them only once. The order you add things in does not matter.
 - **The next school year** is fetched when it is published. The parents are told, and decide whether to add it.
 

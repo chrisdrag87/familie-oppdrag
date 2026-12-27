@@ -238,7 +238,7 @@ class ScreenFlow(ConfigSubentryFlow):
     async def _guide(self) -> str:
         """Veiledningen for konsoller, på familiens språk."""
         mgr = self.hass.data.get(DOMAIN, {}).get("manager")
-        return DOCS + ("KONSOLLER.md" if mgr is None or mgr.tr.lang == "nb" else "en/CONSOLES.md")
+        return DOCS + ("KONSOLLER.md" if mgr is None or mgr.tr.lang in ("nb", "da") else "en/CONSOLES.md")
 
     async def _word(self, text: str) -> str:
         """Navnet på typen, på familiens språk."""

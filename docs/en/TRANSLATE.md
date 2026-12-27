@@ -20,4 +20,4 @@ The source text is Norwegian. Each other language is one file with the Norwegian
 5. Try it without Home Assistant: `python3 tools/demo.py --sprak=de --land=DE --valuta=EUR`. A sentence that is missing is shown in Norwegian.
 6. Run `python3 -m pytest -q`, and send a pull request.
 
-Typing events as a sentence understands the weekdays and months from your file. The words for today, tomorrow and every are English for now.
+Typing events as a sentence understands the weekdays and months from your file. The words for today, tomorrow and every are English for now, except in Norwegian and Danish.

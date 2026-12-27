@@ -63,6 +63,31 @@ _ENGLISH = {
     "barn": "nappies 👶, diapers 👶, baby wipes 👶, wet wipes 👶, baby food 👶, formula 🍼, cat food 🐱, cat litter 🐱, dog food 🐶, dog treats 🐶, bird seed 🐦, pet food 🐾",
 }
 
+_DANISH = {
+    "frukt": "æble 🍎, æbler 🍎, pære 🍐, banan 🍌, appelsin 🍊, clementin 🍊, mandarin 🍊, citron 🍋, citroner 🍋, lime 🍋, vindruer 🍇, jordbær 🍓, blåbær 🍇, hindbær 🍓, melon 🍉, vandmelon 🍉, ananas 🍍, mango 🥭, kiwi 🥝, fersken 🍑, "
+             "nektarin 🍑, blomme 🍑, blommer 🍑, avocado 🥑, tomat 🍅, tomater 🍅, agurk 🥒, salat 🥬, icebergsalat 🥬, rucola 🥬, spinat 🥬, peberfrugt 🌶️, chili 🌶️, løg, rødløg, porre, porrer, forårsløg 🌿, hvidløg, ingefær, gulerod 🥕, "
+             "gulerødder 🥕, kartoffel 🥔, kartofler 🥔, sød kartoffel 🍠, søde kartofler 🍠, broccoli 🥦, blomkål 🥦, kål 🥬, hvidkål 🥬, rødkål 🥬, grønkål 🥬, squash 🥒, aubergine 🍆, svampe 🍄, champignon 🍄, champignoner 🍄, majs 🌽, "
+             "selleri 🥬, knoldselleri, radise, radiser, rødbede, rødbeder, basilikum 🌿, persille 🌿, koriander 🌿, purløg 🌿, dild 🌿, timian 🌿, mynte 🌿, frugt 🍎, grøntsager 🥕, bær 🍓",
+    "brod": "brød 🍞, rugbrød 🍞, franskbrød 🍞, toastbrød 🍞, boller 🥐, rundstykker 🥖, flute 🥖, flutes 🥖, croissant 🥐, tortillas 🌮, wraps 🌮, pitabrød, burgerboller 🍔, pølsebrød 🌭, hotdogbrød 🌭, pizzabund 🍕, pizzadej 🍕, "
+            "knækbrød 🍞, kage 🍰, wienerbrød 🥐, naanbrød",
+    "kjott": "hakket oksekød 🥩, hakket kød 🥩, hakket grisekød 🥩, oksekød 🥩, kød 🥩, bøf 🥩, bøffer 🥩, flæskesteg 🍖, svinekød 🍖, grisekød 🍖, koteletter 🍖, medister 🌭, medisterpølse 🌭, mørbrad 🥩, frikadeller 🍖, kødboller 🍖, "
+             "kylling 🍗, kyllingefilet 🍗, kyllingebryst 🍗, kyllingelår 🍗, kalkun 🍗, bacon 🥓, skinke 🥓, pølser 🌭, hotdogpølser 🌭, spegepølse 🍖, salami 🍖, rullepølse 🍖, leverpostej, pålæg 🥓, burger 🍔, laks 🐟, røget laks 🐟, torsk 🐟, "
+             "rødspætte 🐟, sild 🐟, fisk 🐟, fiskefrikadeller 🐟, rejer 🍤, lam 🍖",
+    "kjol": "mælk 🥛, letmælk 🥛, minimælk 🥛, skummetmælk 🥛, sødmælk 🥛, kærnemælk 🥛, havremælk 🥛, kakaomælk 🥛, fløde 🥛, piskefløde 🥛, madlavningsfløde 🥛, creme fraiche 🥛, cremefraiche 🥛, yoghurt 🥛, skyr 🥛, koldskål 🥛, "
+            "hytteost 🧀, smør, kærgården, margarine, ost 🧀, skiveost 🧀, revet ost 🧀, danbo 🧀, havarti 🧀, parmesan 🧀, mozzarella 🧀, feta 🧀, flødeost 🧀, æg 🥚, gær, juice 🍊, appelsinjuice 🍊, æblejuice 🍎, hummus",
+    "torr": "ris 🍚, jasminris 🍚, grødris 🍚, pasta 🍝, spaghetti 🍝, makaroni 🍝, lasagneplader 🍝, nudler 🍜, mel 🌾, hvedemel 🌾, havregryn 🌾, sukker 🍚, flormelis 🍚, bagepulver, natron, vaniljesukker, salt 🧂, peber 🧂, krydderi 🧂, "
+            "krydderier 🧂, tacokrydderi 🌮, kanel, kardemomme, olie, olivenolie, rapsolie, eddike, sojasauce 🍶, sovs, brun sovs, bearnaisesovs, tomatsovs 🍅, pastasovs 🍝, salsa 🌮, ketchup 🍅, sennep, mayonnaise, remoulade, dressing, "
+            "flåede tomater 🥫, hakkede tomater 🥫, tomatpuré 🥫, tomatpure 🥫, tomatsuppe 🥣, suppe 🥣, bouillon 🥣, bønner 🥫, kikærter 🥫, linser 🥫, tun 🥫, makrel i tomat 🥫, kokosmælk 🥥, syltetøj 🍓, honning 🍯, nutella 🍫, "
+            "pålægschokolade 🍫, jordnøddesmør 🥜, morgenmad 🥣, cornflakes 🥣, müsli 🥣, tacoskaller 🌮, kaffe ☕, te 🍵, kakao ☕, rosiner 🍇, nødder 🥜, mandler 🥜, ristede løg, syltede agurker 🥒",
+    "frys": "is 🍦, vaniljeis 🍦, ispinde 🍦, frossen pizza 🍕, pizza 🍕, fiskepinde 🐟, pomfritter 🍟, pommes frites 🍟, frosne bær 🍓, frosne grøntsager 🥦, ærter, isterninger ❄️, frossen, frosne",
+    "drikke": "sodavand 🥤, cola 🥤, danskvand 💧, vand 💧, saft 🥤, saftevand 🥤, øl 🍺, vin 🍷, rødvin 🍷, hvidvin 🍷, energidrik 🥤, iste 🍵, drikkevarer 🥤",
+    "snacks": "chips 🥔, chokolade 🍫, mælkechokolade 🍫, slik 🍬, bland selv slik 🍬, fredagsslik 🍬, vingummi 🍬, lakrids 🍬, tyggegummi 🍬, popcorn 🍿, kiks 🍪, småkager 🍪, jordnødder 🥜, dip",
+    "hus": "toiletpapir 🧻, køkkenrulle 🧻, servietter 🧻, opvaskemiddel 🧽, opvasketabs 🧽, svampe til opvask 🧽, karklude 🧽, vaskemiddel 🧺, vaskepulver 🧺, skyllemiddel 🧺, klorin 🧴, affaldsposer 🗑️, skraldeposer 🗑️, husholdningsfilm, "
+           "sølvpapir, stanniol, bagepapir, fryseposer, madpapir, lyspære 💡, pærer til lampen 💡, batterier 🔋, stearinlys 🕯️, fyrfadslys 🕯️, tændstikker 🔥, grillkul 🔥, blomster 💐",
+    "pleie": "sæbe 🧼, håndsæbe 🧼, shampoo 🧴, balsam 🧴, tandpasta 🦷, tandbørste 🦷, tandtråd 🦷, deodorant 🧴, bind, tamponer, vatpinde, plaster 💊, panodil 💊, pamol 💊, ipren 💊, vitaminer 💊, solcreme 🧴, barberskum 🧴, creme 🧴, læbepomade 💄",
+    "barn": "bleer 👶, ble 👶, vådservietter 👶, babymad 👶, grød 🥣, sut 👶, modermælkserstatning 🍼, kattemad 🐱, kattegrus 🐱, hundemad 🐶, hundeposer 🐶, fuglefoder 🐦, dyrefoder 🐾",
+}
+
 
 def _read(words: dict[str, str]) -> dict[str, tuple[str, str]]:
     out: dict[str, tuple[str, str]] = {}
@@ -75,9 +100,11 @@ def _read(words: dict[str, str]) -> dict[str, tuple[str, str]]:
 
 NORSK = _read(_WORDS)
 ENGLISH = _read(_ENGLISH)
-KNOWN = {**ENGLISH, **NORSK}  # begge språk kjennes igjen, uansett hvilket familien bruker
+DANISH = _read(_DANISH)
+LISTS = {"nb": NORSK, "da": DANISH}  # andre språk får den engelske
+KNOWN = {**ENGLISH, **DANISH, **NORSK}  # alle kjennes igjen, uansett hvilket språk familien bruker
 
-UNITS = r"kg|hg|g|l|dl|cl|ml|stk|pk|pakke|pakker|pose|poser|boks|bokser|flaske|flasker|glass|bunt|kartong|kartonger|brett|packs?|bags?|cans?|tins?|bottles?|box|boxes|jars?|lbs?|oz|pcs|bunch|loaf|loaves|cartons?"
+UNITS = r"kg|hg|g|l|dl|cl|ml|stk|pk|pakke|pakker|pose|poser|boks|bokser|flaske|flasker|glass|bunt|kartong|kartonger|brett|ds|dåser?|flasker?|glas|bundt|bakker?|karton|kartoner|ruller?|bøtter?|packs?|bags?|cans?|tins?|bottles?|box|boxes|jars?|lbs?|oz|pcs|bunch|loaf|loaves|cartons?"
 _FRONT = re.compile(rf"^(\d+(?:[.,]\d+)?)\s*(?:x\s+)?(?:({UNITS})\b\.?)?\s+(.+)$", re.IGNORECASE)
 _BACK = re.compile(rf"^(.+?)\s+(?:x\s*)?\(?(\d+(?:[.,]\d+)?)\s*({UNITS})?\)?$", re.IGNORECASE)
 _ENDINGS = ("", "s", "es", "er", "r", "e", "en", "et", "a", "ene", "ne")

@@ -2,6 +2,18 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.7.0
+
+- **New design for the children's pages and the parents' page**, with the same [four looks](docs/en/LOOKS.md#the-childrens-pages-and-the-parents-page) as the board. Children can choose their own.
+- **The child's page:** what can be done now is at the top, and what is waiting or done is gathered below. Animals, drawings for chores and screens, and a big countdown while screen time is running. On a phone, the tabs are at the bottom.
+- **The parents' page:** what is waiting comes first, bonus time takes one tap, and the chores are a tidy list.
+- **Danish** on every page, notification and setting, with a Danish [front page](README.da.md), [installation guide](docs/da/INSTALL.md) and [demo](https://chrisdrag87.github.io/familie-oppdrag/?lang=da).
+- **Danish public holidays** are built in, so nursery and school disappear by themselves on those days.
+- **The shopping list** knows common Danish items and puts them in the right section.
+- Amounts in kroner are shorter on the child's page: "15 / 20 kr".
+- The texts on the board say Marketplace instead of HACS.
+- **Upgrading:** the language stays as it was. If you do not use the board, the children's pages and the parents' page also look as before, until you choose a look under **Parents → Look**.
+
 ## 0.6.0
 
 - **Family board.** One page for the whole family, with tabs for today, calendar, dinner, shopping list, chores and parents. Four looks. [Get started](docs/en/BOARD.md).

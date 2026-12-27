@@ -153,6 +153,7 @@ class Manager:
         self.tr = await self.hass.async_add_executor_job(
             Translator, pick(self.options.get(CONF_LANGUAGE, NORWEGIAN), config.language, self.languages), config.currency or "NOK", config.country or "")
         data = await self._store.async_load() or {}
+        self.fresh = not data  # helt ny installasjon
         stored = data.get("kids")
         if stored is None:  # før 0.5.0 lå det ene barnet rett i filen
             stored = {FIRST_CHILD: {"tasks": data["tasks"], "settings": data.get("settings")}} if data.get("tasks") is not None else {}

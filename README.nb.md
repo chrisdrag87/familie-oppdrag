@@ -4,7 +4,7 @@
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-legg%20til%20fra%20lenke-1f6f5c)](https://www.home-assistant.io/integrations/marketplace) [![Utgave](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=utgave)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Kontroll](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-fbd35c)](LICENSE)
 
-**Norsk** · [English](README.md)
+**Norsk** · [Dansk](README.da.md) · [English](README.md)
 
 Familietavle, oppdrag, skjermtid og ukepenger i Home Assistant. Sett den på et gammelt nettbrett på kjøkkenet, på telefonen eller på veggen.
 
@@ -50,7 +50,7 @@ Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voks
 
 ![Kalender, middag, handleliste og bildevisning](docs/img/tavla-faner.png)
 
-Det finnes [fire utseender](docs/UTSEENDER.md). Huset er det dere ser i denne veiledningen:
+Det finnes [fire utseender](docs/UTSEENDER.md), og de gjelder barnas sider og foreldresiden også. Huset er det dere ser i denne veiledningen:
 
 ![Huset, Fargene, Døgnet og Tidslinja](docs/img/tavla-utseender.png)
 
@@ -72,6 +72,10 @@ Barnet melder fra når et oppdrag er gjort. En voksen godkjenner fra mobilen, og
 | **Spille** | Velger skjerm og hvor lenge, og starter tiden. Stopper barnet tidligere, kommer resten tilbake. Kan også be om å spare tid til i morgen. |
 | **Bok** | Melder en bok som er lest ferdig, for å få bokbonus. |
 | **Historikk** | Ser hva som er godkjent, brukt og betalt ut. |
+
+Siden har de samme fire utseendene som tavla, og barnet kan velge sitt eget med paletten øverst:
+
+![Barnets side og foreldresiden i de fire utseendene](docs/img/sider-utseender.png)
 
 ### Flere barn
 

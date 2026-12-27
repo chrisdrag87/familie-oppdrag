@@ -10,14 +10,15 @@ from datetime import date, timedelta
 from typing import Any
 
 SCHOOL = {"skole", "skolen", "barneskole", "ungdomsskole", "videregående", "barnehage", "barnehagen", "sfo", "aks", "skole og sfo", "skolefritidsordning",
-          "school", "nursery", "preschool", "kindergarten", "daycare", "after school club", "after school care"}
+          "school", "nursery", "preschool", "kindergarten", "daycare", "after school club", "after school care",
+          "folkeskole", "folkeskolen", "børnehave", "børnehaven", "vuggestue", "vuggestuen", "gymnasium", "skole og fritidsordning"}
 # Samme dag under ulike navn. Første treff gjelder
 SAME = tuple((k, re.compile(v)) for k, v in (
-    ("skjærtorsdag", r"skjærtorsdag|maundy thursday"), ("langfredag", r"langfredag|good friday"), ("påske2", r"(andre|2) påskedag|easter monday"), ("påske1", r"(første|1) påskedag|easter sunday"),
-    ("pinse2", r"(andre|2) pinsedag|whit monday"), ("pinse1", r"(første|1) pinsedag|whit sunday"), ("jul1", r"(første|1) juledag|christmas day"), ("jul2", r"(andre|2) juledag|boxing day"),
-    ("nyttår", r"(første|1) nyttårsdag|new year.?s day"), ("1mai", r"(første|1) mai|arbeidernes dag|labou?r day"), ("17mai", r"(syttende|17) mai|grunnlovsdag|nasjonaldag|constitution day"), ("himmelfart", r"himmelfart|ascension"),
-    ("høstferie", r"høstferie|autumn (half term|break|holiday)|fall break"), ("vinterferie", r"vinterferie|winter break|february half term|mid.?winter break"), ("påskeferie", r"påskeferie|easter (break|holiday)|spring break"),
-    ("sommerferie", r"sommerferie|summer (break|holiday|vacation)"), ("juleferie", r"juleferie|christmas (break|holiday)"), ("planlegging", r"planleggingsdag|inset|teacher (training|work ?day)|staff day")))
+    ("skjærtorsdag", r"skjærtorsdag|skærtorsdag|maundy thursday"), ("langfredag", r"langfredag|good friday"), ("påske2", r"(andre|anden|2) påskedag|easter monday"), ("påske1", r"(første|1) påskedag|^påskedag|easter sunday"),
+    ("pinse2", r"(andre|anden|2) pinsedag|whit monday"), ("pinse1", r"(første|1) pinsedag|^pinsedag|whit sunday"), ("jul1", r"(første|1) juledag|^juledag|christmas day"), ("jul2", r"(andre|anden|2) juledag|boxing day"),
+    ("nyttår", r"(første|1) nyttårsdag|nytårsdag|new year.?s day"), ("1mai", r"(første|1) mai|(første|1) maj|arbeidernes dag|labou?r day"), ("17mai", r"(syttende|17) mai|grunnlovsdag|nasjonaldag|constitution day"), ("himmelfart", r"himmelfart|ascension"),
+    ("høstferie", r"høstferie|efterårsferie|autumn (half term|break|holiday)|fall break"), ("vinterferie", r"vinterferie|winter break|february half term|mid.?winter break"), ("påskeferie", r"påskeferie|easter (break|holiday)|spring break"),
+    ("sommerferie", r"sommerferie|summer (break|holiday|vacation)"), ("juleferie", r"juleferie|christmas (break|holiday)"), ("planlegging", r"planleggingsdag|pædagogisk dag|inset|teacher (training|work ?day)|staff day")))
 
 
 def plain(title: str) -> str:

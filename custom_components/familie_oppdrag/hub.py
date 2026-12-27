@@ -29,7 +29,7 @@ from homeassistant.util import dt as dt_util
 from . import doubles, feed, groceries, pictures, school, transport, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
-    CONF_ADULTS, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
+    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
 from .engine import EngineError
 from .manager import Manager
@@ -72,6 +72,7 @@ class Hub:
         self.board.country = self.hass.config.country or "NO"
         self._sync_people(first=data is None)
         if data is None:
+            self.board.pages = True if self.mgr.fresh else None  # nye familier får det fine utseendet med en gang
             await self.save()
 
     async def save(self) -> None:
@@ -306,7 +307,7 @@ class Hub:
         data = {"summary": event["title"], "dtstart": read(event["start"]), "dtend": read(event["end"])}
         text = [event["notes"]] if event["notes"] else []
         if sorted(owners) != sorted(people):
-            text.append(("Hvem: " if self.mgr.tr.lang == "nb" else "Who: ") + (", ".join(names) if names else self.mgr.tr("Alle").lower()))
+            text.append(("Hvem: " if self.mgr.tr.lang in ("nb", "da") else "Who: ") + (", ".join(names) if names else self.mgr.tr("Alle").lower()))
         if text:
             data["description"] = "\n\n".join(text)
         if event["place"]:
@@ -466,6 +467,15 @@ class Hub:
                 "owed": s["kr_week_total"] - s["kr_paid_out_week"], "ready": sum(bool(t["available"]) for t in kid.engine.task_list(now)),
                 "waiting": sum(x["kid"] == kid.key for x in waiting), **({"tasks": list(kid.engine.tasks.values())} if parent else {})})
         return out
+
+    def dress(self, snap: dict[str, Any], kid: str | None = None) -> dict[str, Any]:
+        """Utseende, dyr og farger til barnas sider og foreldresiden."""
+        on, faces = bool(self.options.get(CONF_BOARD, False)), {p.get("kid"): p for p in self.board.people if p.get("kid")}
+        info = {k["id"]: k for k in self._kids([])}
+        for c in snap["children"]:
+            p, k = faces.get(c["id"], {}), info.get(c["id"], {})
+            c.update(avatar=p.get("avatar"), color=p.get("color"), ready=k.get("ready", 0), minutes=k.get("minutes", 0) if k.get("screen_time") else None, kr=k.get("kr_week", 0))
+        return {**snap, "look": self.board.look(on, kid), "own_look": self.board.looks.get(kid or "", ""), "dark": self.hass.states.is_state("sun.sun", "below_horizon")}
 
     # ---------- det tavla får ----------
     async def state(self, week: str | None = None, parent: bool = False) -> dict[str, Any]:
@@ -658,7 +668,7 @@ class Hub:
 
         def title(text: str, people: list[str]) -> str:
             who = [names[i] for i in people if i in names]
-            return text if not who or len(who) == len(names) else f"{text}, {' og '.join(who) if tr.lang == 'nb' else ' & '.join(who)}"
+            return text if not who or len(who) == len(names) else f"{text}, {' og '.join(who) if tr.lang in ('nb', 'da') else ' & '.join(who)}"
         if {"skole", "fri"} & set(parts):
             for e in self.board.school_events(today - timedelta(days=7), 100, tz):
                 if e.get("school") and "skole" in parts:

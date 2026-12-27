@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Lager bildene i docs/img (norsk) og docs/img/en (engelsk), og ikonet. Alt innhold er oppdiktet. Trenger Playwright og Pillow. Kjør: python3 tools/pictures.py"""
+"""Lager bildene i docs/img (norsk) og docs/img/en (engelsk), og ikonet. Alt innhold er oppdiktet. Trenger Playwright og Pillow. Kjør: python3 tools/pictures.py, eller med et språk: python3 tools/pictures.py da"""
 import base64
 import io
 import json
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 from PIL import Image
@@ -15,12 +16,20 @@ U, OUT = "http://127.0.0.1:8098", Path("docs/img")
 LANG = "nb"
 EXTRA: list[str] = []
 LOOKS: dict[str, list[str]] = {}
-WORDS = json.loads(Path("custom_components/familie_oppdrag/frontend/sprak/en.json").read_text("utf-8"))
+sys.path.insert(0, "tools")
+from demo_board import told_in  # noqa: E402
+
+WORDS = {x: json.loads(Path(f"custom_components/familie_oppdrag/frontend/sprak/{x}.json").read_text("utf-8")) for x in ("en", "da")}
+EXTRA_DA = {"Fotball": "Fodbold", "Familietavle, oppdrag, skjermtid og ukepenger i Home Assistant.": "Familietavle, opgaver, skærmtid og lommepenge i Home Assistant.", "Alex har dekket på bordet": "Alex har dækket bord",
+            "Alex melder fra": "Alex melder fra", "En voksen får beskjed": "En voksen får besked", "En voksen godkjenner": "En voksen godkender", "Ti minutter og fem kroner til Alex": "Ti minutter og fem kroner til Alex"}
+PLACE = {"nb": [], "en": ["--sprak=en", "--land=GB", "--valuta=GBP"], "da": ["--sprak=da", "--land=DK", "--valuta=DKK"]}
 
 
 def W(nb, en=None):
     """Teksten på språket bildene lages på."""
-    return nb if LANG == "nb" else en or WORDS[nb]
+    if LANG == "da":
+        return EXTRA_DA.get(nb) or WORDS["da"].get(nb) or told_in("da")(nb)
+    return nb if LANG == "nb" else en or WORDS["en"][nb]
 
 
 BRAND = Path("custom_components/familie_oppdrag/brand")
@@ -33,7 +42,7 @@ left:${r.x+r.width/2-34}px;top:${r.y+r.height/2-34}px;width:68px;height:68px;bor
 
 
 def server():
-    p = subprocess.Popen([sys.executable, "tools/demo.py", "8098", "--kl=15:20", *(["--sprak=en", "--land=GB", "--valuta=GBP"] if LANG != "nb" else []), *EXTRA], stdout=subprocess.DEVNULL)
+    p = subprocess.Popen([sys.executable, "tools/demo.py", "8098", "--kl=15:20", *PLACE[LANG], *EXTRA], stdout=subprocess.DEVNULL)
     time.sleep(1.2)
     return p
 
@@ -76,7 +85,7 @@ def sheet(b, name, html, w, h, bg="#e4ede6"):
 
 
 def board(b, look="huset", tab=None, w=1024, h=768):
-    p = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1.5, locale="nb-NO" if LANG == "nb" else "en-GB")
+    p = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1.5, locale={"nb": "nb-NO", "da": "da-DK"}.get(LANG, "en-GB"))
     p.goto(f"{U}/tavle/?drakt={look}")
     p.wait_for_selector(".faner")
     if tab:
@@ -99,7 +108,7 @@ def board_pictures(b):
         p.click(f".taster >> text={k}")
     p.click(f".taster >> text={W('Åpne')}")
     parents = []
-    for tab in ("Godkjenn", "Ferie og fri" if LANG == "nb" else "Husk og beskjeder", "Buss og avfall"):
+    for tab in ("Godkjenn", "Ferie og fri" if LANG != "en" else "Husk og beskjeder", "Buss og avfall"):
         p.click(f".foreldre nav >> text={W(tab)}")
         parents.append(grab(p))
     p.click(f".foreldre nav >> text={W('Familien')}")
@@ -163,6 +172,21 @@ def look_pictures(b, dark):
             sheet(b, f"utseende-{look}.png", "".join(LOOKS[look]), 1600, 1250)
 
 
+def page_pictures(b):
+    """Barnas side og foreldresiden på telefon, i alle fire utseendene."""
+    shots = []
+    for path, ready in (("/barn/?barn=1", ".card"), (VOKSEN, ".card")):
+        for look in ("huset", "fargene", "dognet", "linja"):
+            urllib.request.urlopen(urllib.request.Request(U + "/ws/look", data=json.dumps({"look": look}).encode())).read()
+            p = phone(b, path, 780)
+            p.wait_for_selector(ready)
+            p.wait_for_timeout(400)
+            shots.append(grab(p))
+            p.close()
+    urllib.request.urlopen(urllib.request.Request(U + "/ws/look", data=b'{"look": "huset"}')).read()
+    sheet(b, "sider-utseender.png", "".join(frame(x, f"left:{40 + i % 4 * 390}px;top:{40 + i // 4 * 740}px;width:350px", "phone") for i, x in enumerate(shots)), 1600, 1510)
+
+
 def start_pictures():
     """Slik ser tavla ut for en familie som nettopp har begynt, og valget av kalendere."""
     with sync_playwright() as pw:
@@ -181,7 +205,10 @@ def start_pictures():
 
 def main():
     global LANG, OUT, EXTRA
-    for LANG, OUT in (("nb", Path("docs/img")), ("en", Path("docs/img/en"))):
+    for LANG, OUT in (("nb", Path("docs/img")), ("da", Path("docs/img/da")), ("en", Path("docs/img/en"))):
+        if sys.argv[1:] and LANG not in sys.argv[1:]:
+            continue
+        OUT.mkdir(parents=True, exist_ok=True)
         EXTRA = ["--ny"]
         start_pictures()
         LOOKS.clear()
@@ -210,6 +237,7 @@ def make():
 
         s = server()
         try:
+            page_pictures(b)
             board_pictures(b)
             m = b.new_page(viewport={"width": 390, "height": 800}, device_scale_factor=2)
             m.goto(f"{U}/tavle/?drakt=huset")

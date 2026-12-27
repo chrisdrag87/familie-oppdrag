@@ -4,7 +4,7 @@
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-add%20from%20link-1f6f5c)](https://www.home-assistant.io/integrations/marketplace) [![Release](https://img.shields.io/github/v/release/chrisdrag87/familie-oppdrag?color=1f6f5c&label=release)](https://github.com/chrisdrag87/familie-oppdrag/releases) [![Checks](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml/badge.svg)](https://github.com/chrisdrag87/familie-oppdrag/actions/workflows/kontroll.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-fbd35c)](LICENSE)
 
-**English** · [Norsk](README.nb.md)
+**English** · [Norsk](README.nb.md) · [Dansk](README.da.md)
 
 A family board, chores, screen time and pocket money for Home Assistant. Put it on an old tablet in the kitchen, on your phone or on the wall.
 
@@ -20,7 +20,7 @@ The demo runs the real thing with a made-up family. Nothing to install, and noth
 | **Easy to set up** | A page on the board takes you through it in about ten minutes |
 | **Yours** | Everything is stored in your own Home Assistant. Made for old tablets too, down to Safari 12 |
 
-The name is Norwegian for "family chores". Everything is available in English and Norwegian, and you can [add your own language](docs/en/TRANSLATE.md).
+The name is Norwegian for "family chores". Everything is available in English, Norwegian and Danish, and you can [add your own language](docs/en/TRANSLATE.md).
 
 **On this page:** [Install](#install) · [Family board](#family-board) · [Chores and pocket money](#chores-and-pocket-money) · [Auto-stop](#auto-stop) · [All the guides](#all-the-guides) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [For developers](#for-developers)
 
@@ -74,6 +74,10 @@ The child reports a chore as done. An adult approves it from their phone, and on
 | **Play** | Chooses a screen and for how long, and starts the time. If the child stops early, the rest comes back. Can also ask to save time for tomorrow. |
 | **Book** | Reports a finished book, to get the book bonus. |
 | **History** | Sees what has been approved, used and paid out. |
+
+The page has the same four looks as the board, and the child can choose their own with the palette at the top:
+
+![The child's page and the parents' page in the four looks](docs/img/en/sider-utseender.png)
 
 ### Several children
 

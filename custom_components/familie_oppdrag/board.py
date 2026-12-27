@@ -104,18 +104,20 @@ class Board:
         self.bought: dict[str, int] = dict(data.get("bought", {}))
         self.aisles: list[str] = list(data.get("aisles", []))
         self.theme: str = data.get("theme", THEMES[0])
+        self.pages: bool | None = data.get("pages")  # barnas sider og foreldresiden: følger utseendet, er enkle, eller ikke valgt ennå
+        self.looks: dict[str, str] = dict(data.get("looks", {}))  # barn som har valgt sitt eget
         self.stops: list[dict[str, Any]] = list(data.get("stops", []))  # holdeplasser
         self.waste: dict[str, Any] = {"address": None, "items": [], "plans": [], "colors": {}, **data.get("waste", {})}
         self.remind: dict[str, Any] = {"on": False, "time": "19:00", "sent": None, **data.get("remind", {})}  # varsel kvelden før tømming
         self.show: dict[str, Any] = {"on": False, "after": 5, "every": 20, "night": False, "from": "23:00", "to": "06:00", **data.get("show", {})}  # når ingen bruker tavla
         self.schools: list[dict[str, Any]] = list(data.get("schools", []))  # hvor skoleruta ble hentet, så neste kan hentes av seg selv
-        self.red: dict[str, str] = dict(data.get("red", {}))  # røde dager i andre land enn Norge
+        self.red: dict[str, str] = dict(data.get("red", {}))  # røde dager i andre land enn Norge og Danmark
         self.feed: dict[str, Any] = {"on": False, "token": None, "parts": ["skole", "fri", "avfall"], **data.get("feed", {})}
         self.guide: dict[str, Any] = {"hidden": False, "skipped": [], **data.get("guide", {})}
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dishes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide")}
+        return {k: getattr(self, k) for k in ("dinners", "dishes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -358,8 +360,8 @@ class Board:
 
     def public(self, day: date) -> str | None:
         """Navnet på den røde dagen. Da er både skole og barnehage stengt."""
-        from .school import public_holidays
-        return public_holidays(day.year).get(day.isoformat()) if self.country == "NO" else self.red.get(day.isoformat())
+        from .school import OWN, public_holidays
+        return public_holidays(day.year, self.country).get(day.isoformat()) if self.country in OWN else self.red.get(day.isoformat())
 
     # ---------- neste skolerute ----------
     def remember_school(self, source: Any, people: list[str], items: Any) -> None:
@@ -584,3 +586,19 @@ class Board:
         if name not in THEMES:
             raise EngineError("ukjent_tema", "Ukjent utseende.")
         self.theme = name
+
+    def look(self, board_on: bool, kid: str | None = None) -> str:
+        """Utseendet på barnas sider og foreldresiden. Tomt er det enkle. De som hadde sidene fra før uten tavle, beholder det til de velger noe annet."""
+        if not (board_on if self.pages is None else self.pages):
+            return ""
+        return self.looks.get(kid or "", self.theme)
+
+    def set_look(self, name: Any) -> None:
+        if name:
+            self.set_theme(name)
+        self.pages = bool(name)
+
+    def set_kid_look(self, kid: str, name: Any) -> None:
+        if name and name not in THEMES:
+            raise EngineError("ukjent_tema", "Ukjent utseende.")
+        self.looks = {**{k: v for k, v in self.looks.items() if k != kid}, **({kid: name} if name else {})}

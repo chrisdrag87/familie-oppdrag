@@ -49,6 +49,8 @@ DETAILS = {
     "Fotball": {"place": "Fjellhaug idrettspark, bane 2", "notes": "Leggskinn og vannflaske.\nOppmøte ti minutter før."},
     "Tannlege": {"place": "Storgata 12, Demobyen", "notes": "Andre etasje. Ta med ID."},
     "Football": {"place": "Hillside Park, pitch 2", "notes": "Shin pads and a water bottle.\nBe there ten minutes early."},
+    "Fodbold": {"place": "Bakkeparken, bane 2", "notes": "Benskinner og drikkedunk.\nMød ti minutter før."},
+    "Tandlæge": {"place": "Storegade 12, Demobyen", "notes": "Anden sal. Husk sundhedskort."},
     "Dentist": {"place": "12 High Street, Demotown", "notes": "Second floor. Bring ID."},
 }
 
@@ -110,15 +112,33 @@ ENGLISH = {
 }
 
 
-def english(value):
-    """Den samme familien, på engelsk."""
-    if isinstance(value, str):
-        return ENGLISH.get(value, value)
-    if isinstance(value, dict):
-        return {english(k): english(v) for k, v in value.items()}
-    return type(value)(english(v) for v in value) if isinstance(value, (list, tuple)) else value
+DANISH = {
+    "Mamma": "Mor", "Pappa": "Far", "Bestefar": "Bedstefar", "Jobb": "Arbejde", "Trening": "Træning", "Fiskegrateng": "Fiskefrikadeller", "Kjøttkaker": "Frikadeller", "Pannekaker": "Pandekager", "Laks og ris": "Laks og ris", "Tomatsuppe": "Tomatsuppe", "Taco": "Tacos",
+    "Fotball": "Fodbold", "Tannlege": "Tandlæge", "Bokklubb": "Bogklub", "Svømming": "Svømning", "Kamp på Løkka": "Kamp i parken", "Bursdag hos Ella": "Fødselsdag hos Ella", "Tur til hytta": "Tur i skoven",
+    "Blåbærtoppen": "Blåbærhuset", "Fjellhaug skole": "Bakkeskolen", "Gymtøy": "Idrætstøj", "Leksebok": "Lektiebog", "Regntøy": "Regntøj", "Fotballsko": "Fodboldstøvler", "Høstferie": "Efterårsferie",
+    "Farmor kommer på besøk lørdag": "Farmor kommer på besøg lørdag", "Fjordgata": "Havnegade", "Sentrum": "Centrum", "Løkka": "Parken", "Fjellhaug via Skolen": "Bakken via Skolen", "Havna": "Havnen",
+    "Gulrøtter": "Gulerødder", "Poteter": "Kartofler", "Tacolefser": "Tortillas", "Kjøttdeig": "Hakket oksekød", "Mais": "Majs", "Rømme": "Creme fraiche", "Paprika": "Peberfrugt", "Lasagneplater": "Lasagneplader", "Hakkede tomater": "Hakkede tomater", "Melk": "Mælk",
+    "Ertestuing": "Ærter", "Egg": "Æg", "Pizzabunn": "Pizzabund", "Ost": "Ost", "Skinke": "Skinke", "Brokkoli": "Broccoli", "Makaroni": "Makaroni",
+    "2 l melk": "2 l mælk", "Brød": "Rugbrød", "Bananer": "Bananer", "Dopapir": "Toiletpapir", "Norvegia": "Skiveost", "4 yoghurt naturell": "4 yoghurt naturel", "Tannkrem": "Tandpasta", "Kattemat": "Kattemad", "500 g kjøttdeig": "500 g hakket oksekød",
+    "kjøttdeig": "hakket oksekød", "Smør": "Smør", "Tomater": "Tomater", "Pålegg": "Pålæg", "Vaskemiddel": "Vaskemiddel", "Potetgull": "Chips", "Vannflaska også!": "Også drikkedunken!", "Skattejakten på Måkeøya": "Skattejagten på Mågeøen",
+    "Mate katten": "Fodre katten", "En skje i skåla.": "Én skefuld i skålen.", "Dyr": "Dyr", "skole": "Skole", "stasjon": "Station", "Demobyen": "Demobyen",
+}
 
 
-def speak_english() -> None:
+def told_in(lang):
+    """Den samme familien, på et annet språk."""
+    words = {"en": ENGLISH, "da": DANISH}.get(lang, {} if lang == "nb" else ENGLISH)
+
+    def tell(value):
+        if isinstance(value, str):
+            return words.get(value, value)
+        if isinstance(value, dict):
+            return {tell(k): tell(v) for k, v in value.items()}
+        return type(value)(tell(v) for v in value) if isinstance(value, (list, tuple)) else value
+    return tell
+
+
+def speak(lang: str) -> None:
+    tell = told_in(lang)
     for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TEXTS"):
-        globals()[name] = english(globals()[name])
+        globals()[name] = tell(globals()[name])
