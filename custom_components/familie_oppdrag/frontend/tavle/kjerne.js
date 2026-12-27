@@ -276,12 +276,19 @@
   function huset() { return (st.house || []).map(function (x) { return { fet: x.name, tekst: x.kind === 'annet' ? 'trenger noen' : 'er ferdig', hus: true }; }); }
   // Er det mange, samles de på én linje, så resten av tavla får plass
   function husetKort() { var l = huset(); return l.length > 2 ? [{ fet: l.length + ' oppdrag klare', tekst: '', hus: true }] : l; }
-  // Det som er klart, med bilde. Lave skjermer får én knapp med alle bildene
+  // Det som er klart, nederst i kortet. Er det trangt, blir det én knapp med bildene, se passKlare
   function klare() {
-    var l = st.house || [], tett = l.length > 2 && !mobil() && (window.innerHeight < 850 || window.innerWidth < 1400);
-    if (!l.length) { return null; }
-    return h('button', { 'class': 'klare' + (tett ? ' tett' : ''), onclick: function () { bytt('oppdrag'); } }, tett ? [h('span', { 'class': 'klarbilder' }, l.slice(0, 6).map(function (x) { return gjorBilde(x.name); })), h('b', { text: l.length + ' oppdrag klare' })]
-      : [h('b', { 'class': 'klartopp', text: l.length + (l.length === 1 ? ' oppdrag klart' : ' oppdrag klare') })].concat(l.map(function (x) { return h('span', { 'class': 'klar1' }, [gjorBilde(x.name), h('span', { text: x.name })]); })));
+    var l = st.house || [];
+    return l.length ? h('button', { 'class': 'klare', onclick: function () { bytt('oppdrag'); } }, [h('b', { text: l.length + (l.length === 1 ? ' oppdrag klart' : ' oppdrag klare') }), h('span', { 'class': 'klarliste' }, l.map(function (x) { return h('span', { 'class': 'klar1' }, [gjorBilde(x.name), h('span', { text: x.name })]); }))]) : null;
+  }
+  function passKlare() {  // navnene vises bare når de får plass uten at noe annet må flytte seg
+    var k = rot.querySelector('.klare'), lapper = rot.querySelector('.lapper'), krull = rot.querySelector('.krull'), foer;
+    if (!k || mobil()) { return; }
+    function hoyde() { return (lapper ? lapper.offsetHeight : 0) + (krull ? krull.scrollHeight : 0); }
+    k.className = 'klare tett'; foer = hoyde(); k.className = 'klare';
+    if (hoyde() > foer + 1) { k.className = 'klare tett'; }
+    var boks = krull || rot.querySelector('.side');
+    if (boks.scrollHeight > boks.clientHeight + 8) { k.className = 'klare tett oppe'; }  // den skal synes uten å bla
   }
   function info(b) {  // dunker, beskjeder og nedtelling, med bildet i samme kolonne som huskelista
     var p = b.m && st.people.filter(function (x) { return x.name === b.m.who; })[0];
@@ -851,6 +858,7 @@
         return h('button', { role: 'tab', 'aria-selected': String(fane === f[0]), 'class': fane === f[0] ? 'paa' : '', onclick: function () { bytt(f[0]); } }, [D.ikoner ? fikon(f[0]) : null, h('span', { 'class': 'fnavn', text: f[0] === 'handle' && mobil() ? 'Handle' : f[1] }), tall ? h('span', { 'class': 'antall', text: String(tall) }) : null]);
       }))]));
     if (sammeFane && /^side( |$)/.test(side.className)) { side.scrollTop = rull; }
+    passKlare();
     if (ark) { rot.appendChild(arket()); }
     window.TURER.mal();
   }
