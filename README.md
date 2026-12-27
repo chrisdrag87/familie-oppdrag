@@ -137,7 +137,7 @@ The integration stops the screens itself when the time is up. You do not need an
 | Xbox and Apple TV | They turn off |
 | TV, PC, tablet and others | What you choose is turned off: the TV, a smart plug, Wi-Fi for the device, or a script |
 
-- **Guard:** the screen can also be stopped when it is used without approved time.
+- **Guard:** the screen can also be stopped when it is used without approved time. [Off by default](docs/en/CONSOLES.md#the-guard-is-off-by-default).
 - **Adults:** press **I'm going to use it** on the parents' page, and you are left in peace.
 - **Several children on one screen:** it stops only when none of them has time left.
 - **If it does not stop,** the parents get a notification.

@@ -2,10 +2,11 @@
 
 **Norsk** · [English](en/CONSOLES.md)
 
-Integrasjonen kan stoppe skjermene selv når tiden er ute. Du trenger ingen automasjoner. Det er to steg:
+Integrasjonen kan stoppe skjermene selv når tiden er ute. Du trenger ingen automasjoner. Det er tre steg:
 
 1. Få konsollen inn i Home Assistant. Det gjør du én gang, og guiden for hver av dem står under.
 2. Gå til **Innstillinger → Enheter og tjenester → Familie-oppdrag → Legg til skjerm**. Velg typen, og så enheten. Finnes det bare én av den typen, er den allerede valgt.
+3. Bestem om [vakten](#vakten-er-av-fra-start) skal være på. Den er av fra start.
 
 | Skjerm | Stopper av seg selv | Slås på når tiden starter | Trenger |
 |---|---|---|---|
@@ -17,6 +18,25 @@ Integrasjonen kan stoppe skjermene selv når tiden er ute. Du trenger ingen auto
 | [TV, PC og andre](#tv-pc-og-andre-skjermer) | Ja, med det du velger | Ja, med det du velger | Smartplugg, TV eller ruter i Home Assistant |
 
 > **Lagre spillet i tide.** Barnet ser nedtellingen på siden sin, og får varsel ti minutter før hvis telefonen er satt opp. Avtal at spillet lagres før tiden er ute.
+
+## Vakten er av fra start
+
+Skjermen stoppes når tiden er ute. Men på PlayStation, Xbox, Apple TV og TV kan barnet slå den på igjen selv, for eksempel med kontrolleren. Da stoppes den **ikke** en gang til, med mindre vakten er på.
+
+I vinduet der du velger enheten, heter vakten **Stopp den også når den brukes uten godkjent tid**.
+
+| | Vakten er av (fra start) | Vakten er på |
+|---|---|---|
+| Tiden er ute | Stoppes | Stoppes |
+| Barnet slår den på igjen uten tid | Ingenting skjer | Stoppes etter 20 sekunder |
+| En voksen vil bruke den | Bare å slå på | Trykk **Jeg skal bruke den** på Foreldre-siden først, ellers stoppes den etter 20 sekunder |
+
+- **Slå den på** hvis barnet skal holde seg til tiden uten at dere følger med.
+- **La den være av** hvis dere voksne bruker skjermen mye, eller hvis dere stoler på avtalen.
+
+**Endre det senere:** gå til **Innstillinger → Enheter og tjenester → Familie-oppdrag**, åpne menyen på skjermen og velg å konfigurere den på nytt.
+
+Nintendo Switch har ikke dette valget. Den er alltid låst når ingen har godkjent tid.
 
 ## Nintendo Switch
 
@@ -56,7 +76,7 @@ Den innebygde PlayStation-integrasjonen kan bare vise hva som spilles. For å st
 
 **Greit å vite:**
 
-- Barnet kan vekke konsollen igjen med kontrolleren. Slå derfor på **Stopp den også når den brukes uten godkjent tid**.
+- Barnet kan vekke konsollen igjen med kontrolleren. Vil dere hindre det, slå på [vakten](#vakten-er-av-fra-start). Den er av fra start.
 - Når en voksen skal spille, trykker du **Jeg skal bruke den** på Foreldre-siden først.
 - Gi konsollen fast adresse i ruteren.
 
@@ -71,7 +91,7 @@ Bruker integrasjonen [Sony PlayStation 4](https://www.home-assistant.io/integrat
 
 **Greit å vite:**
 
-- Barnet kan vekke konsollen igjen med kontrolleren. Slå derfor på **Stopp den også når den brukes uten godkjent tid**.
+- Barnet kan vekke konsollen igjen med kontrolleren. Vil dere hindre det, slå på [vakten](#vakten-er-av-fra-start). Den er av fra start.
 - Har du alt PS5 MQTT, kan den styre PS4 også: slå på `include_ps4_devices` i innstillingene til appen. Da trenger du ikke stegene over.
 
 ## Xbox
@@ -82,7 +102,7 @@ Bruker integrasjonen [Xbox](https://www.home-assistant.io/integrations/xbox/), s
 2. Vil du at konsollen skal slås på når tiden starter, må strømvalget være **Hvilemodus**. Den bruker da mer strøm når den er av.
 3. I Home Assistant: **Legg til integrasjon → Xbox**, og logg inn. Det må være kontoen til en voksen.
 
-**Greit å vite:** slå på **Stopp den også når den brukes uten godkjent tid**, for barnet kan slå på konsollen igjen med kontrolleren. Når du velger enheten, må du velge konsollen, ikke en spiller.
+**Greit å vite:** barnet kan slå på konsollen igjen med kontrolleren. Vil dere hindre det, slå på [vakten](#vakten-er-av-fra-start). Den er av fra start. Når du velger enheten, må du velge konsollen, ikke en spiller.
 
 ## Apple TV
 

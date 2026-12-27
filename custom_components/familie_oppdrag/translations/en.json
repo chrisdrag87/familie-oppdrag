@@ -225,7 +225,7 @@
           },
           "data_description": {
             "device": "Leave the field empty if the child stops by themselves.",
-            "guard": "It is stopped after 20 seconds. Adults turn on the switch \"Adult is using it\" first.",
+            "guard": "Off by default. Without this, the child can turn it on again when the time is up. With this, it is stopped after 20 seconds, and adults must turn on the switch \"Adult is using it\" first.",
             "own_automation": "Then the integration does not control the screen, but the child is told that it stops by itself."
           }
         },
@@ -242,7 +242,7 @@
           "data_description": {
             "stop_entities": "Leave the field empty if the child stops by themselves.",
             "wake": "Needed for smart plugs and Wi-Fi, otherwise they stay off.",
-            "guard": "It is stopped after 20 seconds. Adults turn on the switch \"Adult is using it\" first.",
+            "guard": "Off by default. Without this, the child can turn it on again when the time is up. With this, it is stopped after 20 seconds, and adults must turn on the switch \"Adult is using it\" first.",
             "reverse": "For switches that block when they are on, for example \"Block device\" in some routers.",
             "own_automation": "Then the integration does not control the screen, but the child is told that it stops by itself."
           }

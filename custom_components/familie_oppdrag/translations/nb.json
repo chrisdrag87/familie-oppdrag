@@ -225,7 +225,7 @@
           },
           "data_description": {
             "device": "La feltet stå tomt hvis barnet skal stoppe selv.",
-            "guard": "Den stoppes etter 20 sekunder. Voksne slår på bryteren «Voksen bruker» først.",
+            "guard": "Av fra start. Uten dette kan barnet slå den på igjen selv når tiden er ute. Med dette stoppes den etter 20 sekunder, og voksne må slå på bryteren «Voksen bruker» først.",
             "own_automation": "Da styrer ikke integrasjonen skjermen, men barnet får vite at den stopper av seg selv."
           }
         },
@@ -242,7 +242,7 @@
           "data_description": {
             "stop_entities": "La feltet stå tomt hvis barnet skal stoppe selv.",
             "wake": "Trengs for smartplugg og wifi, ellers forblir de av.",
-            "guard": "Den stoppes etter 20 sekunder. Voksne slår på bryteren «Voksen bruker» først.",
+            "guard": "Av fra start. Uten dette kan barnet slå den på igjen selv når tiden er ute. Med dette stoppes den etter 20 sekunder, og voksne må slå på bryteren «Voksen bruker» først.",
             "reverse": "For brytere som blokkerer når de er på, for eksempel «Blokker enhet» i noen rutere.",
             "own_automation": "Da styrer ikke integrasjonen skjermen, men barnet får vite at den stopper av seg selv."
           }

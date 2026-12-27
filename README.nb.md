@@ -133,7 +133,7 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 | Xbox og Apple TV | De slås av |
 | TV, PC, nettbrett og annet | Det du velger slås av: TV-en, en smartplugg, wifi for enheten eller et skript |
 
-- **Vakt:** skjermen kan også stoppes når den brukes uten godkjent tid.
+- **Vakt:** skjermen kan også stoppes når den brukes uten godkjent tid. [Av fra start](docs/KONSOLLER.md#vakten-er-av-fra-start).
 - **Voksne:** trykk **Jeg skal bruke den** på Foreldre-siden, så får du være i fred.
 - **Flere barn på samme skjerm:** den stoppes først når ingen av dem har tid igjen.
 - **Stopper den ikke,** får foreldrene varsel.

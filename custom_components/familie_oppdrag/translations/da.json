@@ -225,7 +225,7 @@
           },
           "data_description": {
             "device": "Lad feltet være tomt, hvis barnet selv skal stoppe.",
-            "guard": "Den stoppes efter 20 sekunder. Voksne slår først kontakten »Voksen bruger« til.",
+            "guard": "Slået fra som standard. Uden dette kan barnet selv tænde den igen, når tiden er gået. Med dette stoppes den efter 20 sekunder, og voksne skal først slå kontakten »Voksen bruger« til.",
             "own_automation": "Så styrer integrationen ikke skærmen, men barnet får at vide, at den stopper af sig selv."
           }
         },
@@ -242,7 +242,7 @@
           "data_description": {
             "stop_entities": "Lad feltet være tomt, hvis barnet selv skal stoppe.",
             "wake": "Nødvendigt for smart plug og wi-fi, ellers forbliver de slukket.",
-            "guard": "Den stoppes efter 20 sekunder. Voksne slår først kontakten »Voksen bruger« til.",
+            "guard": "Slået fra som standard. Uden dette kan barnet selv tænde den igen, når tiden er gået. Med dette stoppes den efter 20 sekunder, og voksne skal først slå kontakten »Voksen bruger« til.",
             "reverse": "Til kontakter, der blokerer, når de er tændt, for eksempel »Bloker enhed« i nogle routere.",
             "own_automation": "Så styrer integrationen ikke skærmen, men barnet får at vide, at den stopper af sig selv."
           }

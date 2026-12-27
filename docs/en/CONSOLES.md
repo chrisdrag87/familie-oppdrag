@@ -2,10 +2,11 @@
 
 **English** · [Norsk](../KONSOLLER.md)
 
-The integration can stop the screens itself when the time is up. You need no automations. There are two steps:
+The integration can stop the screens itself when the time is up. You need no automations. There are three steps:
 
 1. Get the console into Home Assistant. You do this once, and there is a guide for each below.
 2. Go to **Settings → Devices & services → Familie-oppdrag → Add screen**. Choose the type, and then the device. If there is only one of that type, it is already chosen.
+3. Decide whether [the guard](#the-guard-is-off-by-default) should be on. It is off by default.
 
 | Screen | Stops by itself | Turns on when the time starts | Needs |
 |---|---|---|---|
@@ -17,6 +18,25 @@ The integration can stop the screens itself when the time is up. You need no aut
 | [TV, PC and others](#tv-pc-and-other-screens) | Yes, with what you choose | Yes, with what you choose | A smart plug, TV or router in Home Assistant |
 
 > **Save the game in time.** The child sees the countdown on their page, and gets a notification ten minutes before if the phone is set up. Agree that the game is saved before the time is up.
+
+## The guard is off by default
+
+The screen stops when the time is up. But on PlayStation, Xbox, Apple TV and TV, the child can turn it on again, for example with the controller. It is then **not** stopped a second time, unless the guard is on.
+
+In the window where you choose the device, the guard is called **Also stop it when used without approved time**.
+
+| | The guard is off (default) | The guard is on |
+|---|---|---|
+| The time is up | Stops | Stops |
+| The child turns it on again without time | Nothing happens | Stops after 20 seconds |
+| An adult wants to use it | Just turn it on | Press **I'm going to use it** on the parents' page first, or it stops after 20 seconds |
+
+- **Turn it on** if the child should keep to the time without you watching.
+- **Leave it off** if you adults use the screen a lot, or if you trust the agreement.
+
+**Change it later:** go to **Settings → Devices & services → Familie-oppdrag**, open the menu on the screen and choose to reconfigure it.
+
+Nintendo Switch does not have this choice. It is always locked when nobody has approved time.
 
 ## Nintendo Switch
 
@@ -56,7 +76,7 @@ The built-in PlayStation integration can only show what is being played. To stop
 
 **Good to know:**
 
-- The child can wake the console again with the controller. So turn on **Also stop it when used without approved time**.
+- The child can wake the console again with the controller. To prevent that, turn on [the guard](#the-guard-is-off-by-default). It is off by default.
 - When an adult wants to play, press **I'm going to use it** on the parents' page first.
 - Give the console a fixed address in the router.
 
@@ -71,7 +91,7 @@ Uses the [Sony PlayStation 4](https://www.home-assistant.io/integrations/ps4/) i
 
 **Good to know:**
 
-- The child can wake the console again with the controller. So turn on **Also stop it when used without approved time**.
+- The child can wake the console again with the controller. To prevent that, turn on [the guard](#the-guard-is-off-by-default). It is off by default.
 - If you already have PS5 MQTT, it can control the PS4 too: turn on `include_ps4_devices` in the app's settings. Then you do not need the steps above.
 
 ## Xbox
@@ -82,7 +102,7 @@ Uses the [Xbox](https://www.home-assistant.io/integrations/xbox/) integration, w
 2. If you want the console to turn on when the time starts, the power option must be **Sleep**. It then uses more power when off.
 3. In Home Assistant: **Add integration → Xbox**, and log in. It must be an adult's account.
 
-**Good to know:** turn on **Also stop it when used without approved time**, because the child can turn the console on again with the controller. When choosing the device, choose the console, not a player.
+**Good to know:** the child can turn the console on again with the controller. To prevent that, turn on [the guard](#the-guard-is-off-by-default). It is off by default. When choosing the device, choose the console, not a player.
 
 ## Apple TV
 
