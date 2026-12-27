@@ -31,3 +31,7 @@ send_message:
     message: {required: true, example: "Middagen blir klokka seks", selector: {text: {multiline: true}}}
     sender: {required: false, example: "Mamma", selector: {text: {}}}
     days: {required: false, default: 1, selector: {number: {min: 1, max: 30, mode: box}}}
+chore_ready:
+  fields:
+    name: {required: true, example: "Oppvaskmaskinen", selector: {text: {}}}
+    ready: {required: false, default: true, selector: {boolean: {}}}

@@ -274,6 +274,20 @@
           "description": "Hvor mange dager den skal stå. 1 er ut dagen i dag."
         }
       }
+    },
+    "chore_ready": {
+      "name": "Oppdraget er klart",
+      "description": "Legger ut et oppdrag fra «Huset følger med», for eksempel når oppvaskmaskinen er ferdig.",
+      "fields": {
+        "name": {
+          "name": "Navn",
+          "description": "Navnet på tavla, for eksempel Oppvaskmaskinen."
+        },
+        "ready": {
+          "name": "Klart",
+          "description": "Slå av for å ta oppdraget bort igjen."
+        }
+      }
     }
   }
 }

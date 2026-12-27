@@ -522,7 +522,7 @@ class Hub:
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "house": self._house_now(), "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
+            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready")} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -567,6 +567,8 @@ class Hub:
             return await self.save_event(b)
         if name == "event/delete":
             return await self.delete_event(b.get("id"))
+        if name in ("house/ready", "house/skip"):  # alle kan si fra. Belønningen må en voksen godkjenne uansett
+            return await self._set_house(str(b.get("id")), name == "house/ready")
         if name == "recipe/fetch":
             return await self._recipe(b)
         async with self._lock:
@@ -955,6 +957,13 @@ class Hub:
             if r["id"] == ident:
                 r["ready"] = dt_util.now().isoformat() if ready else None
         await self._house_changed(before, True)
+
+    async def chore_ready(self, name: str, ready: bool) -> None:
+        """Fra en automasjon, en knapp eller en NFC-brikke i Home Assistant."""
+        rule = next((r for r in self.board.house if name.strip().casefold() in (r["name"].casefold(), r["id"])), None)
+        if rule is None:
+            raise EngineError("ukjent", f"Fant ikke {name} under Huset følger med.")
+        await self._set_house(rule["id"], ready)
 
     # ---------- bilder av oppdrag, når en voksen har slått det på ----------
     def _proof_name(self, sid: str) -> str:

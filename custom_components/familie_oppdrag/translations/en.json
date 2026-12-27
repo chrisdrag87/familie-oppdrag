@@ -274,6 +274,20 @@
           "description": "How many days it stays. 1 means until the end of today."
         }
       }
+    },
+    "chore_ready": {
+      "name": "The chore is ready",
+      "description": "Puts out a chore from \"The house keeps an eye out\", for example when the dishwasher is done.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The name on the board, for example The dishwasher."
+        },
+        "ready": {
+          "name": "Ready",
+          "description": "Turn off to take the chore away again."
+        }
+      }
     }
   }
 }

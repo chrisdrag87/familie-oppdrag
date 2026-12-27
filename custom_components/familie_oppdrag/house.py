@@ -55,7 +55,7 @@ def step(rule: dict[str, Any], reading: str | None, now: datetime, power: bool =
     if rule["kind"] == "annet":  # på betyr at noen må gjøre noe, av at det er ordnet
         if reading == "run" and before["last"] not in (None, "run"):
             rule["ready"] = stamp
-        elif reading != "run":
+        elif reading != "run" and before["last"] != reading:  # bare når den slår seg av, så det noen har lagt ut selv, blir liggende
             rule["ready"] = None
         rule["last"] = reading
         return before != {k: rule.get(k) for k in STATE}
@@ -99,11 +99,11 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
         raise EngineError("ugyldig", "Velg hva huset skal følge med på.")
     old = next((r for r in rules if r["id"] == body.get("id")), None)
     entity = str(body.get("entity") or "") or None
-    if kind == "avfall":
+    if kind == "avfall" or (body.get("manual") and not entity):  # uten sensor sier familien fra selv
         entity = None
-        if any(r["kind"] == "avfall" and r is not old for r in rules):
+        if kind == "avfall" and any(r["kind"] == "avfall" and r is not old for r in rules):
             raise EngineError("finnes", "Dunkene følges med på fra før.")
-    elif not entity or not re.fullmatch(r"(?:sensor|binary_sensor|input_boolean|switch)\.\w+", entity):
+    elif not re.fullmatch(r"(?:sensor|binary_sensor|input_boolean|switch)\.\w+", entity or ""):
         raise EngineError("mangler_sensor", "Velg hva i Home Assistant det gjelder.")
     name = re.sub(r"\s+", " ", str(body.get("name") or KINDS[kind]["name"])).strip()[:40]
     if not name:

@@ -150,6 +150,16 @@ Go to **Parents → Chores → The house keeps an eye out**, press **Add**, and 
 - **When the bins go out:** appears at 16:00 the day before collection, and goes away at 12:00 on the day. The collection days must be set up.
 - **Something else:** a sensor that turns on, for example when the litter box is full. The chore goes away when the sensor turns off.
 
+**No sensor or smart plug:** choose **No sensor, we'll say so ourselves**. When somebody sees that the machine is done, they press **+** by the remember list, choose **Chores**, and tap the machine. The children have the chore right away. Tap again to take it away. No PIN is needed, since an adult approves the chore afterwards anyway. The buttons are also at the top of the first tab under **Parents**, and they work if you have a sensor too.
+
+From a button, an NFC tag or an automation, use the action `familie_oppdrag.chore_ready`:
+
+```yaml
+action: familie_oppdrag.chore_ready
+data:
+  name: The dishwasher
+```
+
 Tap one of them and then **Try it** to see what it looks like. If it isn't needed after all, press **Not now**.
 
 For your own automations, the event `familie_oppdrag_huset` is sent with `name`, `kind`, `entity_id` and `tasks`. You can use it to have a speaker announce it, for example.

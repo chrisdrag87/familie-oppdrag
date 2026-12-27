@@ -111,3 +111,26 @@ def test_chore_appears_when_the_house_says_so():
     assert e.tasks["a"]["when"] == "r1" and e.tasks["a"]["photo"]
     e.upsert_task(T0, {"id": "a", "name": "Tømme", "when": None, "photo": False}, "pappa")
     assert "when" not in e.tasks["a"] and "photo" not in e.tasks["a"]
+
+
+def test_without_a_sensor_the_family_says_so():
+    rules = []
+    r = house.save(rules, {"kind": "oppvask", "entity": "", "manual": True, "name": "Oppvaskmaskinen"})
+    assert r["entity"] is None and len(rules) == 1
+    house.save(rules, {"kind": "avfall"})
+    house.save(rules, {"kind": "annet", "manual": True, "entity": "", "name": "Kattedoen"})
+    assert len(rules) == 3
+    assert house.save(rules, {"id": r["id"], "kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen"})["entity"] == "sensor.x"
+    with pytest.raises(engine.EngineError):
+        house.save(rules, {"kind": "vask", "entity": "", "name": "Vaskemaskinen"})
+
+
+def test_put_out_by_hand_stays_until_the_sensor_goes_off():
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
+    rule = {**dict.fromkeys(house.STATE), "id": "a", "kind": "annet", "last": "idle", "ready": now.isoformat()}
+    house.step(rule, "idle", now)
+    assert rule["ready"]
+    house.step(rule, "run", now)
+    house.step(rule, "idle", now)
+    assert rule["ready"] is None

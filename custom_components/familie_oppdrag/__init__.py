@@ -108,6 +108,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(DOMAIN, "send_message", message, vol.Schema({
         vol.Required("message"): cv.string, vol.Optional("sender"): cv.string, vol.Optional("days", default=1): vol.All(vol.Coerce(int), vol.Range(min=1, max=30))}))
 
+    async def chore(call: ServiceCall) -> None:
+        hub = hass.data.get(DOMAIN, {}).get("hub")
+        if hub is None:
+            raise HomeAssistantError("Familie-oppdrag er ikke satt opp.")
+        try:
+            await hub.chore_ready(call.data["name"], call.data["ready"])
+        except EngineError as err:
+            raise HomeAssistantError(hub.mgr.tr(err.message)) from err
+
+    hass.services.async_register(DOMAIN, "chore_ready", chore, vol.Schema({vol.Required("name"): cv.string, vol.Optional("ready", default=True): cv.boolean}))
+
     for name, fn, schema in (
         ("approve_task", approve, {vol.Required("sid"): cv.string}),
         ("reject_task", reject, {vol.Required("sid"): cv.string, vol.Optional("reason"): cv.string}),

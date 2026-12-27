@@ -151,6 +151,16 @@ Gå til **Foreldre → Oppdrag → Huset følger med**, trykk **Legg til**, og v
 - **Når dunkene skal ut:** kommer klokka 16 dagen før tømming, og går bort klokka 12 på dagen. Tømmedagene må være lagt inn.
 - **Noe annet:** en sensor som slår seg på, for eksempel at kattedoen er full. Oppdraget går bort når sensoren slår seg av.
 
+**Uten sensor eller smartplugg:** velg **Uten sensor, vi sier fra selv**. Når noen ser at maskinen er ferdig, trykker de på **+** ved huskelista, velger **Oppdrag** og trykker på maskinen. Da ligger oppdraget hos barna med en gang. Et trykk til tar det bort. Det trengs ingen PIN, for en voksen godkjenner uansett oppdraget etterpå. Knappene ligger også i den første fanen under **Foreldre**, og virker for dem som har sensor også.
+
+Fra en knapp, en NFC-brikke eller en automasjon bruker du handlingen `familie_oppdrag.chore_ready`:
+
+```yaml
+action: familie_oppdrag.chore_ready
+data:
+  name: Oppvaskmaskinen
+```
+
 Trykk på en av dem og så **Prøv** for å se hvordan det blir. Trengs det ikke likevel, trykk **Ikke nå**.
 
 Til egne automasjoner sendes hendelsen `familie_oppdrag_huset`, med `name`, `kind`, `entity_id` og `tasks`. Med den kan for eksempel en høyttaler si fra.

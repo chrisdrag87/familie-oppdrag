@@ -24,8 +24,9 @@ def test_format():
 
 
 def test_record_hashed_and_salted():
+    long = make_record("12345678")  # fire sifre kan stå i en tilfeldig hash
     a, b = make_record("1234"), make_record("1234")
-    assert "1234" not in str(a) and a["hash"] != b["hash"]
+    assert "12345678" not in str(long) and a["hash"] != b["hash"]
     assert check_record(a, "1234") and not check_record(a, "4321")
     assert not check_record(None, "1234") and not check_record({"salt": "x", "hash": "y"}, "1234")
 

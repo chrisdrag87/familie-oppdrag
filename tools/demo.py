@@ -400,6 +400,7 @@ def kids_view(parent: bool = False) -> list[dict]:
 if "--ny" not in sys.argv:
     save_house({"kind": "vask", "entity": "sensor.vaskemaskin_effekt", "name": demo_board.WASHING[0], "task": demo_board.WASHING[1], "text": demo_board.WASHING[2], "kids": ["1"]})
     set_house({"id": BOARD.house[0]["id"]}, True)
+    save_house({"kind": "oppvask", "entity": "", "manual": True, "name": W("Oppvaskmaskinen"), "task": KIDS["1"][1].tasks["tomme_oppvask"]["name"], "kids": ["1"]})
 
 
 def unlock(b) -> dict:
@@ -475,6 +476,7 @@ BOARD_CALLS = {
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
+    "house/ready": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
     "dinner": dinner, "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
     **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
 }
@@ -485,6 +487,7 @@ def board_state(week: str | None = None, **extra) -> dict:
     monday = date.fromisoformat(week) if week else t.date() - timedelta(days=t.weekday())
     return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": trips.add(BOARD, doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], demo_board.weather(t)["hours"]), "weather": demo_board.weather(t), "dinner_time": "17:00",
             "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
+            "house_all": [{**{k: r[k] for k in ("id", "name", "kind")}, "ready": r.get("ready")} for r in BOARD.house if r["kind"] != "avfall"],
             "house": [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in BOARD.house if r.get("ready") and r["kind"] != "avfall"],
             "waiting": len(waiting()), **BOARD.view(t), **BOARD.shop_view(BOARD.shopping), **extra}
 

@@ -788,7 +788,18 @@
     mal();
     return bakgrunn([huskEllerBeskjed('beskjed'), h('div', { 'class': 'felt' }, [inp]), feilen, felt, h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: 'Lagre' }), h('button', { 'class': 'knapp', onclick: lukk, text: 'Avbryt' })])]);
   }
-  function huskEllerBeskjed(paa) { return h('div', { 'class': 'bytt iark' }, [['Husk', 'husk'], ['Beskjed', 'beskjed']].map(function (v) { return h('button', { 'class': v[1] === paa ? 'paa' : '', onclick: function () { var t = ark.tekst; if (v[1] === paa) { return; } if (paa === 'husk') { nyBeskjed(t); } else { nyHusk(null); ark.tekst = t; tegn(); fokus(); } }, text: v[0] }); })); }
+  function huskEllerBeskjed(paa) { return h('div', { 'class': 'bytt iark' }, [['Husk', 'husk'], ['Beskjed', 'beskjed']].concat(st.kids.length ? [['Oppdrag', 'legg']] : []).map(function (v) { return h('button', { 'class': v[1] === paa ? 'paa' : '', onclick: function () { var t = ark.tekst; if (v[1] === paa) { return; } if (v[1] === 'legg') { leggUt(); } else if (v[1] === 'beskjed') { nyBeskjed(t); } else { nyHusk(null); ark.tekst = t || ''; tegn(); fokus(); } }, text: v[0] }); })); }
+  // Legg ut et oppdrag med ett trykk, når noen ser at maskinen er ferdig
+  function husknapper() {
+    return h('div', { 'class': 'husknapper' }, st.house_all.map(function (x) {
+      return h('button', { 'class': x.ready ? 'ute' : '', 'aria-pressed': String(!!x.ready), onclick: function () {
+        var paa = !x.ready; x.ready = paa ? naa().toISOString() : null; st.house = st.house.filter(function (y) { return y.id !== x.id; }).concat(paa ? [x] : []); tegn(); gjor(paa ? 'house/ready' : 'house/skip', { id: x.id }, paa ? 'Oppdraget er lagt ut.' : 'Oppdraget er tatt bort.');
+      } }, [gjorBilde(x.name), h('b', { text: x.kind === 'annet' ? x.name : x.name + ' er ferdig' }), h('span', { text: x.ready ? 'Lagt ut. Trykk for å ta bort' : 'Trykk for å legge ut' })]);
+    }));
+  }
+  function leggUt() {
+    T.visArk(function () { return bakgrunn([huskEllerBeskjed('legg'), h('p', { 'class': 'svak', style: 'margin-top:14px', text: 'Barna får oppdraget med en gang. Den som er først, får det.' }), st.house_all.length ? husknapper() : h('p', { style: 'margin-top:14px', text: 'Ingen er lagt inn ennå. En voksen legger dem inn under Foreldre, Oppdrag, Huset følger med.' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])]); });
+  }
   function nyBeskjed(t) { ark = { type: 'beskjed', tekst: t || '', fra: '', dager: 1, tlf: false }; tegn(); fokus(); }
   function visBeskjed(m) {
     var til = new Date(Date.parse(m.until) - 60000);
@@ -831,7 +842,7 @@
 
   // Det draktene bygger med
   T = {
-    hentFil: hentFil, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
+    hentFil: hentFil, husknapper: husknapper, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,

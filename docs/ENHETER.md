@@ -73,5 +73,6 @@ Alle krever administrator når de kjøres av en bruker. Med flere barn må bonus
 | `familie_oppdrag.decide_carryover`, `decide_book` | Svarer på sparing og bøker |
 | `familie_oppdrag.mark_payout` | Markerer ukepengene som betalt |
 | `familie_oppdrag.send_message` | Viser en beskjed på familietavla i 1 til 30 dager |
+| `familie_oppdrag.chore_ready` | Legger ut et oppdrag fra «Huset følger med», eller tar det bort med `ready: false` |
 | `familie_oppdrag.reset_child` | Nullstiller tid, penger og alt som venter. Kan ikke angres |
 | `familie_oppdrag.reset_pin` | Fjerner PIN-en, så en ny kan velges |

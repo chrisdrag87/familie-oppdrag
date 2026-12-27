@@ -71,5 +71,6 @@ All of them need an administrator when run by a user. With several children, bon
 | `familie_oppdrag.decide_carryover`, `decide_book` | Answers savings and books |
 | `familie_oppdrag.mark_payout` | Marks the pocket money as paid |
 | `familie_oppdrag.send_message` | Shows a message on the family board for 1 to 30 days |
+| `familie_oppdrag.chore_ready` | Puts out a chore from "The house keeps an eye out", or takes it away with `ready: false` |
 | `familie_oppdrag.reset_child` | Resets time, money and everything waiting. Cannot be undone |
 | `familie_oppdrag.reset_pin` | Removes the PIN, so a new one can be chosen |
