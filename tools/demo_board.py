@@ -145,7 +145,7 @@ def told_in(lang):
 
 def speak(lang: str) -> None:
     tell = told_in(lang)
-    for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TRIPS", "TEXTS"):
+    for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TRIPS", "TEXTS", "HOUSE", "WASHING"):
         globals()[name] = tell(globals()[name])
 
 
@@ -253,3 +253,13 @@ def plate(n: int) -> str:
     food = ('<rect x="230" y="190" width="540" height="330" rx="60" fill="#c9693c"/><rect x="262" y="222" width="476" height="266" rx="40" fill="#f3cf7a"/><path d="M290 300q60-50 120 0t120 0 120 0 70 0M290 380q60-50 120 0t120 0 120 0 70 0M300 448q60-40 120 0t120 0 120 0" stroke="#d99a3d" stroke-width="16" fill="none" stroke-linecap="round"/><g fill="#5d9e54"><circle cx="360" cy="342" r="10"/><circle cx="520" cy="420" r="10"/><circle cx="640" cy="340" r="10"/><circle cx="470" cy="262" r="10"/></g>' if n == 0 else
             '<circle cx="500" cy="355" r="250" fill="#fffdf6"/><circle cx="500" cy="355" r="190" fill="#efe6d2"/><path d="M370 360c20-130 240-130 262-6 18 110-250 120-240 18 10-80 190-84 196-2 4 62-140 62-140 6" stroke="#edc65b" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M420 330q80-70 170 6-20 80-100 70-80-10-70-76z" fill="#c8402b"/><path d="M480 320c10-50 60-50 70-30-10 30-40 44-70 30zM520 350c40-30 76 0 70 20-30 14-60 6-70-20z" fill="#3f8a4c"/>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710"><rect width="1000" height="710" fill="{"#7fb6b0" if n == 0 else "#e9b872"}"/>{food}</svg>'
+
+HOUSE = [("sensor.vaskemaskin_effekt", "Vaskemaskin effekt", "2", "W", "power"), ("binary_sensor.oppvaskmaskin", "Oppvaskmaskin", "off", None, "running"), ("sensor.torketrommel_effekt", "Tørketrommel effekt", "0", "W", "power"),
+         ("sensor.stue_effekt", "Stua effekt", "140", "W", "power"), ("binary_sensor.kattedo_full", "Kattedoen full", "off", None, "problem"), ("input_boolean.gjester", "Vi får gjester", "off", None, None)]
+WASHING = ("Vaskemaskinen", "Henge opp klesvasken", "Heng det pent, så slipper vi å stryke.")
+LUNCHBOX = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520"><rect width="800" height="520" fill="#d9c7a3"/><path d="M0 360h800v160H0z" fill="#b99b6b"/><rect x="190" y="170" width="420" height="240" rx="34" fill="#2f7f8f"/><rect x="214" y="194" width="372" height="192" rx="22" fill="#e9f3f2"/><path d="M400 194v192M214 290h186" stroke="#c4d6d6" stroke-width="8"/>'
+            '<path d="M640 120l60 40-40 190-66-14z" fill="#7fb7d8"/><rect x="644" y="96" width="52" height="34" rx="8" transform="rotate(12 670 113)" fill="#e8674b"/></svg>')
+ENGLISH.update({"Vaskemaskin effekt": "Washing machine power", "Oppvaskmaskin": "Dishwasher", "Tørketrommel effekt": "Tumble dryer power", "Stua effekt": "Living room power", "Kattedoen full": "Litter box full", "Vi får gjester": "Guests are coming",
+                "Vaskemaskinen": "The washing machine", "Henge opp klesvasken": "Hang up the washing", "Heng det pent, så slipper vi å stryke.": "Hang it neatly and we won't have to iron."})
+DANISH.update({"Vaskemaskin effekt": "Vaskemaskine effekt", "Oppvaskmaskin": "Opvaskemaskine", "Tørketrommel effekt": "Tørretumbler effekt", "Stua effekt": "Stuen effekt", "Kattedoen full": "Kattebakken er fuld", "Vi får gjester": "Vi får gæster",
+               "Vaskemaskinen": "Vaskemaskinen", "Henge opp klesvasken": "Hænge vasketøj op", "Heng det pent, så slipper vi å stryke.": "Hæng det pænt, så slipper vi for at stryge."})

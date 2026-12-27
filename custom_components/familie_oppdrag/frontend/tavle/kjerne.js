@@ -273,7 +273,8 @@
   /* Det som hentes i dag og i morgen, samlet for hver dag */
   function hentes() { var i = iso(naa()); return [i, iso(pluss(naa(), 1))].map(function (d) { var l = (st.pickup || []).filter(function (a) { return a.date === d; }); return l.length ? { idag: d === i, dunker: l, fet: dunkNavn(l), tekst: d === i ? 'hentes i dag' : 'hentes i morgen' } : null; }).filter(Boolean); }
   function avfallRad(dag, klasse) { var l = st.waste.filter(function (a) { return a.date === dag; }); return l.length ? h('div', { 'class': klasse + ' medDunk', title: dunkNavn(l) + ' hentes' }, l.map(dunk).concat([h('span', { text: dunkNavn(l) })])) : null; }
-  function beskjed(b, klasse) { return h(b.m ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (b.m ? ' trykkbar' : '') }, (b.dunker || []).map(dunk).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
+  function huset() { return (st.house || []).map(function (x) { return { fet: x.name, tekst: x.kind === 'annet' ? 'trenger noen' : 'er ferdig', hus: true }; }); }
+  function beskjed(b, klasse) { var trykk = b.m || b.hus; return h(trykk ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : b.hus ? function () { bytt('oppdrag'); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (trykk ? ' trykkbar' : '') + (b.hus ? ' hus1' : '') }, (b.dunker || []).map(dunk).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
 
   function idagSide() {
     var n = naa(), sent = n.getHours() >= 20, imorgen = dagvalg === null ? sent : dagvalg, d = pluss(n, imorgen ? 1 : 0), dag = iso(d);
@@ -294,7 +295,7 @@
         h('div', null, [h('div', { 'class': 'ov', text: 'Middag ' + (imorgen ? 'i morgen' : 'i dag') + ' kl. ' + (st.dinner_time || '17:00') }),
           mid ? h('div', { 'class': 'stor', text: mid.name }) : h('button', { 'class': 'lenke', onclick: function () { velgMiddag(dag); }, text: 'Velg middag' }), mid && mid.cook ? h('div', { 'class': 'svak', text: mid.cook + ' lager' }) : null]),
         h('div', null, [huskeTopp({ imorgen: imorgen, dag: dag })].concat(huskeRader({ imorgen: imorgen, dag: dag }))),
-        h('div', null, [h('div', { 'class': 'ov', text: 'Beskjeder' }), ].concat(avfall.map(function (a) { return beskjed(a, 'husk'); })).concat(st.messages.map(function (m) { return beskjed({ fet: m.who ? m.who + ':' : '', tekst: m.text, m: m }, 'husk'); })).concat(avfall.length || st.messages.length ? [] : [h('div', { 'class': 'svak', text: 'Ingen beskjeder' })]))
+        h('div', null, [h('div', { 'class': 'ov', text: 'Beskjeder' }), ].concat(huset().map(function (a) { return beskjed(a, 'husk'); })).concat(avfall.map(function (a) { return beskjed(a, 'husk'); })).concat(st.messages.map(function (m) { return beskjed({ fet: m.who ? m.who + ':' : '', tekst: m.text, m: m }, 'husk'); })).concat(avfall.length || st.messages.length || huset().length ? [] : [h('div', { 'class': 'svak', text: 'Ingen beskjeder' })]))
       ])
     ]);
   }
@@ -843,7 +844,7 @@
     /* Det som gjenstår av dagen, tidligst først */
     videre: function (dag, erIdag) { var n = naa().getTime(); return avtaler(dag).filter(function (e) { return e.all_day || !erIdag || Date.parse(e.end) > n; }).sort(function (a, b) { return a.all_day !== b.all_day ? (a.all_day ? -1 : 1) : a.start < b.start ? -1 : 1; }); },
     husk: function (v) { var n = naa(), i = !v.imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : v.dag; return { dag: i, tittel: i === iso(n) ? 'Husk i dag' : 'Husk til i morgen', liste: st.pack[i] || [] }; },
-    beskjeder: function () { return hentes().concat(st.messages.map(function (x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; })); }
+    beskjeder: function () { return huset().concat(hentes()).concat(st.messages.map(function (x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; })); }
   };
 
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });

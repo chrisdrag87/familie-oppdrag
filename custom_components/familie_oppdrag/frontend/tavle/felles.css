@@ -305,3 +305,6 @@ a.knapp { line-height: 52px; color: inherit; } a.knapp.sterk { color: var(--paav
   #kokken .kkbytt { display: block; } .kking { display: none; } #kokken.ing .kksteg { display: none; } #kokken.ing .kking { display: block; width: auto; max-width: none; flex: 1; } .kktopp { padding: 10px 14px; font-size: 17px; flex-wrap: wrap; } .kktopp b { width: 100%; flex: none; } .kktopp span { flex: 1; margin: 0; } .kksteg { padding: 20px; } .kksteg p { font-size: 30px; } .kksteg p.mellomstor { font-size: 25px; } .kksteg p.mini { font-size: 21px; }
   .kkprikker { display: none; } .kkbunn { justify-content: space-between; } #kokken .kkbunn button { min-width: 47%; min-height: 64px; font-size: 22px; }
 }
+.hus1 b::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 6px; background: #f0a80e; margin-right: 8px; }
+/* Huset følger med, og bilde av oppdraget */
+.bevisbilde { display: block; width: 100%; max-height: 300px; object-fit: contain; border-radius: 14px; background: var(--strek); margin-top: 10px; } button.bevisknapp { width: 100%; flex: 1 0 100%; } .husvalg { max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch; } .husrad.klar .hva1 b + span { color: var(--blekk); font-weight: 600; }

@@ -62,6 +62,7 @@ Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](ht
 - **Hvem kører:** vælg, hvem der kører til fodbold. Har ingen sagt ja, får forældrene besked aftenen før.
 - **Ud ad døren:** tavlen tæller ned, når I skal gå, og viser, hvad der skal med. En lampe kan blinke, og en højttaler kan sige til.
 - **Aftensmad og indkøbsliste:** vælg en ret, og læg varerne direkte på listen, sorteret som jeres butik er.
+- **Huset holder øje:** når opvaskemaskinen er færdig, dukker opgaven op hos børnene af sig selv.
 - **Opskrifter:** indsæt linket, vælg antal portioner, og lav maden ét trin ad gangen med stor skrift.
 - **Opgaver:** børnene trykker sig ind på deres egen side.
 - **Forældre, med PIN:** godkend, læg fridage og beskeder ind, og ændr alt på tavlen.

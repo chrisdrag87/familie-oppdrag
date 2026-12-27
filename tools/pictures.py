@@ -193,6 +193,15 @@ def leaving_pictures():
             p.click(".kkur")
             p.wait_for_timeout(1100)
             sheet(b, "tavla-oppskrift.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 645)
+            p.close()
+            p = board(b)
+            p.wait_for_selector(".hus1")
+            one = grab(p)
+            p.click(".hus1")
+            q = p.frame_locator("iframe.ramme")
+            if q.locator(".klarna").count() == 0:
+                p.wait_for_timeout(900)
+            sheet(b, "tavla-huset.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(tablet(b, "/barn/?barn=1", ".klarna")), "left:820px;top:40px;width:740px"), 1600, 645)
         finally:
             s.kill()
             s.wait()

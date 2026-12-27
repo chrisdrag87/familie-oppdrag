@@ -1,5 +1,6 @@
 /* Familie-oppdrag: foreldreside i Home Assistant. Ingen eksterne bibliotek. Alt går via innlogget HA-bruker. */
 (function () {
+  var bevis = function (x) { return x.image ? "<img src='" + esc(x.image) + "' alt='' style='display:block;max-width:100%;max-height:300px;border-radius:14px;margin-top:10px'>" : ""; };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
   var CSS = ":host{display:block;background:var(--primary-background-color);color:var(--primary-text-color);min-height:100%;font-family:var(--paper-font-body1_-_font-family,sans-serif)}" +
     ".wrap{max-width:760px;margin:0 auto;padding:12px 14px 40px}h1{font-size:22px;margin:8px 0 2px}.sub{color:var(--secondary-text-color);font-size:14px;margin-bottom:10px}" +
@@ -178,7 +179,7 @@
       var h = "", s = this, alle = p.length + c.length + b.filter(function (x) { return !x.duplicate; }).length;
       if (!p.length && !c.length && !b.length) { h += "<div class='tomt'><span class='mat'>" + window.FOTegn.svg(window.FOTegn.STJERNE) + "</span><div><b>Alt er godkjent</b><span>Når noen melder et oppdrag ferdig, kommer det her.</span></div></div>"; }
       else { h += "<div class='over'><h2>Venter på dere</h2>" + (alle > 1 ? "<button class='btn' data-alle='1'>Godkjenn alle (" + alle + ")</button>" : "") + "</div>"; }
-      p.forEach(function (x) { h += s.sak(mat(x.task_name), esc(x.task_name), "Meldt " + s.when(x.ts), s.pilles(x.minutes, x.kr) + (x.message ? "<div class='boble'>" + esc(x.message) + "</div>" : ""), ["approve", { sid: x.sid }, "Godkjent.", "Godkjenn"], ["reject", { sid: x.sid, reason: "Ikke ferdig" }, "Sendt tilbake.", "Ikke ferdig"]); });
+      p.forEach(function (x) { h += s.sak(mat(x.task_name), esc(x.task_name), "Meldt " + s.when(x.ts), s.pilles(x.minutes, x.kr) + (x.message ? "<div class='boble'>" + esc(x.message) + "</div>" : "") + bevis(x), ["approve", { sid: x.sid }, "Godkjent.", "Godkjenn"], ["reject", { sid: x.sid, reason: "Ikke ferdig" }, "Sendt tilbake.", "Ikke ferdig"]); });
       c.forEach(function (x) { h += s.sak("<span class='mat'>" + window.FOTegn.skjerm("") + "</span>", "Spare " + x.minutes + " min til i morgen", "Bedt om " + s.when(x.ts), "", ["carry_decide", { rid: x.rid, approve: true }, "Godkjent.", "Godkjenn"], ["carry_decide", { rid: x.rid, approve: false }, "Avslått.", "Avslå"]); });
       b.forEach(function (x) { h += s.sak(mat("bok"), "Bok: «" + esc(x.title) + "»", "Meldt " + s.when(x.ts), x.duplicate ? "<div class='boble'><b>Boka er registrert før.</b> Godkjenn bare hvis det er en ny lesing.</div>" : "", ["book_decide", { bid: x.bid, approve: true, override: !!x.duplicate }, "Godkjent.", x.duplicate ? "Godkjenn likevel" : "Godkjenn"], ["book_decide", { bid: x.bid, approve: false }, "Avslått.", "Avslå"]); });
       if (this.tid()) {
@@ -199,7 +200,7 @@
       return "<div class='card'><div class='sak'>" + mat(t.name) + "<div class='vekst'><div class='name'>" + (t.id ? "Rediger oppdrag" : "Nytt oppdrag") + "</div></div></div>" +
         "<label for='f_name'>Navn</label><input type='text' id='f_name' value='" + esc(t.name) + "'><label for='f_desc'>Beskrivelse</label><input type='text' id='f_desc' value='" + esc(t.description) + "'><label for='f_cat'>Kategori</label><input type='text' id='f_cat' value='" + esc(t.category) + "'>" +
         "<div class='tre'><div" + (tid ? "" : " hidden") + "><label for='f_min'>Minutter</label><input type='number' id='f_min' value='" + esc(t.minutes) + "' min='0' step='5'></div><div><label for='f_kr'>Kroner</label><input type='number' id='f_kr' value='" + esc(t.kr) + "' min='0'></div><div><label for='f_max'>Ganger per dag</label><input type='number' id='f_max' value='" + esc(t.max_per_day) + "' min='1'></div></div>" +
-        "<label class='hak'><input type='checkbox' id='f_wd'" + (t.weekdays_only ? " checked" : "") + "><span>Bare hverdager</span></label><label class='hak'><input type='checkbox' id='f_act'" + (t.active ? " checked" : "") + "><span>Vises for " + esc(this.data.child) + "</span></label>" +
+        "<label class='hak'><input type='checkbox' id='f_wd'" + (t.weekdays_only ? " checked" : "") + "><span>Bare hverdager</span></label><label class='hak'><input type='checkbox' id='f_act'" + (t.active ? " checked" : "") + "><span>Vises for " + esc(this.data.child) + "</span></label><label class='hak'><input type='checkbox' id='f_foto'" + (t.photo ? " checked" : "") + "><span>Be om bilde når det er gjort</span></label>" +
         "<div class='row'><button class='btn' data-save='1'>Lagre</button><button class='btn alt' data-cancel='1'>Avbryt</button>" + (t.id ? "<button class='btn red" + (sikker ? " sikker" : "") + "' data-del='" + esc(t.id) + "'>" + (sikker ? "Trykk igjen for å slette" : "Slett") + "</button>" : "") + "</div></div>";
     }
     fUke() {
@@ -237,7 +238,7 @@
       if (!p.length && !c.length && !b.length) { return h + "<div class='msg good'>Ingenting venter på godkjenning.</div>"; }
       var alle = p.length + c.length + b.filter(function (x) { return !x.duplicate; }).length;
       if (alle > 1) { h += "<div class='row'><button class='btn' data-alle='1'>Godkjenn alle (" + alle + ")</button></div>"; }
-      p.forEach(function (x) { h += "<div class='card'><div class='name'>" + esc(x.task_name) + "</div><div class='meta'>Meldt " + this.when(x.ts) + " · " + this.belonning(x.minutes, x.kr) + (x.message ? "<br>" + esc(this.data.child) + " skriver: «" + esc(x.message) + "»" : "") + "</div><div class='row'><button class='btn' data-run='approve' data-p='" + esc(JSON.stringify({ sid: x.sid })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='reject' data-p='" + esc(JSON.stringify({ sid: x.sid, reason: "Ikke ferdig" })) + "' data-ok='Sendt tilbake.'>Ikke ferdig</button></div></div>"; }, this);
+      p.forEach(function (x) { h += "<div class='card'><div class='name'>" + esc(x.task_name) + "</div><div class='meta'>Meldt " + this.when(x.ts) + " · " + this.belonning(x.minutes, x.kr) + (x.message ? "<br>" + esc(this.data.child) + " skriver: «" + esc(x.message) + "»" : "") + bevis(x) + "</div><div class='row'><button class='btn' data-run='approve' data-p='" + esc(JSON.stringify({ sid: x.sid })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='reject' data-p='" + esc(JSON.stringify({ sid: x.sid, reason: "Ikke ferdig" })) + "' data-ok='Sendt tilbake.'>Ikke ferdig</button></div></div>"; }, this);
       c.forEach(function (x) { h += "<div class='card'><div class='name'>Spare " + x.minutes + " min til i morgen</div><div class='meta'>Bedt om " + this.when(x.ts) + "</div><div class='row'><button class='btn' data-run='carry_decide' data-p='" + esc(JSON.stringify({ rid: x.rid, approve: true })) + "' data-ok='Godkjent.'>Godkjenn</button><button class='btn red' data-run='carry_decide' data-p='" + esc(JSON.stringify({ rid: x.rid, approve: false })) + "' data-ok='Avslått.'>Avslå</button></div></div>"; }, this);
       b.forEach(function (x) { h += "<div class='card'><div class='name'>Bok: «" + esc(x.title) + "»</div><div class='meta'>Meldt " + this.when(x.ts) + (x.duplicate ? "<br><b>Boka er registrert før.</b> Godkjenn bare hvis det er en ny lesing." : "") + "</div><div class='row'><button class='btn' data-run='book_decide' data-p='" + esc(JSON.stringify({ bid: x.bid, approve: true, override: !!x.duplicate })) + "' data-ok='Godkjent.'>" + (x.duplicate ? "Godkjenn likevel" : "Godkjenn") + "</button><button class='btn red' data-run='book_decide' data-p='" + esc(JSON.stringify({ bid: x.bid, approve: false })) + "' data-ok='Avslått.'>Avslå</button></div></div>"; }, this);
       return h;
@@ -262,7 +263,7 @@
         "<label>Kroner</label><input type='number' id='f_kr' value='" + esc(t.kr) + "' min='0'>" +
         "<label>Maks ganger per dag</label><input type='number' id='f_max' value='" + esc(t.max_per_day) + "' min='1'>" +
         "<label><input type='checkbox' id='f_wd'" + (t.weekdays_only ? " checked" : "") + "> Bare hverdager</label>" +
-        "<label><input type='checkbox' id='f_act'" + (t.active ? " checked" : "") + "> Aktiv</label>" +
+        "<label><input type='checkbox' id='f_act'" + (t.active ? " checked" : "") + "> Aktiv</label><label><input type='checkbox' id='f_foto'" + (t.photo ? " checked" : "") + "> Be om bilde når det er gjort</label>" +
         "<div class='row'><button class='btn' data-save='1'>Lagre</button><button class='btn alt' data-cancel='1'>Avbryt</button></div></div>";
     }
     vWeek() {
@@ -329,7 +330,7 @@
       q("[data-del]", function (el) { var id = el.getAttribute("data-del"); if (s.confirmDel === id) { s.confirmDel = null; s.run("task_delete", { id_oppdrag: id }, "Oppdraget er slettet."); } else { s.confirmDel = id; s.render(); } });
       q("[data-save]", function () {
         var g = function (id) { return s.shadowRoot.getElementById(id); };
-        var t = { name: g("f_name").value, description: g("f_desc").value, category: g("f_cat").value, minutes: parseInt(g("f_min").value || "0", 10), kr: parseInt(g("f_kr").value || "0", 10), max_per_day: parseInt(g("f_max").value || "1", 10), weekdays_only: g("f_wd").checked, active: g("f_act").checked };
+        var t = { name: g("f_name").value, description: g("f_desc").value, category: g("f_cat").value, minutes: parseInt(g("f_min").value || "0", 10), kr: parseInt(g("f_kr").value || "0", 10), max_per_day: parseInt(g("f_max").value || "1", 10), weekdays_only: g("f_wd").checked, active: g("f_act").checked, photo: g("f_foto").checked };
         if (s.edit.id) { t.id = s.edit.id; }
         s.run("task_save", { task: t }, "Lagret.").then(function () { s.edit = null; s.render(); });
       });

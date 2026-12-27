@@ -53,10 +53,13 @@ The integration has no server of its own and collects nothing. The board fetches
 | Collection days in Trondheim | Trondheim Renholdsverk | The address you search for |
 | School holidays in Norway | skoleruta.com | The municipality or county |
 | School and public holidays in other countries | [OpenHolidays API](https://www.openholidaysapi.org/) | The country and region |
+| Recipes | The page you paste the link to | Only that somebody opens the page, when you fetch it |
 
 School holidays are checked once a week, as long as they are listed under **Updated by itself**. The approximate location is rounded to about ten kilometres. They all see your IP address, as with any use of the web. If you press **Open in maps** on an event, the address is opened in Google Maps.
 
 Names, events, messages, photos and chores are never sent to these services. Messages you send to a phone go through the Home Assistant app.
+
+**A photo of a chore** is only taken when you have asked for it for that chore. It is stored in your home, and only shown to the parents, through an address that is signed and expires. It is deleted when you have answered.
 
 ## PIN
 

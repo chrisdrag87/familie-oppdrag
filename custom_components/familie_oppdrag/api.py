@@ -99,7 +99,16 @@ async def _submit(mgr, kid, body):
     owner = mgr.owner("subs", sid)
     if owner is not kid and owner.owns(dt_util.utcnow(), "subs", sid):
         raise EngineError("ugyldig", "Prøv en gang til.")  # nummeret er brukt av et annet barn
-    await mgr.act(kid, lambda e, now: e.submit_task(now, sid, str(body["task_id"]), str(body.get("message", ""))))
+    hub, task = mgr.hass.data[DOMAIN]["hub"], str(body["task_id"])
+    photo = bool(body.get("photo") and (kid.engine.tasks.get(task) or {}).get("photo")) and not kid.owns(dt_util.utcnow(), "subs", sid)  # bare der en voksen har slått det på
+    if photo:
+        await hub.keep_proof(sid, body["photo"])
+    try:
+        await mgr.act(kid, lambda e, now: e.submit_task(now, sid, task, str(body.get("message", "")), photo))
+    except EngineError:
+        if photo:
+            await hub.drop_proof(sid)
+        raise
     return await _state(mgr, kid, {})
 
 
@@ -133,6 +142,7 @@ def register_views(hass: HomeAssistant) -> None:
     hass.http.register_view(BoardView(hass))
     hass.http.register_view(ShortView(hass))
     hass.http.register_view(FeedView(hass))
+    hass.http.register_view(ProofView(hass))
 
 
 # ---------------------------------------------------------------- den korte adressen
@@ -178,6 +188,24 @@ class FeedView(HomeAssistantView):
         if text is None:
             return web.Response(status=HTTPStatus.NOT_FOUND)
         return web.Response(text=text, content_type="text/calendar", headers={"Cache-Control": "private, max-age=600", "X-Robots-Tag": "noindex", "X-Content-Type-Options": "nosniff"})
+
+
+# ---------------------------------------------------------------- bilde av et oppdrag
+class ProofView(HomeAssistantView):
+    """Krever innlogging, eller den signerte adressen foreldrene får i varselet."""
+
+    url = "/api/familie_oppdrag/bevis/{name}.jpg"
+    name = "api:familie_oppdrag:bevis"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def get(self, request, name: str) -> web.StreamResponse:
+        hub = self.hass.data.get(DOMAIN, {}).get("hub")
+        raw = await hub.proof(name) if hub else None
+        if raw is None:
+            return web.Response(status=HTTPStatus.NOT_FOUND)
+        return web.Response(body=raw, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
 # ---------------------------------------------------------------- familietavla
@@ -343,6 +371,9 @@ async def ws_state(hass, mgr, uid, msg):
     snap["history"] = kid.history(80)
     snap["all_tasks"] = list(kid.engine.tasks.values())
     snap["waiting"] = mgr.waiting()
+    for x in snap["submissions"]:
+        if x.get("photo") and x["status"] == "venter":
+            x["image"] = hass.data[DOMAIN]["hub"].proof_url(x["sid"])
     snap["is_admin"] = (await hass.auth.async_get_user(uid)).is_admin
     return hass.data[DOMAIN]["hub"].dress(snap)
 

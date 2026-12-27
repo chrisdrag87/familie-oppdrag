@@ -164,6 +164,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN]["manager"] = mgr
     hass.data[DOMAIN]["hub"] = hub
     entry.async_on_unload(mgr.start_screens())
+    entry.async_on_unload(hub.close)
 
     async def _tick(now) -> None:
         await mgr.tick()

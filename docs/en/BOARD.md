@@ -136,6 +136,30 @@ actions:
       entity_id: light.hall
 ```
 
+### The house keeps an eye out
+
+![The chore appears on the board and on the child's page when the washing machine is done](../img/en/tavla-huset.png)
+
+The dishwasher is done, and "Empty the dishwasher" appears on the children's pages by itself. Whoever reports it first gets the chore, and it goes away for the others. If it was not done properly, send it back, and it is ready again.
+
+Go to **Parents → Chores → The house keeps an eye out**, press **Add**, and choose:
+
+- **Dishwasher, washing machine or tumble dryer:** choose the machine if it is in Home Assistant, or the smart plug it is connected to. With a smart plug, the board looks at the power and waits until the machine has been quiet for a while. If somebody starts the machine again, it counts as emptied.
+- **When the bins go out:** appears at 16:00 the day before collection, and goes away at 12:00 on the day. The collection days must be set up.
+- **Something else:** a sensor that turns on, for example when the litter box is full. The chore goes away when the sensor turns off.
+
+Tap one of them and then **Try it** to see what it looks like. If it isn't needed after all, press **Not now**.
+
+For your own automations, the event `familie_oppdrag_huset` is sent with `name`, `kind`, `entity_id` and `tasks`. You can use it to have a speaker announce it, for example.
+
+### A photo of the chore
+
+If you want to see how it turned out, you can ask for a photo. It is off by default, and is turned on for one chore at a time: **Parents → Chores**, choose the chore, and turn on **Ask for a photo when it's done**.
+
+- The child can take the photo on the board, so no phone is needed. They can also send without one.
+- You get the photo in the notification and on the parents' page, and approve from there.
+- The photo is only stored in your own Home Assistant. It is deleted when you have answered, or at the latest when somebody sends a new photo after a week.
+
 ### Collection days
 
 - **Most places:** install [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) from the Marketplace, and add your address there. The days show up on the board by themselves.

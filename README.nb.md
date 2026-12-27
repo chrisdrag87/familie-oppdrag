@@ -47,6 +47,7 @@ Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voks
 - **Hvem kjører:** velg sjåfør til fotballtreningen. Har ingen sagt ja, får foreldrene spørsmål kvelden før.
 - **Ut døra:** tavla teller ned når dere må gå, og viser hva som skal med. Et lys kan blinke, og en høyttaler kan si fra.
 - **Middag og handleliste:** velg rett, og legg varene rett på lista, sortert slik butikken deres er.
+- **Huset følger med:** når oppvaskmaskinen er ferdig, dukker oppdraget opp hos barna av seg selv.
 - **Oppskrifter:** lim inn lenken, velg antall porsjoner, og lag maten ett steg om gangen i stor skrift.
 - **Oppdrag:** barna trykker seg inn på sin egen side.
 - **Foreldre, med PIN:** godkjenn, legg inn fridager og beskjeder, og endre alt på tavla.

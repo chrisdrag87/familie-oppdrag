@@ -137,6 +137,30 @@ actions:
       entity_id: light.gang
 ```
 
+### Huset følger med
+
+![Oppdraget dukker opp på tavla og hos barnet når vaskemaskinen er ferdig](img/tavla-huset.png)
+
+Oppvaskmaskinen er ferdig, og «Tømme oppvaskmaskinen» dukker opp hos barna av seg selv. Den som melder det først, får oppdraget, og da forsvinner det hos de andre. Er det ikke gjort ordentlig, sender dere det tilbake, og det ligger klart igjen.
+
+Gå til **Foreldre → Oppdrag → Huset følger med**, trykk **Legg til**, og velg:
+
+- **Oppvaskmaskin, vaskemaskin eller tørketrommel:** velg maskinen hvis den er i Home Assistant, eller smartpluggen den står i. Med smartplugg ser tavla på strømmen, og venter til maskinen har vært stille en stund. Starter noen maskinen på nytt, regnes den som tømt.
+- **Når dunkene skal ut:** kommer klokka 16 dagen før tømming, og går bort klokka 12 på dagen. Tømmedagene må være lagt inn.
+- **Noe annet:** en sensor som slår seg på, for eksempel at kattedoen er full. Oppdraget går bort når sensoren slår seg av.
+
+Trykk på en av dem og så **Prøv** for å se hvordan det blir. Trengs det ikke likevel, trykk **Ikke nå**.
+
+Til egne automasjoner sendes hendelsen `familie_oppdrag_huset`, med `name`, `kind`, `entity_id` og `tasks`. Med den kan for eksempel en høyttaler si fra.
+
+### Bilde av oppdraget
+
+Vil dere se hvordan det ble, kan dere be om et bilde. Det er av fra før, og slås på for ett oppdrag om gangen: **Foreldre → Oppdrag**, velg oppdraget, og slå på **Be om bilde når det er gjort**.
+
+- Barnet kan ta bildet på tavla, så det trengs ingen telefon. Det kan også sende uten bilde.
+- Dere får bildet i varselet og på foreldresiden, og godkjenner derfra.
+- Bildet lagres bare i deres eget Home Assistant. Det slettes når dere har svart, og senest når noen sender et nytt bilde etter en uke.
+
 ### Tømmedager
 
 - **Trondheim:** søk opp adressen.

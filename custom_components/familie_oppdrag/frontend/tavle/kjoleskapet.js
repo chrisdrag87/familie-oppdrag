@@ -62,7 +62,7 @@ window.DRAKT = (function () {
           h('div', { 'class': 'kmidt' }, [h('button', { 'class': 'papir kmiddag', onclick: function () { T.velgMiddag(v.dag); } }, [magnet(T, '#1f6fb8'), fat, h('b', { text: m ? m.name + ' kl. ' + (st.dinner_time || '17:00') : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' }), mn && hoy > 720 ? h('span', { text: (v.imorgen ? 'Dagen etter: ' : 'I morgen: ') + mn.name }) : null]), buss,
             avfall ? T.beskjed(avfall, 'kavfall') : null]),
           h('div', { 'class': 'khoyre' }, [h('section', { 'class': 'papir gul' }, [magnet(T, '#2b8a4b'), T.huskeTopp(v), h('div', { 'class': 'krull' }, T.huskeRader(v).concat(husk.liste.length ? [] : [h('p', { 'class': 'besk', text: 'Ingenting ennå. Trykk + for å legge til.' })]).concat(andre.map(function (b) { return T.beskjed(b, 'besk'); })).concat(ned ? [h('p', { 'class': 'besk' }, [h('b', { text: ned.name }), ' om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager')])] : []))]),
-            smal || hoy > 690 ? foto(T) : null])])]);
+            smal || (hoy > 690 && (hoy > 860 || husk.liste.length + andre.length + (ned ? 1 : 0) < 6)) ? foto(T) : null])])]);
     },
     kalender: function (T) {
       var h = T.h, start = T.pluss(T.mandag(T.naa()), T.uke() * 7), idag = T.iso(T.naa()), ruter = [], i;

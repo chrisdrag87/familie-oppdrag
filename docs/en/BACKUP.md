@@ -8,7 +8,7 @@
 | Everything that has happened with the other children | `config/familie_oppdrag/historikk-….jsonl`, one file per child |
 | The chores, rules from older versions and the PIN (as a hash) | `config/.storage/familie_oppdrag` |
 | Everything on the family board, except the events | `config/.storage/familie_oppdrag.tavle` |
-| Profile photos on the board | `config/familie_oppdrag/bilder` |
+| Profile photos and the photos for recipes on the board | `config/familie_oppdrag/bilder` |
 | Photos shown when nobody is using the board | `familietavla` in the media folder |
 | Names, access, notifications and rules | `config/.storage/core.config_entries` |
 

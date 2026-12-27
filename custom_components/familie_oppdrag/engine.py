@@ -90,6 +90,7 @@ class Engine:
         self.settings = {**DEFAULT_SETTINGS, **(settings or {})}
         self.tasks = copy.deepcopy(tasks) if tasks is not None else default_tasks()
         self.events: list[dict] = list(events or [])
+        self.ready: set[str] = set()  # det i huset som venter på noen nå (se house.py)
 
     # ---------- hjelpere ----------
     @property
@@ -300,7 +301,10 @@ class Engine:
             pending = any(s["task_id"] == t["id"] and s["status"] == "venter" for s in rp["subs"].values())
             rejected = any(s["task_id"] == t["id"] and s["status"] == "avslatt"
                            and self.local_date(_parse(s["ts"])) == today for s in rp["subs"].values())
-            out.append({**t, "available": n_today < t.get("max_per_day", 1) and not pending,
+            ready = not t.get("when") or t["when"] in self.ready
+            if not ready and not pending and not n_today:  # dukker opp når huset sier fra
+                continue
+            out.append({**t, "available": ready and n_today < t.get("max_per_day", 1) and not pending, "now": bool(t.get("when")) and ready,
                         "pending": pending, "done_today": n_today, "rejected_today": rejected})
         return out
 
@@ -309,7 +313,7 @@ class Engine:
         items = [s for s in rp["subs"].values() if status is None or s["status"] == status]
         return sorted(items, key=lambda s: s["ts"], reverse=True)
 
-    def submit_task(self, now: datetime, sid: str, task_id: str, message: str = "") -> dict:
+    def submit_task(self, now: datetime, sid: str, task_id: str, message: str = "", photo: bool = False) -> dict:
         if any(e["type"] == "task_submitted" and e["sid"] == sid for e in self.events):
             return next(e for e in self.events if e["type"] == "task_submitted" and e["sid"] == sid)
         t = self.tasks.get(task_id)
@@ -323,7 +327,7 @@ class Engine:
         if not avail["available"]:
             raise EngineError("allerede_gjort", "Du har allerede meldt dette oppdraget i dag.")
         return self._event(now, "task_submitted", sid=sid, task_id=task_id, task_name=t["name"],
-                           minutes=t["minutes"], kr=t["kr"], message=message[:200])
+                           minutes=t["minutes"], kr=t["kr"], message=message[:200], **({"photo": True} if photo else {}))
 
     def approve_task(self, now: datetime, sid: str, by: str) -> dict:
         rp = self.replay(now)
@@ -481,6 +485,10 @@ class Engine:
                "active": bool(task.get("active", old.get("active", True))),
                "max_per_day": max(1, int(task.get("max_per_day", old.get("max_per_day", 1)))),
                "weekdays_only": bool(task.get("weekdays_only", old.get("weekdays_only", False)))}
+        if task.get("photo", old.get("photo")):  # bare når en voksen har slått det på
+            new["photo"] = True
+        if when := task.get("when", old.get("when")):
+            new["when"] = str(when)[:20]
         self.tasks[tid] = new
         self._event(now, "task_config_changed", task_id=tid, by=by, new=new, old=old or None)
         return new

@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import binascii
+import hashlib
 import logging
 import os
 import re
@@ -18,20 +19,23 @@ import aiohttp
 
 from homeassistant.components.calendar import CalendarEntityFeature
 from homeassistant.components.calendar.const import DATA_COMPONENT as CALENDARS
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import doubles, feed, groceries, pictures, recipes, school, transport, trips, waste
+from . import doubles, feed, groceries, house, pictures, recipes, school, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
 from .engine import EngineError
+from .language import start_amounts
 from .manager import Manager
 from .web import fetch
 
@@ -66,6 +70,9 @@ class Hub:
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
         self._sent = 0.0
         self._left = dt_util.now()  # sist det ble sett etter hvem som må gå
+        self._watching: Callable[[], None] | None = None  # det i huset det følges med på
+        self._signed: dict[str, tuple[float, str]] = {}  # adressene til bildene av oppdrag
+        self.proofs = hass.config.path(HISTORY_DIR, "bevis")
         self._asked: dict[str, dict[str, Any]] = {}  # turene det er spurt om på telefonen
 
     # ---------- lagring ----------
@@ -77,6 +84,14 @@ class Hub:
         if data is None:
             self.board.pages = True if self.mgr.fresh else None  # nye familier får det fine utseendet med en gang
             await self.save()
+        self.mgr.hooks.append(self._on_task)
+        self.mgr.proof = self.proof_url
+        self._watch()
+
+    def close(self) -> None:
+        if self._watching:
+            self._watching()
+            self._watching = None
 
     async def save(self) -> None:
         await self._store.async_save(self.board.dump())
@@ -455,7 +470,7 @@ class Hub:
                 for x in rp[part].values():
                     if x["status"] == "venter":
                         out.append({
-                            "kind": kind, "id": x[ident], "kid": kid.key, "name": kid.name, "ts": x["ts"], "message": x.get("message", ""), "duplicate": bool(x.get("duplicate")),
+                            "kind": kind, "id": x[ident], "kid": kid.key, "name": kid.name, "ts": x["ts"], "message": x.get("message", ""), "duplicate": bool(x.get("duplicate")), "photo": self.proof_url(x[ident]) if x.get("photo") else None,
                             "title": {"oppdrag": x.get("task_name"), "bok": x.get("title")}.get(kind) or f"Spare {x.get('minutes')} min til i morgen",
                             "minutes": x["minutes"] if kind == "oppdrag" and kid.screen_time else None,
                             "kr": x["kr"] if kind == "oppdrag" else e.settings["book_bonus_kr"] if kind == "bok" else None})
@@ -507,7 +522,7 @@ class Hub:
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
+            "waste": pickups, "pickup": soon, "house": self._house_now(), "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -523,6 +538,7 @@ class Hub:
                 "calendars": [{"id": e, "name": self.name(e)} for e in self._entities(CONF_CALENDARS)],
                 "all_calendars": self._all_calendars(), "hidden": hidden, "guide": self.board.guide, "feed": self._feed_view(),
                 "schools": [{k: s[k] for k in ("id", "kind", "label", "people", "offer")} for s in self.board.schools],
+                "house": self._house_view(),
                 "drive": {**{k: v for k, v in self.board.drive.items() if k != "sent"}, "phones": self.mgr.phones(), "voice": bool(self.hass.states.async_entity_ids("tts")),
                           "lights": self._choices("light"), "speakers": self._choices("media_player")},
                 "trackers": sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("person")), key=lambda x: x["name"])}
@@ -834,6 +850,165 @@ class Hub:
             await self.save()
         await self.mgr.tell({"message": "clear_notification", "data": {"tag": f"fo_kjor_{key}"}})
 
+    # ---------- huset følger med ----------
+    def _watch(self) -> None:
+        """Lytt på det familien har valgt. Strømmålere sjekkes også hvert halve minutt, siden de kan stå stille på samme tall."""
+        self.close()
+        self._set_ready()
+        if entities := [r["entity"] for r in self.board.house if r["entity"]]:
+            async def changed(event: Event) -> None:
+                await self._read_house(event.data["entity_id"])
+            self._watching = async_track_state_change_event(self.hass, entities, changed)
+
+    def _set_ready(self) -> None:
+        ready = {r["id"] for r in self.board.house if r.get("ready")}
+        for kid in self.mgr.kids.values():
+            kid.engine.ready = ready
+
+    def _house_tasks(self, ident: str) -> list[tuple[Any, dict[str, Any]]]:
+        return [(kid, t) for kid in self.mgr.kids.values() for t in kid.engine.tasks.values() if t.get("when") == ident]
+
+    async def _read_house(self, entity: str | None = None) -> None:
+        now, before, changed = dt_util.now(), {r["id"] for r in self.board.house if r.get("ready")}, False
+        for rule in self.board.house:
+            if not rule["entity"] or (entity and rule["entity"] != entity) or not (state := self.hass.states.get(rule["entity"])):
+                continue
+            unit = state.attributes.get("unit_of_measurement")
+            changed |= house.step(rule, house.read(rule, state.state, unit), now, unit in ("W", "kW"))
+        await self._house_changed(before, changed)
+
+    async def _tick_house(self, now: datetime) -> None:
+        await self._read_house()
+        if rule := next((r for r in self.board.house if r["kind"] == "avfall"), None):
+            before = {r["id"] for r in self.board.house if r.get("ready")}
+            await self._house_changed(before, house.bins(rule, [x["date"] for x in await self._waste(now.date(), 2)], now))
+
+    async def _house_changed(self, before: set[str], changed: bool) -> None:
+        if not changed:
+            return
+        self._set_ready()
+        await self.save()
+        for rule in self.board.house:
+            if rule.get("ready") and rule["id"] not in before:
+                self.hass.bus.async_fire(f"{DOMAIN}_huset", {"name": rule["name"], "kind": rule["kind"], "entity_id": rule["entity"],
+                                                            "tasks": [{"child": kid.name, "task": t["name"]} for kid, t in self._house_tasks(rule["id"]) if t["active"]]})
+        self.mgr.notify_listeners()
+
+    async def _on_task(self, kid: Any, ev: dict[str, Any]) -> None:
+        """Den første som melder oppdraget, tar det. Sendes det tilbake, venter det på noen igjen."""
+        if ev["type"] in ("task_submitted", "task_rejected"):
+            sub = ev if ev["type"] == "task_submitted" else next((e for e in reversed(kid.engine.events) if e["type"] == "task_submitted" and e["sid"] == ev["sid"]), {})
+            when = (kid.engine.tasks.get(sub.get("task_id", "")) or {}).get("when")
+            if rule := next((r for r in self.board.house if when and r["id"] == when), None):
+                rule["ready"] = None if ev["type"] == "task_submitted" else dt_util.now().isoformat()
+                self._set_ready()
+                await self.save()
+        if ev["type"] in ("task_approved", "task_rejected"):
+            await self.drop_proof(ev["sid"])
+
+    def _house_now(self) -> list[dict[str, Any]]:
+        """Det som venter på noen nå, og som et barn har fått som oppdrag. Dunkene står på tavla fra før."""
+        return [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in self.board.house if r.get("ready") and r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))]
+
+    def _house_view(self) -> dict[str, Any]:
+        registry = er.async_get(self.hass)
+        states = [{"id": s.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
+                  for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and e.hidden_by)]
+        mine = {f"familie_oppdrag_{k.slug}" for k in self.mgr.kids.values()}
+        states = [s for s in states if not any(m in s["id"] for m in mine)]
+        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready"), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
+                  "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
+        return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k == "avfall" else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
+
+    async def _save_house(self, b: dict[str, Any], user_id: str | None) -> None:
+        """Lagre det huset skal følge med på, og gi oppdraget til barna som er valgt."""
+        from .api import parent_action
+        name = clean(b.get("task"), 80)
+        kids = [k for k in self.mgr.kids.values() if k.key in (b.get("kids") or [])]
+        if not kids or not name:
+            raise EngineError("mangler_navn", "Velg hvem som skal få oppdraget, og hva det heter.")
+        rule = house.save(self.board.house, b)
+        for kid in self.mgr.kids.values():
+            tasks = kid.engine.tasks.values()
+            linked = [t for t in tasks if t.get("when") == rule["id"]]
+            task = next((t for t in [*linked, *tasks] if t["name"].casefold() == name.casefold()), None) if kid in kids else None
+            for t in linked:
+                if t is not task:
+                    await parent_action(self.mgr, "task_save", {"barn": kid.key, "task": {**t, "when": None}}, user_id)
+            if kid in kids:
+                new = {**task, "active": True, "max_per_day": max(2, task["max_per_day"])} if task else {"name": name, "description": "", "category": "", "minutes": 10, "kr": 1 if start_amounts(self.mgr.tr.currency) else 5, "max_per_day": 3}
+                await parent_action(self.mgr, "task_save", {"barn": kid.key, "task": {**new, "when": rule["id"]}}, user_id)
+        await self.save()
+        self._watch()
+        await self._read_house()  # slik det står nå, så den første endringen blir lagt merke til
+
+    async def _drop_house(self, ident: str, user_id: str | None) -> None:
+        """Oppdraget blir igjen som et vanlig oppdrag."""
+        from .api import parent_action
+        for kid, t in self._house_tasks(ident):
+            await parent_action(self.mgr, "task_save", {"barn": kid.key, "task": {**t, "when": None}}, user_id)
+        self.board.house = [r for r in self.board.house if r["id"] != ident]
+        await self.save()
+        self._watch()
+
+    async def _set_house(self, ident: str, ready: bool) -> None:
+        before = {r["id"] for r in self.board.house if r.get("ready")}
+        for r in self.board.house:
+            if r["id"] == ident:
+                r["ready"] = dt_util.now().isoformat() if ready else None
+        await self._house_changed(before, True)
+
+    # ---------- bilder av oppdrag, når en voksen har slått det på ----------
+    def _proof_name(self, sid: str) -> str:
+        return hashlib.sha256(sid.encode()).hexdigest()[:32]
+
+    async def keep_proof(self, sid: str, photo: Any) -> None:
+        m = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)", str(photo)[: pictures.MAX_UPLOAD * 2])
+        try:
+            raw = base64.b64decode(m.group(1), validate=True) if m else b""
+        except binascii.Error:
+            raw = b""
+        small = await self.hass.async_add_executor_job(pictures.shrink, raw, "rett") if raw and len(raw) <= pictures.MAX_UPLOAD else None
+        if not small:
+            raise EngineError("ugyldig_bilde", "Klarte ikke å bruke bildet. Prøv et annet.")
+
+        def write() -> None:
+            os.makedirs(self.proofs, exist_ok=True)
+            week = time.time() - 7 * 86_400
+            for f in os.scandir(self.proofs):  # det ingen svarte på, skal ikke bli liggende
+                if f.is_file() and f.stat().st_mtime < week:
+                    os.remove(f.path)
+            with open(os.path.join(self.proofs, self._proof_name(sid) + ".jpg"), "wb") as f:
+                f.write(small)
+        await self.hass.async_add_executor_job(write)
+
+    async def drop_proof(self, sid: str) -> None:
+        self._signed.pop(sid, None)
+
+        def remove() -> None:
+            try:
+                os.remove(os.path.join(self.proofs, self._proof_name(sid) + ".jpg"))
+            except FileNotFoundError:
+                pass
+        await self.hass.async_add_executor_job(remove)
+
+    def proof_url(self, sid: str) -> str:
+        """Adressen virker i en uke, og bare for dette ene bildet. Den går bare til foreldrene."""
+        until, url = self._signed.get(sid, (0.0, ""))
+        if until < time.monotonic():
+            url = async_sign_path(self.hass, f"/api/familie_oppdrag/bevis/{self._proof_name(sid)}.jpg", timedelta(days=7), use_content_user=True)
+            self._signed[sid] = (time.monotonic() + 5 * 86_400, url)
+        return url
+
+    async def proof(self, name: str) -> bytes | None:
+        def read() -> bytes | None:
+            try:
+                with open(os.path.join(self.proofs, name + ".jpg"), "rb") as f:
+                    return f.read()
+            except FileNotFoundError:
+                return None
+        return await self.hass.async_add_executor_job(read) if re.fullmatch(r"[0-9a-f]{32}", name) else None
+
     async def _signal(self, phase: str, e: dict[str, Any], test: bool = False) -> None:
         """Si fra i huset: en hendelse til egne automasjoner, og lys og høyttaler hvis familien har valgt det."""
         t, drive = e["trip"], self.board.drive
@@ -884,6 +1059,7 @@ class Hub:
     # ---------- varsel kvelden før tømming ----------
     async def tick(self) -> None:
         now = dt_util.now()
+        await self._tick_house(now)
         await self._tick_trips(now)
         if self.board.schools and time.monotonic() >= self._school_next:
             if self._school_next == 0.0:  # vent litt etter oppstart
@@ -934,6 +1110,12 @@ class Hub:
                             "task/delete": ("task_delete", {"id_oppdrag": b.get("id")})}[name]
             await parent_action(self.mgr, action, {**data, "barn": b.get("kid")}, user_id)
             return None
+        if name == "house":
+            return await self._save_house(b, user_id)
+        if name == "house/delete":
+            return await self._drop_house(str(b.get("id")), user_id)
+        if name in ("house/ready", "house/skip"):
+            return await self._set_house(str(b.get("id")), name == "house/ready")
         if name == "free/fetch":
             return await self._fetch_school(b.get("place") or b.get("kommune"), b.get("kind") == "fylke")
         if name == "free/regions":

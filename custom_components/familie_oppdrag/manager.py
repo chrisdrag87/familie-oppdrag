@@ -141,6 +141,8 @@ class Manager:
                 self.kids[key] = Kid(key, sub.subentry_id, dict(sub.data), self.directory, list(self.screens.values()))
         self._removed: dict[str, Any] = {}  # oppdragene til barn som er fjernet. Tas vare på, men brukes ikke
         self._listeners: list[Callable[[], None]] = []
+        self.hooks: list[Callable[[Kid, dict], Any]] = []  # tavla vil vite hva som skjer med oppdragene
+        self.proof: Callable[[str], str | None] = lambda sid: None  # adressen til bildet av et oppdrag
         self._end: Callable[[], None] | None = None  # neste økt som går ut
         self.tr = Translator()
         self.languages: dict[str, str] = {}
@@ -273,6 +275,8 @@ class Manager:
                     await self._save_store()
         for ev in new:
             self._fire(kid, ev)
+            for hook in self.hooks:
+                await hook(kid, ev)
             await self._after_event(kid, ev)
             await self._steer(kid, ev, playing)
         if any(e["type"] in ("session_started", "session_ended", "nullstilt") for e in new):
@@ -430,8 +434,9 @@ class Manager:
             msg = f"Kl. {local}. Belønning: {reward}."
             if ev.get("message"):
                 msg += f" {name} skriver: «{ev['message']}»"
+            image = self.proof(ev["sid"]) if ev.get("photo") else None
             await self._notify({"title": f"{name} har meldt ferdig: {ev['task_name']}", "message": msg, "data": {
-                "tag": f"fo_{ev['sid']}", "group": "familie_oppdrag",
+                **({"image": image} if image else {}), "tag": f"fo_{ev['sid']}", "group": "familie_oppdrag",
                 "actions": [{"action": f"FO_OK_{ev['sid']}", "title": "Godkjenn"},
                             {"action": f"FO_NO_{ev['sid']}", "title": "Ikke ferdig", "destructive": True}]}})
         elif t == "carry_requested":

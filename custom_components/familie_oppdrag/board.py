@@ -119,10 +119,11 @@ class Board:
         self.trips: dict[str, dict[str, Any]] = dict(data.get("trips", {}))  # det som gjelder hver gang, for hver aktivitet
         self.drivers: dict[str, dict[str, Any]] = dict(data.get("drivers", {}))  # hvem som kjører den ene gangen
         self.drive: dict[str, Any] = {**trips.SETTINGS, **data.get("drive", {})}
+        self.house: list[dict[str, Any]] = list(data.get("house", []))  # det huset følger med på
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive")}
+        return {k: getattr(self, k) for k in ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
