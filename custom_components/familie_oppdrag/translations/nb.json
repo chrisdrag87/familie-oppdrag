@@ -1,0 +1,72 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Familie-oppdrag",
+        "description": "Alt kan endres senere under Konfigurer.",
+        "data": {
+          "child_name": "Barnets fornavn",
+          "adults": "Hvem barnet kan spørre",
+          "devices": "Skjermene barnet bruker"
+        },
+        "data_description": {
+          "adults": "For eksempel «Mamma, Pappa». Vises på barnesiden. Tomt felt gir «en voksen»."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "minst_en": "Velg minst én enhet."
+    },
+    "step": {
+      "init": {
+        "title": "Familie-oppdrag",
+        "menu_options": {
+          "familie": "Familien: navn, tilgang og varsler",
+          "regler": "Reglene: tid, penger og enheter"
+        }
+      },
+      "familie": {
+        "title": "Familien",
+        "data": {
+          "child_name": "Barnets fornavn",
+          "adults": "Hvem barnet kan spørre",
+          "parent_user_ids": "Foreldre (Home Assistant-brukere)",
+          "notify_services": "Varsler til foreldrene",
+          "child_notify_service": "Varsler til barnets telefon"
+        },
+        "data_description": {
+          "adults": "For eksempel «Mamma, Pappa». Tomt felt gir «en voksen».",
+          "parent_user_ids": "Bare disse kan godkjenne. Velger du ingen, gjelder administratorene.",
+          "notify_services": "Varseltjenester med komma mellom, for eksempel mobile_app_mammas_telefon.",
+          "child_notify_service": "For eksempel mobile_app_barnets_telefon. Tomt felt gir ingen varsler."
+        }
+      },
+      "regler": {
+        "title": "Reglene",
+        "data": {
+          "free_minutes_weekday": "Gratis skjermtid på hverdager",
+          "free_minutes_weekend": "Gratis skjermtid i helgen",
+          "daily_max_weekday": "Mest skjermtid på hverdager",
+          "daily_max_weekend": "Mest skjermtid i helgen",
+          "money_day_cap": "Mest penger per dag",
+          "money_week_cap": "Mest penger per uke",
+          "book_bonus_kr": "Bonus for en lest bok",
+          "carryover_max_per_day": "Mest tid som kan spares per dag",
+          "carryover_bank_max": "Mest tid spart til sammen",
+          "carryover_expiry_days": "Spart tid varer i",
+          "weekend_tasks_give_minutes": "Oppdrag i helgen gir skjermtid",
+          "weekend_tasks_give_money": "Oppdrag i helgen gir penger",
+          "devices": "Skjermene barnet bruker",
+          "free_devices": "Enheter gratistiden kan brukes på",
+          "automatic_devices": "Enheter huset stopper av seg selv"
+        },
+        "data_description": {
+          "book_bonus_kr": "Kommer utenom ukas maks.",
+          "automatic_devices": "Velg bare enheter der du selv har laget en automasjon som stopper dem. Valget endrer bare hva barnet får beskjed om."
+        }
+      }
+    }
+  }
+}

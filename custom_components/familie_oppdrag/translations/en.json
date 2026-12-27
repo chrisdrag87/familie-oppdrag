@@ -1,0 +1,72 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Familie-oppdrag",
+        "description": "Everything can be changed later under Configure. The pages for the child and the parents are in Norwegian.",
+        "data": {
+          "child_name": "The child's first name",
+          "adults": "Who the child can ask",
+          "devices": "Screens the child uses"
+        },
+        "data_description": {
+          "adults": "For example \"Mamma, Pappa\". Shown on the child's page. Leave empty for \"en voksen\" (an adult)."
+        }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "minst_en": "Choose at least one device."
+    },
+    "step": {
+      "init": {
+        "title": "Familie-oppdrag",
+        "menu_options": {
+          "familie": "Family: names, access and notifications",
+          "regler": "Rules: time, money and devices"
+        }
+      },
+      "familie": {
+        "title": "Family",
+        "data": {
+          "child_name": "The child's first name",
+          "adults": "Who the child can ask",
+          "parent_user_ids": "Parents (Home Assistant users)",
+          "notify_services": "Notifications to the parents",
+          "child_notify_service": "Notifications to the child's phone"
+        },
+        "data_description": {
+          "adults": "For example \"Mamma, Pappa\". Leave empty for \"en voksen\" (an adult).",
+          "parent_user_ids": "Only these can approve. If you choose none, administrators can.",
+          "notify_services": "Notify services separated by commas, for example mobile_app_mums_phone.",
+          "child_notify_service": "For example mobile_app_childs_phone. Leave empty for none."
+        }
+      },
+      "regler": {
+        "title": "Rules",
+        "data": {
+          "free_minutes_weekday": "Free screen time on weekdays",
+          "free_minutes_weekend": "Free screen time at weekends",
+          "daily_max_weekday": "Most screen time on weekdays",
+          "daily_max_weekend": "Most screen time at weekends",
+          "money_day_cap": "Most money per day",
+          "money_week_cap": "Most money per week",
+          "book_bonus_kr": "Bonus for a finished book",
+          "carryover_max_per_day": "Most time that can be saved per day",
+          "carryover_bank_max": "Most time saved in total",
+          "carryover_expiry_days": "Saved time lasts for",
+          "weekend_tasks_give_minutes": "Weekend tasks give screen time",
+          "weekend_tasks_give_money": "Weekend tasks give money",
+          "devices": "Screens the child uses",
+          "free_devices": "Devices the free time can be used on",
+          "automatic_devices": "Devices the house stops by itself"
+        },
+        "data_description": {
+          "book_bonus_kr": "Not counted in the weekly limit.",
+          "automatic_devices": "Only choose devices you have made an automation to stop. This only changes what the child is told."
+        }
+      }
+    }
+  }
+}

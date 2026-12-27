@@ -1,0 +1,54 @@
+# Installasjon
+
+Du trenger Home Assistant 2024.12 eller nyere, og HACS hvis du vil ha oppdateringer derfra. Prøvd på Home Assistant 2026.12.
+
+## 1. Legg inn integrasjonen
+
+Følg de fire stegene i [README](../README.md#installer).
+
+Uten HACS: kopier mappen `custom_components/familie_oppdrag` til `config/custom_components/`, start Home Assistant på nytt, og legg til integrasjonen.
+
+## 2. Velg hvem som er voksne, og sett opp varsler
+
+Åpne **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familien**.
+
+| Felt | Eksempel | Hva det gjør |
+|---|---|---|
+| Hvem barnet kan spørre | `Mamma, Pappa` | Navnene barnet ser på siden sin |
+| Foreldre | velg brukere | Bare disse kan godkjenne. Velger du ingen, gjelder administratorene |
+| Varsler til foreldrene | `mobile_app_mammas_telefon` | Hvem som får beskjed når barnet melder noe |
+| Varsler til barnets telefon | `mobile_app_barnets_telefon` | Beskjed ti minutter før tiden er ute, og når den er ute |
+
+Prøv det: meld et oppdrag fra barnets side, og godkjenn det fra varselet.
+
+## 3. Velg PIN
+
+Åpne **Oppdrag** i sidemenyen. Den første voksne velger PIN-en, som er felles for alle voksne.
+
+## 4. Gi barnet siden sin
+
+**På barnets telefon:** installer Home Assistant-appen og logg inn med en egen, vanlig bruker til barnet, ikke en administrator. Siden ligger i menyen under barnets navn.
+
+### Eget nettbrett
+
+Åpne denne adressen i nettleseren på nettbrettet, med adressen til ditt Home Assistant:
+
+```
+http://homeassistant.local:8123/familie_oppdrag_static/barn.html
+```
+
+Siden krever ingen innlogging. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
+
+### Gjennom en egen webserver
+
+Dette trenger du bare hvis barnesiden skal være en del av et dashbord du allerede har på en webserver.
+
+1. Kopier `custom_components/familie_oppdrag/frontend/barn.html` til webserveren, for eksempel som `/barn/index.html`.
+2. Legg [`nginx-barn.conf`](nginx-barn.conf) i server-blokken, og bytt ut adressen. Den slipper bare barnets API gjennom.
+3. Vil du ha en **Hjem**-knapp tilbake til dashbordet, skriver du adressen i linjen `<meta name="hjem" content="">` øverst i kopien.
+
+Kopien blir ikke oppdatert av HACS. Kopier filen på nytt etter hver oppdatering.
+
+## Oppdatere
+
+Oppdater i HACS og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.

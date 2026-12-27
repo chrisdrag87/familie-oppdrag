@@ -1,0 +1,23 @@
+approve_task:
+  fields:
+    sid: {required: true, example: "a1b2c3", selector: {text: {}}}
+reject_task:
+  fields:
+    sid: {required: true, selector: {text: {}}}
+    reason: {required: false, selector: {text: {}}}
+decide_carryover:
+  fields:
+    rid: {required: true, selector: {text: {}}}
+    approve: {required: true, selector: {boolean: {}}}
+decide_book:
+  fields:
+    bid: {required: true, selector: {text: {}}}
+    approve: {required: true, selector: {boolean: {}}}
+    override: {required: false, selector: {boolean: {}}}
+grant_bonus:
+  fields:
+    minutes: {required: true, example: 15, selector: {number: {min: 5, max: 120, step: 5, unit_of_measurement: min}}}
+    reason: {required: false, example: "Hjalp til med oppvasken", selector: {text: {}}}
+mark_payout: {}
+reset_pin: {}
+reset_child: {}
