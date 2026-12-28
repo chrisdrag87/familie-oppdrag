@@ -916,37 +916,42 @@ class Hub:
         registry = er.async_get(self.hass)
         states = [{"id": s.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
                   for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and (e.hidden_by or e.platform == DOMAIN))]  # tavlas egne sensorer har ikke noe her å gjøre
-        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready"), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
+        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if any(t["active"] for _, t in self._house_tasks(r["id"])) else None, "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
                   "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
         return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k == "avfall" else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
 
     async def _save_house(self, b: dict[str, Any], user_id: str | None) -> None:
         """Lagre det huset skal følge med på, og gi oppdraget til barna som er valgt."""
-        from .api import parent_action
         name = clean(b.get("task"), 80)
         kids = [k for k in self.mgr.kids.values() if k.key in (b.get("kids") or [])]
         if not kids or not name:
             raise EngineError("mangler_navn", "Velg hvem som skal få oppdraget, og hva det heter.")
+        chosen, tasks = [k.key for k in kids], {k.key: k.engine.tasks for k in self.mgr.kids.values()}
+        house.check(self.board.house, b.get("id"), name, chosen, tasks)
         rule = house.save(self.board.house, b)
-        for kid in self.mgr.kids.values():
-            tasks = kid.engine.tasks.values()
-            linked = [t for t in tasks if t.get("when") == rule["id"]]
-            task = next((t for t in [*linked, *tasks] if t["name"].casefold() == name.casefold()), None) if kid in kids else None
-            for t in linked:
-                if t is not task:
-                    await parent_action(self.mgr, "task_save", {"barn": kid.key, "task": {**t, "when": None}}, user_id)
-            if kid in kids:
-                new = {**task, "active": True, "max_per_day": max(2, task["max_per_day"])} if task else {"name": name, "description": "", "category": "", "minutes": 10, "kr": 1 if start_amounts(self.mgr.tr.currency) else 5, "max_per_day": 3}
-                await parent_action(self.mgr, "task_save", {"barn": kid.key, "task": {**new, "when": rule["id"]}}, user_id)
+        await self._link(rule, name, chosen, user_id)
         await self.save()
         self._watch()
         await self._read_house()  # slik det står nå, så den første endringen blir lagt merke til
 
-    async def _drop_house(self, ident: str, user_id: str | None) -> None:
-        """Oppdraget blir igjen som et vanlig oppdrag."""
+    async def _link(self, rule: dict[str, Any], name: str, chosen: list[str], user_id: str | None) -> None:
         from .api import parent_action
-        for kid, t in self._house_tasks(ident):
-            await parent_action(self.mgr, "task_save", {"barn": kid.key, "task": {**t, "when": None}}, user_id)
+        kids = {k.key: k for k in self.mgr.kids.values()}
+        new = {"name": name, "description": "", "category": "", "minutes": 10, "kr": 1 if start_amounts(self.mgr.tr.currency) else 5, "max_per_day": 3}
+        made = {k: list(v) for k, v in (rule.get("made") or {}).items() if k in kids}
+        for what, key, task in house.plan(rule, name, chosen, {k: v.engine.tasks for k, v in kids.items()}, new):
+            if what == "delete":
+                await parent_action(self.mgr, "task_delete", {"barn": key, "id_oppdrag": task["id"]}, user_id)
+                continue
+            before = set(kids[key].engine.tasks)
+            await parent_action(self.mgr, "task_save", {"barn": key, "task": task}, user_id)
+            made[key] = made.get(key, []) + [t for t in kids[key].engine.tasks if t not in before]
+        rule["made"] = {k: v for k, v in made.items() if v}
+
+    async def _drop_house(self, ident: str, user_id: str | None) -> None:
+        """Oppdrag som fantes fra før, blir vanlige igjen. De regelen laget, slettes."""
+        if rule := next((r for r in self.board.house if r["id"] == ident), None):
+            await self._link(rule, "", [], user_id)
         self.board.house = [r for r in self.board.house if r["id"] != ident]
         await self.save()
         self._watch()

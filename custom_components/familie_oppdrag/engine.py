@@ -477,6 +477,8 @@ class Engine:
         if not name:
             raise EngineError("mangler_navn", "Skriv et navn på oppdraget.")
         tid = task.get("id") or re.sub(r"\W+", "_", normalize_title(name))[:30] or uuid.uuid4().hex[:8]
+        if not task.get("id") and tid in self.tasks and normalize_title(self.tasks[tid]["name"]) != normalize_title(name):
+            tid = f"{tid[:24]}_{uuid.uuid4().hex[:4]}"  # et annet oppdrag har fått nytt navn, og har denne id-en fra før
         old = self.tasks.get(tid, {})
         new = {"id": tid, "name": name, "description": task.get("description", old.get("description", "")),
                "minutes": max(0, int(task.get("minutes", old.get("minutes", 0)))),

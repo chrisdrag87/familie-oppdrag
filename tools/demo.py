@@ -176,23 +176,23 @@ def house_ready() -> None:
         e.ready = {r["id"] for r in BOARD.house if r.get("ready")}
 
 
-def link(rule: str, b: dict) -> None:
-    for key, (_, e) in KIDS.items():
-        for t in list(e.tasks.values()):
-            if t.get("when") == rule:
-                e.upsert_task(now(), {**t, "when": None}, W("Mamma"))
-        if key in b["kids"]:
-            old = next((t for t in e.tasks.values() if t["name"].casefold() == b["task"].casefold()), {"name": b["task"], "description": b.get("text", ""), "minutes": 10, "kr": 1 if START_AMOUNTS else 5, "max_per_day": 3})
-            e.upsert_task(now(), {**old, "when": rule}, W("Mamma"))
+def link(rule: dict, name: str, chosen: list) -> None:
+    new = {"name": name, "minutes": 10, "kr": 1 if START_AMOUNTS else 5, "max_per_day": 3}
+    made = rule.setdefault("made", {})
+    for what, key, t in house.plan(rule, name, chosen, {k: e.tasks for k, (_, e) in KIDS.items()}, new):
+        e, before = KIDS[key][1], set(KIDS[key][1].tasks)
+        e.delete_task(now(), t["id"], W("Mamma")) if what == "delete" else e.upsert_task(now(), t, W("Mamma"))
+        made[key] = made.get(key, []) + [x for x in e.tasks if x not in before]
 
 
 def save_house(b: dict) -> None:
-    link(house.save(BOARD.house, b)["id"], b)
+    house.check(BOARD.house, b.get("id"), b["task"], b["kids"], {k: e.tasks for k, (_, e) in KIDS.items()})
+    link(house.save(BOARD.house, b), b["task"], b["kids"])
     house_ready()
 
 
 def drop_house(b: dict) -> None:
-    link(b["id"], {"kids": []})
+    link(next(r for r in BOARD.house if r["id"] == b["id"]), "", [])
     BOARD.house = [r for r in BOARD.house if r["id"] != b["id"]]
 
 

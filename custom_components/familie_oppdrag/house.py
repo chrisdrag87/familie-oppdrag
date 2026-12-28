@@ -108,6 +108,8 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
     name = re.sub(r"\s+", " ", str(body.get("name") or KINDS[kind]["name"])).strip()[:40]
     if not name:
         raise EngineError("mangler_navn", "Skriv et navn.")
+    if any(r is not old and r["name"].casefold() == name.casefold() for r in rules):
+        raise EngineError("finnes", f"{name} er lagt inn fra før. Trykk på den for å endre den, eller gi denne et annet navn.")
     if old is None:
         if len(rules) >= MAX_RULES:
             raise EngineError("fullt", f"Det er plass til {MAX_RULES}.")
@@ -117,6 +119,32 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
         old.update(dict.fromkeys(STATE))
     old.update(kind=kind, name=name, entity=entity)
     return old
+
+
+def check(rules: list[dict[str, Any]], ident: str | None, name: str, chosen: list[str], tasks: dict[str, dict[str, dict[str, Any]]]) -> None:
+    """Et oppdrag kan bare følge én ting i huset. Ellers ville den nye tatt det fra den gamle."""
+    names = {r["id"]: r["name"] for r in rules}
+    for kid in chosen:
+        for t in tasks[kid].values():
+            if t["name"].casefold() == name.casefold() and t.get("when") in names and t["when"] != ident:
+                raise EngineError("opptatt", f"{t['name']} følger {names[t['when']]} fra før. Gi oppdraget et annet navn.")
+
+
+def plan(rule: dict[str, Any], name: str, chosen: list[str], tasks: dict[str, dict[str, dict[str, Any]]], new: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
+    """Hva som må lagres eller slettes hos barna. Oppdrag regelen selv laget, slettes når de ikke trengs. De som fantes fra før, blir vanlige igjen."""
+    out, made = [], rule.get("made") or {}
+    for kid, theirs in tasks.items():
+        linked = [t for t in theirs.values() if t.get("when") == rule["id"]]
+        use = None
+        if kid in chosen:
+            same = [t for t in theirs.values() if t["name"].casefold() == name.casefold()]
+            use = next((t for t in same if t in linked), None) or next(iter(same), None) or next(iter(linked), None)  # nytt navn på samme oppdrag beholder belønningen
+            base = {**use, "active": True, "max_per_day": max(2, use["max_per_day"])} if use else new
+            out.append(("save", kid, {**base, "name": use["name"] if same and use else name, "when": rule["id"]}))
+        for t in linked:
+            if t is not use:
+                out.append(("delete", kid, t) if t["id"] in made.get(kid, []) else ("save", kid, {**t, "when": None}))
+    return out
 
 
 def suggest(kind: str, states: list[dict[str, Any]]) -> list[dict[str, Any]]:

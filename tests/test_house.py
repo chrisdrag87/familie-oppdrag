@@ -134,3 +134,54 @@ def test_put_out_by_hand_stays_until_the_sensor_goes_off():
     house.step(rule, "run", now)
     house.step(rule, "idle", now)
     assert rule["ready"] is None
+
+
+def family():
+    t = lambda i, n, **k: {"id": i, "name": n, "minutes": 20, "kr": 5, "max_per_day": 1, "active": True, **k}  # noqa: E731
+    return {"a": {"tom": t("tom", "Tømme oppvaskmaskinen"), "sop": t("sop", "Gå ut med søpla")}, "s": {"sop": t("sop", "Gå ut med søpla")}}
+
+
+def carry_out(rule, name, chosen, tasks):
+    """Det hub.py gjør, uten Home Assistant."""
+    made = rule.setdefault("made", {})
+    for what, kid, t in house.plan(rule, name, chosen, tasks, {"name": name, "minutes": 10, "kr": 5, "max_per_day": 3}):
+        if what == "delete":
+            del tasks[kid][t["id"]]
+        else:
+            if "id" not in t:
+                t["id"] = t["name"].lower()
+                made.setdefault(kid, []).append(t["id"])
+            tasks[kid][t["id"]] = t
+
+
+def test_a_chore_that_was_there_keeps_its_reward_and_comes_back():
+    tasks, r = family(), {"id": "r1"}
+    carry_out(r, "tømme oppvaskmaskinen", ["a", "s"], tasks)
+    assert tasks["a"]["tom"]["minutes"] == 20 and tasks["a"]["tom"]["when"] == "r1" and tasks["a"]["tom"]["name"] == "Tømme oppvaskmaskinen"
+    assert r["made"] == {"s": ["tømme oppvaskmaskinen"]}
+    carry_out(r, "", [], tasks)  # regelen slettes
+    assert tasks["a"]["tom"]["when"] is None and list(tasks["s"]) == ["sop"]  # det regelen laget, blir ikke liggende
+
+
+def test_new_name_changes_the_same_chore():
+    tasks, r = family(), {"id": "r1"}
+    carry_out(r, "Tømme oppvaskmaskinen", ["a", "s"], tasks)
+    carry_out(r, "Tømme maskinen", ["a", "s"], tasks)
+    assert len(tasks["a"]) == 2 and len(tasks["s"]) == 2
+    assert tasks["a"]["tom"]["name"] == "Tømme maskinen" and tasks["a"]["tom"]["minutes"] == 20
+    carry_out(r, "Tømme maskinen", ["a"], tasks)  # Sam skal ikke ha det lenger
+    assert list(tasks["s"]) == ["sop"]
+
+
+def test_two_rules_cannot_share_a_chore_or_a_name():
+    tasks, rules = family(), []
+    one = house.save(rules, {"kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen"})
+    carry_out(one, "Tømme oppvaskmaskinen", ["a", "s"], tasks)
+    house.check(rules, one["id"], "Tømme oppvaskmaskinen", ["a", "s"], tasks)  # seg selv går bra
+    with pytest.raises(engine.EngineError, match="følger Oppvaskmaskinen"):
+        house.check(rules, None, "Tømme oppvaskmaskinen", ["s"], tasks)
+    with pytest.raises(engine.EngineError, match="lagt inn fra før"):
+        house.save(rules, {"kind": "oppvask", "entity": "sensor.y", "name": "oppvaskmaskinen"})
+    assert len(rules) == 1
+    tasks["a"]["sop"]["when"] = "borte"  # en regel som ikke finnes lenger, sperrer ikke
+    house.check(rules, None, "Gå ut med søpla", ["a"], tasks)

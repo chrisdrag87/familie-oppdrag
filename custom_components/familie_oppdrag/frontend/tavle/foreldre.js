@@ -66,7 +66,7 @@ window.FORELDRE = (function () {
     var k = data.kids.filter(function (x) { return x.id === oppdragBarn; })[0] || data.kids[0];
     return [data.kids.length > 1 ? h('div', { 'class': 'valg luft' }, data.kids.map(function (x) { return h('button', { 'class': x === k ? 'paa' : '', onclick: function () { oppdragBarn = x.id; T.tegn(); }, text: x.name }); })) : null,
       boks('Oppdragene til ' + k.name, k.tasks.map(function (t) {
-        return h('button', { 'class': 'post1' + (t.active ? '' : ' av'), onclick: function () { oppdragArk(k, t); } }, [T.gjorBilde(t.name), h('span', { 'class': 'hva1' }, [h('b', { text: t.name }), h('span', { text: (k.screen_time ? t.minutes + ' min, ' : '') + t.kr + ' kr' + (t.active ? '' : '. Skjult') }), regel(t) ? h('span', { text: 'Dukker opp av seg selv: ' + regel(t).name }) : null])]);
+        return h('button', { 'class': 'post1' + (t.active ? '' : ' av'), onclick: function () { oppdragArk(k, t); } }, [T.gjorBilde(t.name), h('span', { 'class': 'hva1' }, [h('b', { text: t.name }), h('span', { text: (k.screen_time ? t.minutes + ' min, ' : '') + t.kr + ' kr' + (t.active ? '' : '. Skjult') }), regel(t) ? h('span', { text: (regel(t).entity || regel(t).kind === 'avfall' ? 'Dukker opp av seg selv: ' : 'Dere legger det ut selv: ') + regel(t).name }) : null])]);
       }), knapp('Nytt oppdrag', function () { oppdragArk(k, { name: '', description: '', category: '', minutes: 10, kr: window.FOSprak.belop(), max_per_day: 1, active: true, weekdays_only: false }); }, true)), husBoks()];
   }
 
@@ -77,18 +77,19 @@ window.FORELDRE = (function () {
   function husBoks() {
     return boks('Huset følger med', [h('p', { 'class': 'svak', text: 'Oppdraget dukker opp når det trengs, og forsvinner når noen har tatt det.' })].concat(data.house.rules.map(function (r) {
       var hvem = data.kids.filter(function (k) { return r.kids.indexOf(k.id) >= 0; }).map(function (k) { return k.name; });
-      return h('button', { 'class': 'post1 husrad' + (r.ready ? ' klar' : ''), onclick: function () { husArk(r); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: r.name }), h('span', { text: husStatus(r) }), h('span', { text: hvem.length ? hvem.join(' og ') : 'Ingen har oppdraget' })])]);
+      return h('button', { 'class': 'post1 husrad' + (r.ready ? ' klar' : ''), onclick: function () { husArk(r); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: r.name }), h('span', { text: husStatus(r) }), hvem.length ? h('span', { text: hvem.join(' og ') }) : h('span', { 'class': 'feiltekst', text: 'Ingen har oppdraget. Trykk for å velge hvem.' })])]);
     })), knapp('Legg til', function () { husArk(null); }, !data.house.rules.length));
   }
   function husArk(r) {
-    var navnet = function (k) { return data.house.kinds.filter(function (x) { return x.id === k; })[0]; }, a = { id: r ? r.id : null, kind: r ? r.kind : null, entity: r ? r.entity || (r.kind === 'avfall' ? null : '') : null, name: r ? r.name : '', task: '', kids: r ? r.kids.slice() : data.kids.map(function (k) { return k.id; }), sok: '' };
-    if (r) { data.kids.forEach(function (k) { k.tasks.forEach(function (t) { if (t.when === r.id) { a.task = t.name; } }); }); }
+    var navnet = function (k) { return data.house.kinds.filter(function (x) { return x.id === k; })[0]; }, a = { id: r ? r.id : null, kind: r ? r.kind : null, entity: r ? r.entity || (r.kind === 'avfall' ? null : '') : null, name: r ? r.name : '', task: '', kids: r && r.kids.length ? r.kids.slice() : data.kids.map(function (k) { return k.id; }), sok: '' };
+    if (r) { data.kids.forEach(function (k) { k.tasks.forEach(function (t) { if (t.when === r.id) { a.task = t.name; } }); }); if (!a.task) { a.task = window.FOSprak.t(navnet(r.kind).task); } }
+    function enTil() { var n = 2, v, t; velg(a.kind); v = a.name; t = a.task; while (data.house.rules.some(function (x) { return x.name.toLowerCase() === (v + ' ' + n).toLowerCase(); })) { n += 1; } a.id = null; r = null; a.name = v + ' ' + n; a.task = t + ' ' + n; a.entity = ''; a.feil = ''; a.kids = data.kids.map(function (k) { return k.id; }); T.tegn(); }
     function velg(k) { var v = navnet(k); a.kind = k; a.name = window.FOSprak.t(v.name); a.task = window.FOSprak.t(v.task); a.entity = k === 'avfall' ? null : ''; v.choices.some(function (c) { if (c.hit) { a.entity = c.id; } return c.hit; });
       if (v.task) { data.kids.some(function (x) { return x.tasks.some(function (t) { var likt = { oppvask: /tøm.*(oppvask|opvask)|empty.*dish/i, vask: /heng|hang/i, tork: /brett|fold/i, avfall: /dunk|skrald|\bbins?\b/i }[k].test(t.name); if (likt) { a.task = t.name; } return likt; }); }); } }
     T.visArk(function lag() {
       if (!a.kind) {
         var tatt = data.house.rules.some(function (x) { return x.kind === 'avfall'; });
-        return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Når skal oppdraget dukke opp?' }), h('div', { 'class': 'retter' }, Object.keys(HUSORD).filter(function (k) { return k !== 'avfall' || (data.house.bins && !tatt); }).map(function (k) { return h('button', { onclick: function () { velg(k); T.tegn(); } }, [h('b', { text: HUSORD[k] })]); })), h('div', { 'class': 'rad' }, [knapp('Avbryt', T.lukk)])]);
+        return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Når skal oppdraget dukke opp?' }), h('div', { 'class': 'retter' }, Object.keys(HUSORD).filter(function (k) { return k !== 'avfall' || (data.house.bins && !tatt); }).map(function (k) { var har = k !== 'annet' && data.house.rules.filter(function (x) { return x.kind === k; })[0]; return h('button', { onclick: function () { if (har) { husArk(har); } else { velg(k); T.tegn(); } } }, [h('b', { text: HUSORD[k] }), har ? h('span', { text: 'Lagt inn. Trykk for å endre' }) : null]); })), h('div', { 'class': 'rad' }, [knapp('Avbryt', T.lukk)])]);
       }
       var v = navnet(a.kind), liste = h('div', { 'class': 'husvalg' }), sok = h('input', { type: 'text', maxlength: 60, placeholder: 'Søk', 'aria-label': 'Søk' });
       function fyll() {
@@ -104,13 +105,14 @@ window.FORELDRE = (function () {
         h('p', { 'class': 'ledetekst', text: a.kind === 'annet' ? 'Hva skal det stå på tavla? For eksempel: Kattedoen' : 'Navn på tavla' }), felt(a, 'name', 'Navn', 40)]).concat([
         h('p', { 'class': 'ledetekst', text: 'Hva er oppdraget?' }), felt(a, 'task', 'For eksempel: Tømme oppvaskmaskinen'), h('p', { 'class': 'ledetekst', text: 'Hvem kan ta det? Den som er først, får det.' }),
         h('div', { 'class': 'valg' }, data.kids.map(function (k) { var i = a.kids.indexOf(k.id); return h('button', { 'class': i >= 0 ? 'paa' : '', 'aria-pressed': String(i >= 0), onclick: function () { if (i >= 0) { a.kids.splice(i, 1); } else { a.kids.push(k.id); } T.tegn(); }, text: k.name }); })),
+        r ? null : h('p', { 'class': 'svak', text: 'Belønningen endrer dere på oppdraget i lista til barnet.' }),
         a.feil ? h('p', { 'class': 'feiltekst', role: 'alert', text: a.feil }) : null,
         h('div', { 'class': 'rad' }, [knapp('Lagre', function () {
           var f = a.kind !== 'avfall' && !a.name.trim() ? 'Skriv et navn.' : !a.task.trim() || !a.kids.length ? 'Velg hvem som skal få oppdraget, og hva det heter.' : '';
-          a.feil = f; if (f) { T.tegn(); return; } T.lukk(); send('house', { id: a.id, kind: a.kind, entity: a.entity, manual: a.entity === '', name: a.name, task: a.task, kids: a.kids }, a.entity === '' ? 'Oppdraget er lagret.' : 'Nå følger huset med.', lag);
+          a.feil = f; if (f) { T.tegn(); setTimeout(function () { var e = document.querySelector('.feiltekst[role=alert]'); if (e && e.scrollIntoView) { e.scrollIntoView(false); } }, 0); return; } T.lukk(); send('house', { id: a.id, kind: a.kind, entity: a.entity, manual: a.entity === '', name: a.name, task: a.task, kids: a.kids }, a.entity === '' ? 'Oppdraget er lagret.' : 'Nå følger huset med.', lag);
         }, true), knapp('Avbryt', T.lukk),
           r ? knapp(r.ready ? 'Ikke nå' : 'Prøv', function () { T.lukk(); send(r.ready ? 'house/skip' : 'house/ready', { id: r.id }, r.ready ? 'Oppdraget er tatt bort.' : 'Oppdraget ligger klart nå.'); }) : null,
-          r ? knapp('Slutt å følge med', function () { T.lukk(); send('house/delete', { id: r.id }, 'Oppdraget er et vanlig oppdrag igjen.'); }) : null])]));
+          r ? knapp('Slutt å følge med', function () { T.lukk(); send('house/delete', { id: r.id }, 'Slettet. Oppdrag dere hadde fra før, er vanlige oppdrag igjen.'); }) : null, r && a.kind !== 'annet' && a.kind !== 'avfall' ? knapp('Har dere en til?', enTil) : null])]));
     });
   }
   function tallfelt(a, n, tekst, steg, maks) { var v = h('b', { text: String(a[n]) }); function sett(d) { return function () { a[n] = Math.max(0, Math.min(maks, a[n] + d)); v.textContent = a[n]; }; } return h('div', { 'class': 'teller' }, [h('span', { text: tekst }), h('button', { 'class': 'rund', 'aria-label': 'Mindre', onclick: sett(-steg), text: '−' }), v, h('button', { 'class': 'rund', 'aria-label': 'Mer', onclick: sett(steg), text: '+' })]); }
