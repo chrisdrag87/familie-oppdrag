@@ -1482,5 +1482,12 @@
  "Minn oss på å gå kl. {0}": "Remind us to leave at {0}",
  "hjemmefra": "from home",
  "Framme minst fem minutter før.": "Arrives at least five minutes early.",
- "Uten kø, med fem minutter ekstra. Kart: © OpenStreetMap, FOSSGIS.": "Without traffic, with five extra minutes. Map: © OpenStreetMap, FOSSGIS."
+ "Uten kø, med fem minutter ekstra. Kart: © OpenStreetMap, FOSSGIS.": "Without traffic, with five extra minutes. Map: © OpenStreetMap, FOSSGIS.",
+ "Tøm lista": "Empty the list",
+ "Tømme hele handlelista?": "Empty the whole shopping list?",
+ "Varen blir borte, og kan ikke hentes tilbake.": "The item will be gone, and cannot be brought back.",
+ "Alle {0} varene blir borte, også de i kurven. De kan ikke hentes tilbake.": "All {0} items will be gone, including those in the basket. They cannot be brought back.",
+ "Lag en PIN under Foreldre først.": "Create a PIN under Parents first.",
+ "Handlelista er tom.": "The shopping list is empty.",
+ "Tøm": "Empty"
 }

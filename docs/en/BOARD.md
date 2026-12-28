@@ -40,7 +40,7 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 | **Today** | See the day. Press **Tomorrow** for the next one. Tap dinner to choose a dish, and the bus for all departures |
 | **Calendar** | See the week and add events |
 | **Dinner** | Choose dinners for the days ahead. Each dish remembers its items, and can have a [recipe](#recipes) |
-| **Shopping list** | Type "2 l milk, bread, eggs". Items are sorted by section |
+| **Shopping list** | Type "2 l milk, bread, eggs". Items are sorted by section. **Empty the list** removes everything, and needs the parents' PIN |
 | **Chores** | The kids open their own page |
 | **Parents** | Everything that needs an adult |
 

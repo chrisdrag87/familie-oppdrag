@@ -19,6 +19,7 @@
 - **Hver sin telefon.** Velg telefon til hver person, og få varsel når dere må gå.
 - **Posten.** Skriv postnummeret, så viser tavla hvilke dager posten kommer. Det virker i Norge, Sverige og Finland. Andre steder velger dere dagene selv. [Slik virker det](docs/TAVLA.md#posten).
 - **Enklere Ut døra.** Alle turene står i én liste, og alt om en tur settes på ett sted.
+- **Tøm lista.** Hele handlelista kan tømmes med ett trykk og PIN-koden til foreldrene.
 - **Merkedager** som julaften, nyttårsaften, morsdag og farsdag står i kalenderen. Kan slås av.
 - **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
 - **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.

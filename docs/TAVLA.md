@@ -40,7 +40,7 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 | **I dag** | Ser dagen. Trykk **I morgen** for å se neste dag. Trykk på middagen for å velge rett, og på bussen for alle avganger |
 | **Kalender** | Ser uka og legger inn avtaler |
 | **Middag** | Velger middag for dagene som kommer. Hver rett husker varene sine, og kan ha en [oppskrift](#oppskrifter) |
-| **Handleliste** | Skriver «2 l melk, brød, egg». Varene sorteres etter avdeling |
+| **Handleliste** | Skriver «2 l melk, brød, egg». Varene sorteres etter avdeling. **Tøm lista** tar bort alt, og krever PIN-koden til foreldrene |
 | **Oppdrag** | Barna åpner sin egen side |
 | **Foreldre** | Alt som krever en voksen |
 

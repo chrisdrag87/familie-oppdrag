@@ -471,6 +471,7 @@ PARENT_BOARD = {
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date"), now().date()), "countdown/auto": lambda b: BOARD.set_count(b.get("on")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
     "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
+    "shop/empty": lambda b: BOARD.shop_remove([x["id"] for x in BOARD.shopping]),
     "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "drive/locate": lambda b: None, "marks": lambda b: setattr(BOARD, "marks", bool(b["on"])), "cook": lambda b: BOARD.cook.update(on=b["on"], lead=b["lead"]), "cook/try": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
 }
 PICTURES: list = list(range(5))

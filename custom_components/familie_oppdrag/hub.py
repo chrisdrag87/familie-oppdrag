@@ -1567,6 +1567,15 @@ class Hub:
         board = self.board
         if name == "state":
             return None
+        if name == "shop/empty":  # krever PIN, også når det gjøres fra handlelista
+            async with self._lock:
+                now = await self._shopping()
+                if self.options.get(CONF_SHOPPING) in self.problems:
+                    raise EngineError("ingen_liste", "Får ikke hentet handlelista. Prøv igjen om litt.")
+                await self._shop_remove([x["id"] for x in now])
+                board.shop_tidy([])
+                await self.save()
+                return len(now)
         if name == "decide":
             yes, ident = bool(b.get("yes")), str(b.get("id"))
             if b.get("kind") == "oppdrag":

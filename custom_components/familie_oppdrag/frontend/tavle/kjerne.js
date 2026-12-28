@@ -576,6 +576,28 @@
     l.forEach(function (x) { var s = k.reduce(function (a, b) { return b.n < a.n ? b : a; }); s.el.appendChild(x.el); s.n += x.n + 1.1; });
     return h('div', { 'class': 'avdelinger' }, k.map(function (x) { return x.el; }));
   }
+  // ---------- det som krever PIN utenfor Foreldre ----------
+  var pinTast = null;
+  function pinArk(tittel, tekst, gjorTekst, ferdig) {
+    var kode = '', feil = '', travelt = false;
+    function send() { travelt = true; tegn(); call('pin', { pin: kode }).then(function (j) { ferdig(j.token); }, function (e) { travelt = false; kode = ''; feil = nettfeil(e) ? 'Får ikke kontakt. Prøv igjen.' : e.message; tegn(); }); }
+    pinTast = function (x) { if (travelt || !ark || !ark.pin) { return; } if (x === 'ok') { if (kode.length >= 4) { send(); } return; } feil = ''; kode = x === 'slett' ? kode.slice(0, -1) : (kode + x).slice(0, 8); tegn(); };
+    ark = { pin: true, lag: function () {
+      var prikker = [], i; for (i = 0; i < Math.max(4, kode.length); i += 1) { prikker.push(h('i', { 'class': i < kode.length ? 'full' : '' })); }
+      return bakgrunn([h('h2', { 'class': 'stor', text: tittel }), h('p', { text: tekst })].concat(st.pin === false ? [h('p', { 'class': 'svak', text: 'Lag en PIN under Foreldre først.' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])] : [
+        h('div', { 'class': 'pinark' }, [h('p', { 'class': 'svak', text: 'Tast PIN-koden' }), h('div', { 'class': 'prikker' + (feil ? ' galt' : ''), role: 'status', 'aria-label': kode.length + ' siffer' }, prikker), h('p', { 'class': 'pinfeil', role: 'alert', text: feil }),
+          h('div', { 'class': 'taster' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'slett', '0'].map(function (x) { return h('button', { 'class': x.length > 1 ? 'ord' : '', disabled: travelt || (x === 'slett' && !kode), onclick: function () { pinTast(x); }, text: x === 'slett' ? 'Slett' : x }); }))]),
+        h('div', { 'class': 'rad fast' }, [h('button', { 'class': 'knapp fare', disabled: travelt || kode.length < 4, onclick: function () { pinTast('ok'); }, text: gjorTekst }), h('button', { 'class': 'knapp', onclick: lukk, text: 'Avbryt' })])]));
+    } }; tegn();
+  }
+  document.addEventListener('keydown', function (e) { if (ark && ark.pin && pinTast) { if (/^\d$/.test(e.key)) { pinTast(e.key); } else if (e.key === 'Backspace') { pinTast('slett'); } else if (e.key === 'Enter') { e.preventDefault(); pinTast('ok'); } } });
+  function tomLista() {
+    var n = st.shopping.length;
+    pinArk('Tømme hele handlelista?', n === 1 ? 'Varen blir borte, og kan ikke hentes tilbake.' : 'Alle ' + n + ' varene blir borte, også de i kurven. De kan ikke hentes tilbake.', 'Tøm lista', function (nokkel) {
+      ark = null; tegn(); call('voksen/shop/empty' + ukesok(), {}, nokkel).then(function (j) { ta(j); tegn(); si('Handlelista er tom.'); }, function (e) { si(nettfeil(e) ? 'Får ikke kontakt. Prøv igjen.' : e.message, true); });
+    });
+  }
+
   function handleSide() {
     hentVarer();
     var inp = h('input', { type: 'text', maxlength: 200, placeholder: 'For eksempel: 2 l melk, brød, egg', 'aria-label': 'Ny vare', enterkeyhint: 'done', autocomplete: 'off' }), forslag = h('div', { 'class': 'forslag' });
@@ -596,7 +618,7 @@
     var igjen = st.shopping.filter(function (v) { return !v.done; }), kurv = st.shopping.filter(function (v) { return v.done; }), avd = st.aisles.map(function (a) { return { a: a, v: igjen.filter(function (v) { return v.section === a.id; }) }; }).filter(function (x) { return x.v.length; });
     return h('div', { 'class': 'side handle' }, [
       h('div', { 'class': 'topp' }, [h('div', null, [h('h1', { 'class': 'tittel', text: 'Handleliste' }), h('div', { 'class': 'svak', text: igjen.length ? ent(igjen.length, 'vare', 'varer') + ' igjen' + (kurv.length ? ', ' + kurv.length + ' i kurven' : '') : kurv.length ? 'Alt er i kurven' : 'Lista er tom' })]),
-        h('div', { 'class': 'rad' }, [igjen.length ? h('button', { 'class': 'knapp', onclick: function () { ark = { type: 'avdelinger', rekke: st.aisles.map(function (a) { return a.id; }) }; tegn(); }, text: mobil() ? 'Rekkefølge' : 'Rekkefølge i butikken' }) : null, kurv.length ? h('button', { 'class': 'knapp sterk', onclick: function () { st.shopping = st.shopping.filter(function (x) { return !x.done; }); tegn(); gjor('shop/clear', {}); }, text: 'Ferdig handlet' }) : null])]),
+        h('div', { 'class': 'rad' }, [igjen.length ? h('button', { 'class': 'knapp', onclick: function () { ark = { type: 'avdelinger', rekke: st.aisles.map(function (a) { return a.id; }) }; tegn(); }, text: mobil() ? 'Rekkefølge' : 'Rekkefølge i butikken' }) : null, kurv.length ? h('button', { 'class': 'knapp sterk', onclick: function () { st.shopping = st.shopping.filter(function (x) { return !x.done; }); tegn(); gjor('shop/clear', {}); }, text: 'Ferdig handlet' }) : null, st.shopping.length ? h('button', { 'class': 'knapp', onclick: tomLista, 'aria-label': 'Tøm lista', text: mobil() ? 'Tøm' : 'Tøm lista' }) : null])]),
       h('div', { 'class': 'skriv' }, [inp, h('button', { 'class': 'knapp sterk', onclick: function () { legg(); }, text: 'Legg til' })]), forslag,
       avd.length || kurv.length ? spalter(avd.map(function (x) {
         return { n: x.v.length, el: h('section', { 'class': 'avd' }, [h('h2', null, [h('span', { 'aria-hidden': 'true', text: x.a.icon }), x.a.name])].concat(x.v.map(vareRad))) };

@@ -19,6 +19,7 @@
 - **Everyone's own phone.** Choose a phone for each person, and get a notification when you need to leave.
 - **The post.** Enter your postcode, and the board shows which days post is delivered. It works in Norway, Sweden and Finland. Elsewhere, you choose the days yourself. [How it works](docs/en/BOARD.md#the-post).
 - **A simpler Time to leave.** All trips are in one list, and everything about a trip is set in one place.
+- **Empty the list.** The whole shopping list can be emptied with one tap and the parents' PIN.
 - **Special days** such as Christmas Eve, New Year's Eve, Mother's Day and Father's Day are in the calendar. Can be turned off.
 - **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md).
 - **Upgrading:** nothing changes until you tap an event or choose the new look.
