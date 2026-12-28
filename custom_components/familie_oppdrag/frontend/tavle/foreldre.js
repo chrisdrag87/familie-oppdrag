@@ -543,6 +543,18 @@ gledeBoks()]);
       return h('button', { 'class': 'post1 turrad', onclick: function () { velgTur = false; window.TURER.settOpp(e, x.nar); } }, [h('span', { 'class': 'turhoder' + (e.people.length > 1 ? ' flere' : '') }, e.people.slice(0, 3).map(function (i) { var p = T.person(i); return p ? T.hode(p) : null; })),
         h('span', { 'class': 'hva1' }, [h('b', { text: e.title }), h('span', { text: x.nar }), deler.length ? h('span', { 'class': 'tbrikker' }, deler) : null]), h('span', { 'class': 'turpil', 'aria-hidden': 'true', raa: x.satt ? '›' : '+' })]);
     }
+    // Reisetiden fra der den enkelte er, og et eget varsel med veibeskrivelse
+    function fraTelefonen() {
+      var kan = d.can_locate || [], uten = st.people.filter(function (p) { return d.locate_who.indexOf(p.id) >= 0 && kan.indexOf(p.id) < 0; });
+      return boks('Regn ut fra der telefonen er', [h('p', { text: 'Før en avtale med adresse ser Home Assistant hvor telefonen er, og sier når det er på tide å dra. Varselet har en knapp som åpner veibeskrivelsen.' }),
+        linje('Når skal det sjekkes?', null, d.locate || '', [['', 'Av'], [30, '30 min før'], [60, '1 time før'], [90, '1 time og 30 min før'], [120, '2 timer før']], function (v) {
+          var n = kopi(d, 'locate', +v || null); if (v && !n.locate_who.length) { n.locate_who = st.people.filter(function (p) { return !p.kid && !p.school && kan.indexOf(p.id) >= 0; }).map(function (p) { return p.id; }); } send('drive', n); })].concat(!d.locate ? [] : [
+        h('p', { 'class': 'ledetekst', text: 'Hvem gjelder det?' }), h('div', { 'class': 'valg' }, st.people.map(function (p) { var paa = d.locate_who.indexOf(p.id) >= 0; return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), disabled: !paa && kan.indexOf(p.id) < 0, onclick: function () { lagre('locate_who', paa ? d.locate_who.filter(function (i) { return i !== p.id; }) : d.locate_who.concat([p.id])); } }, [h('span', { 'class': 'prikk', style: 'background:' + p.color }), h('span', { raa: p.name })]); })),
+        uten.length || kan.length < st.people.length ? h('p', { 'class': 'svak', text: 'De som er grå, mangler telefon under Familien, eller appen deler ikke posisjonen.' }) : null,
+        linje('Kart i varselet', null, d.maps, [['egen', 'Telefonens eget'], ['google', 'Google Maps'], ['waze', 'Waze']], function (v) { lagre('maps', v); }),
+        h('p', { 'class': 'svak', text: 'Si fra til dem det gjelder. Posisjonen vises ikke på tavla og lagres ikke.' }),
+        d.locate_who.length ? h('div', { 'class': 'rad' }, [knapp('Prøv med neste avtale', function () { send('drive/locate', {}, 'Varselet er sendt.'); })]) : null]));
+    }
     var apen = velgTur || !satt.length;
     return [boks('Turene deres', [satt.length ? null : h('p', { text: andre.length ? 'Hva skal tavla hjelpe dere med å rekke? Velg skolen eller en avtale.' : 'Legg inn skoletiden under Familien, eller en avtale i kalenderen. Så kan dere sette opp turen her.' })].concat(satt.map(tur)),
       satt.length && andre.length ? knapp(velgTur ? 'Lukk' : 'Ny tur', function () { velgTur = !velgTur; T.tegn(); }) : null),
@@ -555,9 +567,10 @@ gledeBoks()]);
         linje('Varsel når ingen kjører', d.remind && !d.phones ? null : 'På telefonen kvelden før', d.remind ? d.time : '', [['', 'Av']].concat(tider.map(function (x) { return [x, 'Kl. ' + x]; })), function (v) { var n = kopi(d, 'remind', !!v); if (v) { n.time = v; } send('drive', n); }),
         d.remind && !d.phones ? h('p', { 'class': 'feiltekst', text: 'Ingen telefoner er valgt. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' }) : null,
         linje('Adresseforslag og reisetid', d.places ? 'Fra Entur, Transitous og OpenStreetMap' : null, d.places ? '1' : '', [['', 'Av'], ['1', 'På']], function (v) { lagre('places', !!v); }),
-        d.places ? linje('Hvordan kommer dere dere fram?', null, d.mode, [['bil', 'Bil'], ['sykkel', 'Sykkel'], ['gange', 'Til fots']], function (v) { lagre('mode', v); }) : null,
+        d.places ? linje('Hvordan kommer dere dere fram?', null, d.mode, [['bil', 'Bil'], ['buss', 'Buss, bane og tog'], ['sykkel', 'Sykkel'], ['gange', 'Til fots']], function (v) { lagre('mode', v); }) : null,
         linje('Spør hvem som kjører barna', d.auto ? 'Når avtalen har en adresse og bare er for barna' : null, d.auto ? '1' : '', [['', 'Av'], ['1', 'På']], function (v) { lagre('auto', !!v); }),
-        d.light || d.speaker ? h('div', { 'class': 'rad' }, [knapp('Prøv det nå', function () { send('drive/test', {}, 'Nå skal dere se eller høre det.'); })]) : null])];
+        d.light || d.speaker ? h('div', { 'class': 'rad' }, [knapp('Prøv det nå', function () { send('drive/test', {}, 'Nå skal dere se eller høre det.'); })]) : null]),
+      d.places ? fraTelefonen() : null].filter(Boolean);
   }
 
   // ---------- utseende ----------

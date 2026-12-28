@@ -21,7 +21,9 @@ MAX_KNOWN = 200
 TRAVEL = 15  # så lenge regnes en tur å ta når familien ikke har sagt noe
 AFTER = 10  # så lenge står «nå må dere gå» på tavla
 WET = ("rain", "pour", "snow", "hail", "lightning-rainy")
-SETTINGS: dict[str, Any] = {"auto": False, "remind": True, "time": "20:00", "sent": None, "lead": 20, "light": None, "speaker": None, "phone": None, "places": True, "mode": "bil"}
+SETTINGS: dict[str, Any] = {"auto": False, "remind": True, "time": "20:00", "sent": None, "lead": 20, "light": None, "speaker": None, "phone": None, "places": True, "mode": "bil",
+                            "locate": None, "locate_who": [], "maps": "egen"}
+LOCATE = (30, 60, 90, 120)  # så lenge før avtalen sjekkes det hvor telefonen er
 
 
 def activity(e: dict[str, Any]) -> str:
@@ -126,11 +128,13 @@ def set_settings(board: Board, body: dict[str, Any]) -> None:
     at = B._clock(body.get("time") or "20:00")
     board.drive = {"auto": bool(body.get("auto")), "remind": bool(body.get("remind")), "time": at, "sent": board.drive["sent"] if at == board.drive["time"] else None,  # et nytt klokkeslett gjelder samme kveld
                    "lead": max(5, _minutes(body.get("lead") or 20, 90)), "light": entity(body.get("light"), "light"), "speaker": entity(body.get("speaker"), "media_player"), "phone": body.get("phone") if body.get("phone") in ("snart", "naa", "begge") else None,
-                   "places": body.get("places") is not False, "mode": body.get("mode") if body.get("mode") in ("bil", "sykkel", "gange") else "bil"}
+                   "places": body.get("places") is not False, "mode": body.get("mode") if body.get("mode") in ("bil", "buss", "sykkel", "gange") else "bil",
+                   "locate": body.get("locate") if body.get("locate") in LOCATE else None, "locate_who": [p["id"] for p in board.people if p["id"] in (body.get("locate_who") or [])], "maps": body.get("maps") if body.get("maps") in ("egen", "google", "waze") else "egen"}
 
 
 def forget_person(board: Board, ident: str) -> None:
     board.drivers = {k: v for k, v in board.drivers.items() if v["who"] != ident}
+    board.drive["locate_who"] = [i for i in board.drive["locate_who"] if i != ident]
     for t in board.trips.values():
         if (t.get("usual") or {}).get("who") == ident:
             t["usual"] = None
@@ -235,4 +239,18 @@ def leaving(board: Board, events: list[dict[str, Any]], before: datetime, now: d
                 continue
             if before < leave - timedelta(minutes=minutes) <= now:
                 out.append((name, e))
+    return out
+
+
+def to_locate(board: Board, events: list[dict[str, Any]], before: datetime, now: datetime) -> list[tuple[dict[str, Any], str]]:
+    """Avtalene som nærmer seg, og hvem det skal sjekkes for: den som har avtalen, og den som kjører."""
+    d, out = board.drive, []
+    if not d["locate"] or not d["places"]:
+        return []
+    for e in events:
+        if not _timed(e) or e.get("private") or e.get("school") or not e.get("place") or (e.get("trip") or {}).get("gone"):
+            continue
+        start = datetime.fromisoformat(e["start"])
+        if before < start - timedelta(minutes=d["locate"]) <= now < start:
+            out += [(e, i) for i in d["locate_who"] if i in e["people"] or i == (e.get("trip") or {}).get("who")]
     return out

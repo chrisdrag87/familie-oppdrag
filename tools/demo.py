@@ -469,7 +469,7 @@ PARENT_BOARD = {
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date"), now().date()), "countdown/auto": lambda b: BOARD.set_count(b.get("on")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
     "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
-    "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "marks": lambda b: setattr(BOARD, "marks", bool(b["on"])), "cook": lambda b: BOARD.cook.update(on=b["on"], lead=b["lead"]), "cook/try": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
+    "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "drive/locate": lambda b: None, "marks": lambda b: setattr(BOARD, "marks", bool(b["on"])), "cook": lambda b: BOARD.cook.update(on=b["on"], lead=b["lead"]), "cook/try": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
 }
 PICTURES: list = list(range(5))
 CALENDARS = [{"id": "calendar.familien", "name": W("Familien"), "on": True, "private": False, "from": "google", "add": True, "change": True}, {"id": "calendar.jobb", "name": W("Jobb"), "on": True, "private": True, "from": "caldav", "add": True, "change": False},
@@ -510,6 +510,10 @@ def place_search(b) -> list[dict]:
 
 def place_travel(b) -> dict:
     mode, k = b.get("mode") or BOARD.drive["mode"], places.key(b["place"])
+    if mode == "buss":
+        at = datetime.fromisoformat(b["start"])
+        leave, there = at - timedelta(minutes=32), at - timedelta(minutes=7)
+        return {"mode": mode, "name": b["place"], "leave": leave.isoformat(), "arrive": there.isoformat(), "min": 25, "legs": [{"mode": "buss", "line": "4", "from": "Fjellhaug", "at": (leave + timedelta(minutes=5)).isoformat()}], "walk": places.before_start(leave.isoformat(), at)}
     km = 2 + sum(map(ord, k)) % 70 / 10
     known = BOARD.places.setdefault(k, {"name": b["place"]})
     known[mode] = {"min": round(km * {"bil": 1.7, "sykkel": 4, "gange": 12}[mode]) + 1, "km": round(km, 1)}
@@ -623,7 +627,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply({"code": "pin_kreves", "message": "Tast PIN-koden på nytt."}, 401)
                     GATE["until"] = time.monotonic() + 300
                     res = PARENT_BOARD[name[7:]](body)
-                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
+                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "can_locate": [p["id"] for p in BOARD.people if not p.get("kid")], "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
                 return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str, list, dict)) else 0))
             except engine.EngineError as err:

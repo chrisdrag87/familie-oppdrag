@@ -12,6 +12,8 @@
 - **Enklere å få opp tavla.** Den åpnes uten innlogging på nettverket hjemme når du setter opp på nytt. Du kan ta bort krysset, og eldre oppsett endres ikke. [Les om sikkerheten](docs/SIKKERHET.md#familietavla).
 - **Middag til en annen tid.** Flytt middagen én dag, eller fast på en ukedag, for eksempel når noen trener. [Slik virker det](docs/TAVLA.md#middag-til-en-annen-tid).
 - **Varsel til den som lager mat.** Tavla regner ut når middagen må i gang, og sier fra på telefonen hvis dere vil. [Slik virker det](docs/TAVLA.md#varsel-til-den-som-lager-mat).
+- **Fra der telefonen er.** Få et varsel om når du må dra, regnet fra der du er, med en knapp som åpner veibeskrivelsen. Av til dere slår det på. [Slik virker det](docs/TAVLA.md#fra-der-telefonen-er).
+- **Reisetid med buss, bane og tog.** Se hvilken avgang dere må ta for å rekke avtalen.
 - **Adresse og reisetid.** Få forslag mens du skriver adressen, og se hvor lang tid turen tar og når dere bør gå. [Slik virker det](docs/TAVLA.md#adresse-og-reisetid).
 - **Barn med to hjem.** Velg annenhver uke eller annenhver helg, og legg inn unntak. Tavla viser når barnet kommer. [Slik virker det](docs/TAVLA.md#barn-med-to-hjem).
 - **Hver sin telefon.** Velg telefon til hver person, og få varsel når dere må gå.

@@ -56,6 +56,8 @@ Integrasjonen har ingen egen server og samler ikke inn noe. Tavla henter dette, 
 | Avganger i andre land | [Transitous](https://transitous.org/) | Det samme |
 | Forslag til adresser | Entur i Norge, [Transitous](https://transitous.org/) i andre land | Det dere skriver i adressefeltet, og omtrentlig sted |
 | Reisetid | Adressen søkes opp som over. Ruta kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html) | Punktet dere skal til, og punktet hjemme rundet av til rundt hundre meter |
+| Reisetid med buss | Entur i Norge, Transitous i andre land | Det samme, og når dere skal være framme |
+| Reisetid fra der telefonen er (av til dere slår det på) | FOSSGIS, eller Entur og Transitous for buss | Hvor telefonen er, rundet av til rundt hundre meter, og punktet dere skal til |
 | Tømmedager i Trondheim | Trondheim Renholdsverk | Adressen du søker opp |
 | Skoleferier i Norge | skoleruta.com | Kommunen eller fylket |
 | Skoleferier og røde dager i andre land | [OpenHolidays API](https://www.openholidaysapi.org/) | Landet og regionen |
@@ -63,7 +65,7 @@ Integrasjonen har ingen egen server og samler ikke inn noe. Tavla henter dette, 
 
 Skoleferiene sjekkes én gang i uka så lenge de står under **Hentes av seg selv**. Omtrentlig sted er rundet av til rundt ti kilometer. Alle ser også IP-adressen din, som ved vanlig nettbruk. Trykker du **Åpne i kart** på en avtale, åpnes adressen i Google Maps.
 
-Adresseforslag og reisetid kan slås av under **Foreldre → Ut døra**. Posisjonen til telefonene blir aldri brukt til dette.
+Adresseforslag og reisetid kan slås av under **Foreldre → Ut døra**. Posisjonen til en telefon brukes bare når dere har slått på **Regn ut fra der telefonen er**, bare for dem dere har valgt, og bare rett før en avtale med adresse. Den vises ikke på tavla, lagres ikke av Familie-oppdrag, og sendes uten navn. Trykker noen **Veibeskrivelse**, åpnes adressen i kartet på telefonen.
 
 Navn, hva avtalene heter, beskjeder, bilder og oppdrag blir aldri sendt til disse tjenestene. Beskjeder du sender til en telefon, går gjennom Home Assistant-appen.
 

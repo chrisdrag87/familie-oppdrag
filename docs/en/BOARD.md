@@ -173,9 +173,21 @@ Twenty minutes before, the countdown appears on the board. When ten minutes are 
 
 Start typing in the field **Address or place** on an event, and suggestions appear as you type. You can write the number first or last. If you choose only a street, add the number afterwards.
 
-Tap the event and **Work out the travel time**, or **Set up the trip**. The board shows how long it takes from home by car, by bike or on foot, and suggests when to leave, with five extra minutes. The time does not include traffic. Buses are not included yet.
+Tap the event and **Work out the travel time**, or **Set up the trip**. The board shows how long it takes from home by car, by bike or on foot, and suggests when to leave, with five extra minutes. The time does not include traffic. If you choose **Bus**, you see which departure to take to arrive five minutes early.
 
 The search goes to Entur in Norway and [Transitous](https://transitous.org/sources) in other countries. Travel time comes from [FOSSGIS](https://routing.openstreetmap.de/about.html), with maps from [OpenStreetMap](https://www.openstreetmap.org/copyright). If something is wrong on the map, you can [fix it there](https://www.openstreetmap.org/fixthemap). They get what you type in the address field, roughly where you live, and the address you are going to, but not what the event is called or who it is for. All of it can be turned off under **Parents → Time to leave**.
+
+### From where the phone is
+
+Are you often somewhere else than home before an event? Choose **When should it be checked?** under **Parents → Time to leave → Work out from where the phone is**, and who it is for. This then happens before an event with an address:
+
+1. Home Assistant asks the phone where it is, for example an hour before.
+2. You get a notification with when to leave, and how long the trip takes from there. If you travel by bus, it names the departure.
+3. When it is time, the notification comes again. Tap **Directions** to open the map, or **I'm leaving now**.
+
+If you need to pick up the children first, the board includes stopping at home. **Map in the notification** chooses between the phone's own map, Google Maps and Waze. The **Directions** button is also in the regular notification when the event has an address.
+
+The phone needs the Home Assistant app with location turned on, and must be chosen under **Family → Phones**. If it does not answer, the last place the app reported is used. If there is no place at all, you get the regular notification. Tell the people it is for before you turn it on.
 
 ### Notification on the phone
 

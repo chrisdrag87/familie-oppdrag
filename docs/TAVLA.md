@@ -174,9 +174,21 @@ Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen,
 
 Begynn å skrive i feltet **Adresse eller sted** på en avtale, så kommer forslagene mens dere skriver. Dere kan skrive nummeret først eller sist. Velger dere bare en gate, skriver dere nummeret etterpå.
 
-Trykk på avtalen og **Regn ut reisetiden**, eller **Sett opp turen**. Tavla viser hvor lang tid det tar hjemmefra med bil, på sykkel eller til fots, og foreslår når dere må gå, med fem minutter ekstra. Tiden er uten kø. Buss er ikke med ennå.
+Trykk på avtalen og **Regn ut reisetiden**, eller **Sett opp turen**. Tavla viser hvor lang tid det tar hjemmefra med bil, på sykkel eller til fots, og foreslår når dere må gå, med fem minutter ekstra. Tiden er uten kø. Velger dere **Buss**, ser dere hvilken avgang dere må ta for å være framme fem minutter før.
 
 Søket går til Entur i Norge og [Transitous](https://transitous.org/sources) i andre land. Reisetiden kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html), med kart fra [OpenStreetMap](https://www.openstreetmap.org/copyright). Er noe feil på kartet, kan det [rettes der](https://www.openstreetmap.org/fixthemap). De får det dere skriver i adressefeltet, omtrent hvor dere bor, og adressen dere skal til, men ikke hva avtalen heter eller hvem den gjelder. Alt kan slås av under **Foreldre → Ut døra**.
+
+### Fra der telefonen er
+
+Er du ofte et annet sted enn hjemme før en avtale? Velg **Når skal det sjekkes?** under **Foreldre → Ut døra → Regn ut fra der telefonen er**, og hvem det gjelder. Da skjer dette før en avtale med adresse:
+
+1. Home Assistant spør telefonen hvor den er, for eksempel en time før.
+2. Du får et varsel med når du må dra, og hvor lang tid turen tar derfra. Reiser dere med buss, står avgangen der.
+3. Når det er på tide, kommer varselet på nytt. Trykk **Veibeskrivelse** for å åpne kartet, eller **Jeg drar nå**.
+
+Skal du hente barna først, tar tavla med turen innom hjemme. **Kart i varselet** velger mellom telefonens eget kart, Google Maps og Waze. Knappen **Veibeskrivelse** er også med i det vanlige varselet når avtalen har en adresse.
+
+Telefonen må ha Home Assistant-appen med posisjon slått på, og være valgt under **Familien → Telefoner**. Svarer den ikke, brukes det siste stedet appen meldte. Finnes det ikke noe sted, får du det vanlige varselet. Si fra til dem det gjelder før du slår det på.
 
 ### Varsel på telefonen
 

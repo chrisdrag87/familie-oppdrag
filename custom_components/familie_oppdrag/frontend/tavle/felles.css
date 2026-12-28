@@ -146,7 +146,7 @@ button.post, button.helt { display: block; width: 100%; }
 .ark { background: var(--flate); color: var(--blekk); width: 640px; max-width: 94%; max-height: 90%; overflow-y: auto; border-radius: 20px; padding: 26px 28px; }
 .ark .rad { margin-top: 18px; }
 .valg { display: flex; flex-wrap: wrap; margin: 14px -4px 0; }
-.valg button { min-height: 48px; padding: 0 16px; margin: 4px; border-radius: 12px; background: var(--bak); font-weight: 600; }
+.valg button { min-height: 48px; padding: 0 16px; margin: 4px; border-radius: 12px; background: var(--bak); font-weight: 600; } .valg button:disabled { opacity: .45; }
 .valg .paa { background: var(--valgt); color: var(--paavalgt); }
 .melding { position: fixed; z-index: 9; left: 50%; bottom: 96px; -webkit-transform: translateX(-50%); transform: translateX(-50%); max-width: calc(100% - 32px); min-height: 50px; padding: 11px 24px; border-radius: 26px; font-weight: 600; font-size: 18px; line-height: 1.25; text-align: center; background: #22343c; color: #fff; box-shadow: 0 6px 22px rgba(0,0,0,.28); }
 .mork .melding, .d-dognet .melding { background: #f3f1ff; color: #14162b; }

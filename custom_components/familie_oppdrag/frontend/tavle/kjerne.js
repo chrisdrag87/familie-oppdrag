@@ -818,17 +818,25 @@
     return boks;
   }
   function stedNokkel(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-  function reise(sted, mate) { var t = st.travel && st.travel[stedNokkel(sted)]; return t && t[mate || st.travel_mode] ? { name: t.name, min: t[mate || st.travel_mode].min, km: t[mate || st.travel_mode].km } : null; }
-  var MATE = { bil: 'med bil', sykkel: 'på sykkel', gange: 'til fots' };
-  function reiseTekst(r, mate) { return 'Ca. ' + (r.min < 60 ? r.min + ' min' : Math.floor(r.min / 60) + ' t ' + r.min % 60 + ' min') + ' ' + MATE[mate || st.travel_mode] + ', ' + String(r.km).replace('.', ',') + ' km'; }
+  var bussreiser = {};  // bussen avhenger av når dere skal være der, så svaret gjelder bare den ene avtalen
+  function reise(sted, mate, start) {
+    mate = mate || st.travel_mode; if (mate === 'buss') { return bussreiser[stedNokkel(sted) + '|' + start] || null; }
+    var t = st.travel && st.travel[stedNokkel(sted)]; return t && t[mate] ? { name: t.name, min: t[mate].min, km: t[mate].km } : null;
+  }
+  var MATE = { bil: 'med bil', sykkel: 'på sykkel', gange: 'til fots' }, KJORETOY = { buss: 'Buss', trikk: 'Trikk', bane: 'Bane', tog: 'Tog', bat: 'Båt', fly: 'Fly' };
+  function varer(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' t ' + m % 60 + ' min'; }
+  function reiseTekst(r, mate) {
+    if (r.legs) { return r.legs.map(function (l) { return (t_(KJORETOY[l.mode] || 'Buss') + ' ' + l.line).trim() + ' ' + kl(l.at); }).join(', ') + '. ' + t_('Framme kl. ' + kl(r.arrive)); }
+    return 'Ca. ' + varer(r.min) + ' ' + MATE[mate || st.travel_mode] + ', ' + String(r.km).replace('.', ',') + ' km';
+  }
   // Under adressen på en avtale: tiden hvis den er kjent, ellers en lenke som regner den ut
   function reiseRad(e) {
     if (!st.places_on || !e.place || e.private || e.all_day) { return null; }
-    var r = reise(e.place), b; if (r) { return h('span', { text: reiseTekst(r) }); }
-    b = h('button', { 'class': 'lenke', onclick: function () { b.disabled = true; b.textContent = t_('Regner ut …'); regnReise(e.place, st.travel_mode, function () { if (ark) { tegn(); } }, function (m) { b.disabled = false; b.textContent = t_('Regn ut reisetiden'); si(m, true); }); }, text: 'Regn ut reisetiden' }); return b;
+    var r = reise(e.place, null, e.start), b; if (r) { return r.legs ? h('span', { raa: reiseTekst(r) }) : h('span', { text: reiseTekst(r) }); }
+    b = h('button', { 'class': 'lenke', onclick: function () { b.disabled = true; b.textContent = t_('Regner ut …'); regnReise(e.place, st.travel_mode, function () { if (ark) { tegn(); } }, function (m) { b.disabled = false; b.textContent = t_('Regn ut reisetiden'); si(m, true); }, e.start); }, text: 'Regn ut reisetiden' }); return b;
   }
-  function regnReise(sted, mate, ferdig, feilet) {
-    call('place/travel', { place: sted, mode: mate }).then(function (j) { ta(j); ferdig(j.added); }, function (x) { feilet(x.message); });
+  function regnReise(sted, mate, ferdig, feilet, start) {
+    call('place/travel', { place: sted, mode: mate, start: start }).then(function (j) { if (mate === 'buss') { bussreiser[stedNokkel(sted) + '|' + start] = j.added; } ta(j); ferdig(j.added); }, function (x) { feilet(x.message); });
   }
 
   function avtaleArk() {

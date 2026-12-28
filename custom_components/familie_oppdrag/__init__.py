@@ -197,6 +197,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             except EngineError as err:
                 _LOGGER.warning("Turen ble ikke tatt: %s", err.message)
             return
+        if action.startswith("FO_DRAR_"):
+            await hub.drives(action[8:])
+            return
         if action.startswith("FO_GATT_"):
             await hub.left(action[8:])
             return

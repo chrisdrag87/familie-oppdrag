@@ -12,6 +12,8 @@
 - **Easier to get the board up.** It opens without a login on your home network when you set up from scratch. You can untick it, and existing setups are not changed. [About security](docs/en/SECURITY.md#the-family-board).
 - **Dinner at another time.** Move dinner for one day, or every week on the same weekday, for example when somebody has training. [How it works](docs/en/BOARD.md#dinner-at-another-time).
 - **A notification to the person who cooks.** The board works out when dinner has to be started, and tells you on the phone if you want. [How it works](docs/en/BOARD.md#a-notification-to-the-person-who-cooks).
+- **From where the phone is.** Get a notification with when to leave, worked out from where you are, with a button that opens the directions. Off until you turn it on. [How it works](docs/en/BOARD.md#from-where-the-phone-is).
+- **Travel time by bus, tram and train.** See which departure to take to make it to the event.
 - **Address and travel time.** Get suggestions as you type the address, and see how long the trip takes and when to leave. [How it works](docs/en/BOARD.md#address-and-travel-time).
 - **Children with two homes.** Choose every two weeks or every other weekend, and add exceptions. The board shows when the child comes. [How it works](docs/en/BOARD.md#children-with-two-homes).
 - **Everyone's own phone.** Choose a phone for each person, and get a notification when you need to leave.

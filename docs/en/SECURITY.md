@@ -56,6 +56,8 @@ The integration has no server of its own and collects nothing. The board fetches
 | Departures in other countries | [Transitous](https://transitous.org/) | The same |
 | Address suggestions | Entur in Norway, [Transitous](https://transitous.org/) in other countries | What you type in the address field, and your approximate location |
 | Travel time | The address is looked up as above. The route comes from [FOSSGIS](https://routing.openstreetmap.de/about.html) | The point you are going to, and your home rounded to about a hundred metres |
+| Travel time by bus | Entur in Norway, Transitous in other countries | The same, and when you need to be there |
+| Travel time from where the phone is (off until you turn it on) | FOSSGIS, or Entur and Transitous for buses | Where the phone is, rounded to about a hundred metres, and the point you are going to |
 | Collection days in Trondheim | Trondheim Renholdsverk | The address you search for |
 | School holidays in Norway | skoleruta.com | The municipality or county |
 | School and public holidays in other countries | [OpenHolidays API](https://www.openholidaysapi.org/) | The country and region |
@@ -63,7 +65,7 @@ The integration has no server of its own and collects nothing. The board fetches
 
 School holidays are checked once a week, as long as they are listed under **Updated by itself**. The approximate location is rounded to about ten kilometres. They all see your IP address, as with any use of the web. If you press **Open in maps** on an event, the address is opened in Google Maps.
 
-Address suggestions and travel time can be turned off under **Parents → Time to leave**. The location of the phones is never used for this.
+Address suggestions and travel time can be turned off under **Parents → Time to leave**. The location of a phone is only used when you have turned on **Work out from where the phone is**, only for the people you have chosen, and only shortly before an event with an address. It is not shown on the board, not stored by Familie-oppdrag, and sent without a name. If someone taps **Directions**, the address opens in the map on the phone.
 
 Names, event titles, messages, photos and chores are never sent to these services. Messages you send to a phone go through the Home Assistant app.
 

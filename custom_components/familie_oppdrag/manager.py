@@ -374,6 +374,9 @@ class Manager:
     def phones(self) -> int:
         return len(_services(self.options.get(CONF_NOTIFY)))
 
+    def parent_phones(self) -> list[str]:
+        return list(_services(self.options.get(CONF_NOTIFY)))
+
     def child_phones(self, kid: Kid) -> list[str]:
         chosen = self.chosen_phones.get(kid.key)  # valgt på tavla
         return [chosen] if chosen and self.hass.services.has_service("notify", chosen) else list(_services(kid.options.get(CONF_CHILD_NOTIFY)))
