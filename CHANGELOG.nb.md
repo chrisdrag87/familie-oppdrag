@@ -12,6 +12,8 @@
 - **Enklere å få opp tavla.** Den åpnes uten innlogging på nettverket hjemme når du setter opp på nytt. Du kan ta bort krysset, og eldre oppsett endres ikke. [Les om sikkerheten](docs/SIKKERHET.md#familietavla).
 - **Middag til en annen tid.** Flytt middagen én dag, eller fast på en ukedag, for eksempel når noen trener. [Slik virker det](docs/TAVLA.md#middag-til-en-annen-tid).
 - **Varsel til den som lager mat.** Tavla regner ut når middagen må i gang, og sier fra på telefonen hvis dere vil. [Slik virker det](docs/TAVLA.md#varsel-til-den-som-lager-mat).
+- **Posten.** Skriv postnummeret, så viser tavla hvilke dager posten kommer. Det virker i Norge, Sverige og Finland. Andre steder velger dere dagene selv. [Slik virker det](docs/TAVLA.md#posten).
+- **Enklere Ut døra.** Alle turene står i én liste, og alt om en tur settes på ett sted.
 - **Merkedager** som julaften, nyttårsaften, morsdag og farsdag står i kalenderen. Kan slås av.
 - **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
 - **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.

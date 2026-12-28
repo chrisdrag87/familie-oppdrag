@@ -79,7 +79,7 @@ window.DRAKT = (function () {
     ikoner: true,
     idag: function (T) {
       var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false; }).length;
-      var H = smal ? 420 + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0)));
+      var H = smal ? 420 + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));
       var s = scene(T, w, H, v), v0 = st.weather.now, m = st.dinners[v.dag], husk = T.husk(v), ned = st.countdowns[0];
       // Plassen under huset deles: bussen tar det den trenger, og middagen får resten
       var plass = hoy - H - 76 - (hoy >= 850 ? 28 : 14), buss = T.busskort(plass, bredt ? 0 : smal ? 4 : 3);

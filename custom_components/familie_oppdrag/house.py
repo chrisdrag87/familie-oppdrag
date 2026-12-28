@@ -19,8 +19,10 @@ KINDS: dict[str, dict[str, Any]] = {
     "vask": {"name": "Vaskemaskinen", "task": "Henge opp klesvasken", "words": r"vaskemaskin|klesvask|washing|washer|laundry", "power": (20, 6, 5)},
     "tork": {"name": "Tørketrommelen", "task": "Brette tørt tøy", "words": r"tørketrommel|torketrommel|tørretumbler|toerretumbler|dryer|tumble", "power": (80, 15, 5)},
     "avfall": {"name": "Dunkene", "task": "Sette ut dunkene", "words": "", "power": None},
+    "post": {"name": "Posten", "task": "Hente posten", "words": "", "power": None},
     "annet": {"name": "", "task": "", "words": "", "power": None},
 }
+OWN = ("avfall", "post")  # tavla vet selv når, uten sensor
 RUN = {"on", "run", "running", "in_use", "inuse", "active", "started", "in_progress", "program_running", "washing", "wash", "main_wash", "pre_wash", "prewash", "rinsing", "rinse", "spinning", "spin", "drying", "dry", "cooling", "cooling_down", "heating"}
 END = {"finished", "finish", "end", "ended", "complete", "completed", "done", "program_ended", "program_finished", "ferdig"}
 IDLE = {"off", "idle", "ready", "standby", "stop", "stopped", "inactive", "not_running", "power_off"}
@@ -104,16 +106,30 @@ def bins(rule: dict[str, Any], days: list[str], now: datetime) -> bool:
     return False
 
 
+def post(rule: dict[str, Any], days: list[str], now: datetime) -> bool:
+    """Posten kan hentes fra klokka 15 de dagene den kommer, og ut kvelden."""
+    today = now.date().isoformat()
+    due = today in days and 15 <= now.hour < 21
+    if due and rule.get("day") != today:
+        rule["day"] = today
+        signal(rule, now.isoformat())
+        return True
+    if not due and (rule.get("ready") or rule.get("asked")):
+        settle(rule)
+        return True
+    return False
+
+
 def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
     kind = body.get("kind")
     if kind not in KINDS:
         raise EngineError("ugyldig", "Velg hva huset skal følge med på.")
     old = next((r for r in rules if r["id"] == body.get("id")), None)
     entity = str(body.get("entity") or "") or None
-    if kind == "avfall" or (body.get("manual") and not entity):  # uten sensor sier familien fra selv
+    if kind in OWN or (body.get("manual") and not entity):  # uten sensor sier familien fra selv
         entity = None
-        if kind == "avfall" and any(r["kind"] == "avfall" and r is not old for r in rules):
-            raise EngineError("finnes", "Dunkene følges med på fra før.")
+        if kind in OWN and any(r["kind"] == kind and r is not old for r in rules):
+            raise EngineError("finnes", f"{KINDS[kind]['name']} følges med på fra før.")
     elif not re.fullmatch(r"(?:sensor|binary_sensor|input_boolean|switch)\.\w+", entity or ""):
         raise EngineError("mangler_sensor", "Velg hva i Home Assistant det gjelder.")
     name = re.sub(r"\s+", " ", str(body.get("name") or KINDS[kind]["name"])).strip()[:40]
@@ -128,7 +144,7 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
         rules.append(old)
     if old.get("entity") != entity or old.get("kind") != kind:
         old.update(dict.fromkeys(STATE))
-    ask = bool(body.get("ask", old.get("ask"))) and (entity is not None or kind == "avfall")  # uten sensor er det en voksen som sier fra
+    ask = bool(body.get("ask", old.get("ask"))) and (entity is not None or kind in OWN)  # uten sensor er det en voksen som sier fra
     if old.get("asked") and not ask:
         old.update(ready=old["asked"], asked=None)
     old.update(kind=kind, name=name, entity=entity, ask=ask)

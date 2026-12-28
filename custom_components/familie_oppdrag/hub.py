@@ -29,7 +29,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cook, doubles, feed, groceries, house, pictures, recipes, school, transport, trips, waste
+from . import cook, doubles, feed, groceries, house, mail, pictures, recipes, school, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -66,6 +66,7 @@ class Hub:
         self._trips: dict[str, tuple[float, list[dict[str, Any]]]] = {}  # holdeplass: når den skal hentes igjen, og avgangene
         self._running: dict[str, asyncio.Task] = {}
         self._waste_next = 0.0
+        self._mail_next = 0.0
         media = dict(hass.config.media_dirs)
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
         self._sent = 0.0
@@ -294,6 +295,52 @@ class Hub:
                     out[(self._iso(e.start)[:10], (e.summary or "Avfall").strip())] = None
             return [{"date": d, "name": n} for d, n in sorted(out)]
         return await self._cached(f"events-avfall-{first}-{days}", EVENTS_SECONDS * 30, get)
+
+    # ---------- posten ----------
+    async def _mail_fetch(self, country: str, code: str) -> list[str]:
+        return mail.read(country, await self._get(mail.request(country, code), transport.HEADERS[transport.TRANSITOUS], mail.SERVICES[country]))
+
+    async def _mail_refresh(self) -> None:
+        have, today = dict(self.board.mail), dt_util.now().date()
+        try:
+            found = await self._mail_fetch(have["country"], have["code"])
+        except EngineError:  # dagene fra sist gjelder så lenge
+            self._mail_next = time.monotonic() + RETRY_SECONDS * 6
+            return
+        if (self.board.mail["country"], self.board.mail["code"]) == (have["country"], have["code"]):
+            old = [d for d in self.board.mail["days"] if (today - timedelta(days=14)).isoformat() < d < found[0]]
+            self._mail_next = time.monotonic() + WASTE_SECONDS
+            if old + found != self.board.mail["days"]:
+                self.board.mail["days"] = old + found
+                await self.save()
+
+    def _mail_days(self, first: date, count: int) -> list[str]:
+        if self.board.mail["code"] and self._mail_next <= time.monotonic() and "post" not in self._running:
+            self._background("post", self._mail_refresh())
+        return mail.days(self.board.mail, first, count, self.board.public)
+
+    def _mail_view(self, monday: date, now: datetime) -> dict[str, Any]:
+        today = now.date().isoformat()
+        return {"days": self._mail_days(monday, 14), "today": now.hour < mail.UNTIL and today in self._mail_days(now.date(), 1) and "post" not in self.board.done.get(today, [])}
+
+    def _mail_settings(self, today: date) -> dict[str, Any]:
+        have = self.board.mail
+        return {"lookup": mail.SERVICES.get(self.hass.config.country or "NO"), "code": have["code"], "from": mail.SERVICES.get(have["country"]), "plan": mail.turned(have["plan"], today) if have["plan"] else None, "next": self._mail_days(today, 21)[:3]}
+
+    async def _set_mail(self, name: str, b: dict[str, Any]) -> None:
+        empty = {"country": None, "code": None, "days": [], "plan": None}
+        if name == "mail/code":
+            country = self.hass.config.country or "NO"
+            if country not in mail.SERVICES:
+                raise EngineError("ugyldig", "Velg dagene selv.")
+            code = mail.read_code(country, b.get("code"))
+            self.board.mail = {**empty, "country": country, "code": code, "days": await self._mail_fetch(country, code)}
+            self._mail_next = time.monotonic() + WASTE_SECONDS
+        elif name == "mail/plan":
+            self.board.mail = {**empty, "plan": mail.read_plan(b.get("weeks"), dt_util.now().date())}
+        else:
+            self.board.mail = empty
+        await self.save()
 
     def _target(self, people: list[str]) -> str:
         """Kalenderen en ny avtale havner i: personens egen når det bare gjelder én, ellers en felles.
@@ -539,7 +586,7 @@ class Hub:
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
+            "waste": pickups, "pickup": soon, "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -555,7 +602,7 @@ class Hub:
                 "calendars": [{"id": e, "name": self.name(e)} for e in self._entities(CONF_CALENDARS)],
                 "all_calendars": self._all_calendars(), "hidden": hidden, "guide": self.board.guide, "feed": self._feed_view(),
                 "schools": [{k: s[k] for k in ("id", "kind", "label", "people", "offer")} for s in self.board.schools],
-                "house": self._house_view(), "marks": self.board.marks, "count": self.board.count_view(dt_util.now().date()), "phone_list": self._phone_list(),
+                "house": self._house_view(), "mail": self._mail_settings(now.date()), "marks": self.board.marks, "count": self.board.count_view(dt_util.now().date()), "phone_list": self._phone_list(),
                 "cook": {"on": self.board.cook["on"], "lead": self.board.cook["lead"], "phones": self.mgr.phones(), "missing": [p["name"] for p in self.board.people if not p.get("kid") and not self._phones_of(p)]},
                 "drive": {**{k: v for k, v in self.board.drive.items() if k != "sent"}, "phones": self.mgr.phones(), "voice": bool(self.hass.states.async_entity_ids("tts")),
                           "lights": self._choices("light"), "speakers": self._choices("media_player")},
@@ -907,9 +954,15 @@ class Hub:
 
     async def _tick_house(self, now: datetime) -> None:
         await self._read_house()
+        await self._tick_mail(now)
         if rule := next((r for r in self.board.house if r["kind"] == "avfall"), None):
             before = {r["id"] for r in self.board.house if r.get("ready")}
             await self._house_changed(before, house.bins(rule, [x["date"] for x in await self._waste(now.date(), 2)], now))
+
+    async def _tick_mail(self, now: datetime) -> None:
+        if rule := next((r for r in self.board.house if r["kind"] == "post"), None):
+            before = {r["id"] for r in self.board.house if r.get("ready")}
+            await self._house_changed(before, house.post(rule, self._mail_days(now.date(), 1), now))
 
     async def _house_changed(self, before: set[str], changed: bool) -> None:
         if not changed:
@@ -925,7 +978,7 @@ class Hub:
             if rule.get("asked"):
                 names = [n for n, _ in who]
                 tell.append({
-                    "title": rule["name"] if rule["kind"] in ("annet", "avfall") else f"{rule['name']} er ferdig",
+                    "title": rule["name"] if rule["kind"] in ("annet", *house.OWN) else f"{rule['name']} er ferdig",
                     "message": f"Skal «{who[0][1]}» legges ut til {', '.join(names[:-1]) + ' og ' + names[-1] if len(names) > 1 else names[0]}?",
                     "data": {"tag": tag, "group": "familie_oppdrag", "url": "/familietavla", "clickAction": "/familietavla",
                              "actions": [{"action": f"FO_HUS_{rule['id']}", "title": "Legg ut"}, {"action": f"FO_HUN_{rule['id']}", "title": "Ikke nå", "destructive": True}]}})
@@ -956,7 +1009,7 @@ class Hub:
 
     def _house_now(self) -> list[dict[str, Any]]:
         """Det som venter på noen nå, og som et barn har fått som oppdrag. Dunkene står på tavla fra før."""
-        return [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in self.board.house if r.get("ready") and r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))]
+        return [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in self.board.house if r.get("ready") and r["kind"] not in house.OWN and any(t["active"] for _, t in self._house_tasks(r["id"]))]
 
     def _house_view(self) -> dict[str, Any]:
         registry = er.async_get(self.hass)
@@ -964,7 +1017,7 @@ class Hub:
                   for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and (e.hidden_by or e.platform == DOMAIN))]  # tavlas egne sensorer har ikke noe her å gjøre
         rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if any(t["active"] for _, t in self._house_tasks(r["id"])) else None, "asked": r.get("asked"), "ask": bool(r.get("ask")), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
                   "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
-        return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k == "avfall" else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "phones": self.mgr.phones(), "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
+        return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k in house.OWN else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "phones": self.mgr.phones(), "post": bool(self.board.mail["code"] or self.board.mail["plan"]), "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
 
     async def _save_house(self, b: dict[str, Any], user_id: str | None) -> None:
         """Lagre det huset skal følge med på, og gi oppdraget til barna som er valgt."""
@@ -1267,6 +1320,8 @@ class Hub:
             return await self._stop_search(b.get("text"))
         if name == "stop/routes":
             return await self._stop_routes(b.get("stop"))
+        if name in ("mail/code", "mail/plan", "mail/off"):
+            return await self._set_mail(name, b)
         if name == "waste/search":
             return waste.read_trv_search(await self._get(waste.trv_search(b.get("text")), transport.HEADERS[transport.TRANSITOUS], "Trondheim Renholdsverk"))
         if name in ("picture", "picture/delete"):

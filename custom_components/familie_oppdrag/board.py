@@ -121,6 +121,7 @@ class Board:
         self.looks: dict[str, str] = dict(data.get("looks", {}))  # barn som har valgt sitt eget
         self.stops: list[dict[str, Any]] = list(data.get("stops", []))  # holdeplasser
         self.waste: dict[str, Any] = {"address": None, "items": [], "plans": [], "colors": {}, **data.get("waste", {})}
+        self.mail: dict[str, Any] = {"country": None, "code": None, "days": [], "plan": None, **data.get("mail", {})}  # når posten kommer
         self.remind: dict[str, Any] = {"on": False, "time": "19:00", "sent": None, **data.get("remind", {})}  # varsel kvelden før tømming
         self.show: dict[str, Any] = {"on": False, "after": 5, "every": 20, "night": False, "from": "23:00", "to": "06:00", **data.get("show", {})}  # når ingen bruker tavla
         self.schools: list[dict[str, Any]] = list(data.get("schools", []))  # hvor skoleruta ble hentet, så neste kan hentes av seg selv
@@ -136,7 +137,7 @@ class Board:
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:

@@ -110,7 +110,7 @@ Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken 
 | **Kalendere** | Velg kalendere, og få tavla i kalenderen på telefonen |
 | **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger. Feriene telles ned av seg selv, men kan fjernes én og én, eller slås av |
 | **Husk og beskjeder** | Ting som skal være med, én gang eller hver uke, og beskjeder til familien |
-| **Buss og avfall** | Holdeplasser og tømmedager |
+| **Buss, post og avfall** | Holdeplasser, dagene posten kommer, og tømmedager |
 | **Ut døra** | Hvem som kjører, og nedtellingen når dere må gå |
 | **Familien** | Hvem som bor her, barnehage eller skole, og skoletider |
 | **Bilder** | Bilder når ingen bruker tavla, og mørk skjerm om natta |
@@ -131,6 +131,14 @@ Tavla husker hvor ruta kom fra, og ser etter ny én gang i uka. Sjekk alltid mot
 ### Buss, trikk, tog og båt
 
 Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere går dit. Da viser tavla når dere må gå. I Norge kommer tidene fra Entur, og i andre land fra Transitous. Dekningen i andre land varierer.
+
+### Posten
+
+Skriv postnummeret under **Foreldre → Buss, post og avfall**. Da står det en liten konvolutt i kalenderen de dagene posten kommer, og **Posten kommer i dag** på tavla den dagen. Trykk på den når posten er hentet.
+
+- **Norge, Sverige og Finland:** dagene hentes fra Posten, PostNord og Posti to ganger i døgnet. Bare postnummeret sendes dit.
+- **Andre land:** velg ukedagene selv. Kommer posten på ulike dager annenhver uke, kan dere velge det. På røde dager vises den ikke.
+- **La barna hente den:** legg til **Når posten skal hentes** under **Huset følger med**. Oppdraget dukker opp klokka 15 de dagene posten kommer.
 
 ### Hvem kjører?
 

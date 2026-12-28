@@ -109,7 +109,7 @@ def board_pictures(b):
         p.click(f".taster >> text={k}")
     p.click(f".taster >> text={W('Åpne')}")
     parents = []
-    for tab in ("Godkjenn", "Ferie og fri" if LANG != "en" else "Husk og beskjeder", "Buss og avfall"):
+    for tab in ("Godkjenn", "Ferie og fri" if LANG != "en" else "Husk og beskjeder", "Buss, post og avfall"):
         p.click(f".foreldre nav >> text={W(tab)}")
         parents.append(grab(p))
     p.click(f".foreldre nav >> text={W('Familien')}")

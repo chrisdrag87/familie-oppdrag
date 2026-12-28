@@ -270,7 +270,6 @@
  "Åpne Ferie og fri": "Åbn Ferie og fri",
  "Søpla": "Skraldet",
  "Få tømmedagene på tavla, og et varsel kvelden før.": "Få skraldedagene på tavlen og en påmindelse aftenen før.",
- "Åpne Buss og avfall": "Åbn Bus og affald",
  "Bussen": "Bussen",
  "Søk opp holdeplassen. Tavla viser når dere må gå.": "Find stoppestedet. Tavlen viser, hvornår I skal gå.",
  "Fire utseender å velge mellom.": "Fire udseender at vælge imellem.",
@@ -474,7 +473,6 @@
  "Godkjenn": "Godkend",
  "Ferie og fri": "Ferie og fri",
  "Husk og beskjeder": "Husk og beskeder",
- "Buss og avfall": "Bus og affald",
  "Bilder": "Billeder",
  "Utseende": "Udseende",
  "Tast PIN-koden på nytt.": "Indtast PIN-koden igen.",
@@ -997,7 +995,6 @@
  "Slutt å følge med": "Hold op med at holde øje",
  "Oppdraget er tatt bort.": "Opgaven er taget væk.",
  "Oppdraget ligger klart nå.": "Opgaven ligger klar nu.",
- "Dunkene følges med på fra før.": "Skraldespandene holdes der allerede øje med.",
  "Det er plass til {0}.": "Der er plads til {0}.",
  "Fant ikke oppdraget.": "Fandt ikke opgaven.",
  "Får ikke kontakt med {0} nå.": "Kan ikke få forbindelse til {0} nu.",
@@ -1172,7 +1169,8 @@
  "_land": {
   "DK": {
    "Hent skoleruta, eller fyll inn dagene fra barnehagen. Røde dager kommer av seg selv.": "Læg ferierne fra skolen og børnehaven ind. Helligdage kommer af sig selv."
-  }
+  },
+  "Når posten skal hentes": null
  },
  "Ut døra": "Ud ad døren",
  "Hvem kjører?": "Hvem kører?",
@@ -1271,5 +1269,29 @@
  "Varsel når ingen kjører": "Besked når ingen kører",
  "På telefonen kvelden før": "På telefonen aftenen før",
  "Spør hvem som kjører barna": "Spørg hvem der kører børnene",
- "Når avtalen har en adresse og bare er for barna": "Når aftalen har en adresse og kun er for børnene"
+ "Når avtalen har en adresse og bare er for barna": "Når aftalen har en adresse og kun er for børnene",
+ "Buss, post og avfall": "Bus, post og affald",
+ "Åpne Buss, post og avfall": "Åbn Bus, post og affald",
+ "Posten": "Posten",
+ "kommer i dag": "kommer i dag",
+ "Posten kommer": "Posten kommer",
+ "Posten er hentet.": "Posten er hentet.",
+ "Hente posten": "Hente posten",
+ "Oppdraget kommer klokka 15 de dagene posten blir levert.": "Opgaven kommer klokken 15 de dage, posten bliver leveret.",
+ "Hvilke dager kommer posten?": "Hvilke dage kommer posten?",
+ "Annenhver uke er ulik": "Hver anden uge er forskellig",
+ "Ingen dager ennå": "Ingen dage endnu",
+ "Deretter {0}": "Derefter {0}",
+ "Fra {0}, postnummer {1}": "Fra {0}, postnummer {1}",
+ "Posten er fjernet fra tavla.": "Posten er fjernet fra tavlen.",
+ "Postnummer": "Postnummer",
+ "Posten er på tavla.": "Posten er på tavlen.",
+ "Skriv postnummeret, så viser tavla hvilke dager posten kommer.": "Skriv postnummeret, så viser tavlen hvilke dage posten kommer.",
+ "Velg dagene selv": "Vælg selv dagene",
+ "Velg dagene selv.": "Vælg selv dagene.",
+ "Sjekk postnummeret.": "Tjek postnummeret.",
+ "Fant ingen leveringsdager for det postnummeret.": "Fandt ingen leveringsdage for det postnummer.",
+ "Velg minst én dag.": "Vælg mindst én dag.",
+ "{0} følges med på fra før.": "{0} følges i forvejen.",
+ "Når posten skal hentes": "Når posten skal hentes"
 }

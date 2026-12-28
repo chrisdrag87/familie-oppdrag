@@ -281,7 +281,12 @@
   function dunkNavn(l) { return stor(ogListe(l.map(function (a) { return liten(a.name); }))); }
   /* Det som hentes i dag og i morgen, samlet for hver dag */
   function hentes() { var i = iso(naa()); return [i, iso(pluss(naa(), 1))].map(function (d) { var l = (st.pickup || []).filter(function (a) { return a.date === d; }); return l.length ? { idag: d === i, dunker: l, fet: dunkNavn(l), tekst: d === i ? 'hentes i dag' : 'hentes i morgen' } : null; }).filter(Boolean); }
-  function avfallRad(dag, klasse) { var l = st.waste.filter(function (a) { return a.date === dag; }); return l.length ? h('div', { 'class': klasse + ' medDunk', title: dunkNavn(l) + ' hentes' }, l.map(dunk).concat([h('span', { text: dunkNavn(l) })])) : null; }
+  // Posten: en konvolutt på dagene i kalenderen, og en linje den dagen den kommer. Et trykk sier at den er hentet
+  function brev() { var s = h('span', { 'class': 'brev', title: 'Posten kommer' }); s.innerHTML = '<svg viewBox="0 0 28 20" aria-hidden="true"><rect x="1.500" y="1.500" width="25" height="17" rx="3" fill="#fff" stroke="#c8372d" stroke-width="2.500"/><path d="M3 4l11 8 11-8" fill="none" stroke="#c8372d" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return s; }
+  function posten() { return st.mail && st.mail.today ? [{ fet: 'Posten', tekst: 'kommer i dag', post: true }] : []; }
+  function postHentet() { st.mail.today = false; tegn(); gjor('remember/done', { date: iso(naa()), id: 'post', done: true }, 'Posten er hentet.'); }
+  function avfallRad(dag, klasse) { var r = dunkRad(dag, klasse), kommer = st.mail && st.mail.days.indexOf(dag) >= 0; if (!kommer) { return r; } if (r) { r.insertBefore(brev(), r.firstChild); return r; } return h('div', { 'class': klasse + ' barepost' }, [brev()]); }
+  function dunkRad(dag, klasse) { var l = st.waste.filter(function (a) { return a.date === dag; }); return l.length ? h('div', { 'class': klasse + ' medDunk', title: dunkNavn(l) + ' hentes' }, l.map(dunk).concat([h('span', { text: dunkNavn(l) })])) : null; }
   function huset() { return (st.house || []).map(function (x) { return { fet: x.name, tekst: x.kind === 'annet' ? 'trenger noen' : 'er ferdig', hus: true }; }); }
   // Er det mange, samles de på én linje, så resten av tavla får plass
   function husetKort() { var l = huset(); return l.length > 2 ? [{ fet: l.length + ' oppdrag klare', tekst: '', hus: true }] : l; }
@@ -301,16 +306,16 @@
   }
   function info(b) {  // dunker, beskjeder og nedtelling, med bildet i samme kolonne som huskelista
     var p = b.m && st.people.filter(function (x) { return x.name === b.m.who; })[0];
-    return h(b.m ? 'button' : 'p', { 'class': 'info', onclick: function () { if (b.m) { visBeskjed(b.m); } } }, [h('span', { 'class': 'infobilde' }, b.dunker ? b.dunker.slice(0, 2).map(dunk) : b.dager !== undefined ? [h('span', { 'class': 'dagtall', text: String(b.dager) })] : p ? [hode(p)] : [h('span', { 'class': 'hodet alle', 'aria-hidden': 'true', text: '!' })]), h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])]);
+    return h(b.m || b.post ? 'button' : 'p', { 'class': 'info', onclick: function () { if (b.m) { visBeskjed(b.m); } else if (b.post) { postHentet(); } } }, [h('span', { 'class': 'infobilde' }, b.post ? [brev()] : b.dunker ? b.dunker.slice(0, 2).map(dunk) : b.dager !== undefined ? [h('span', { 'class': 'dagtall', text: String(b.dager) })] : p ? [hode(p)] : [h('span', { 'class': 'hodet alle', 'aria-hidden': 'true', text: '!' })]), h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])]);
   }
-  function infoer(ned) { return hentes().concat(st.messages.map(somInfo)).concat(ned ? [{ fet: ned.name, tekst: 'om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager'), dager: ned.days }] : []); }
+  function infoer(ned) { return posten().concat(hentes()).concat(st.messages.map(somInfo)).concat(ned ? [{ fet: ned.name, tekst: 'om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager'), dager: ned.days }] : []); }
   function somInfo(x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; }
-  function beskjed(b, klasse) { var trykk = b.m || b.hus; return h(trykk ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : b.hus ? function () { bytt('oppdrag'); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (trykk ? ' trykkbar' : '') + (b.hus ? ' hus1' : '') }, (b.dunker || []).map(dunk).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
+  function beskjed(b, klasse) { var trykk = b.m || b.hus || b.post; return h(trykk ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : b.post ? postHentet : b.hus ? function () { bytt('oppdrag'); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (trykk ? ' trykkbar' : '') + (b.hus ? ' hus1' : '') + (b.post ? ' medpost' : '') }, (b.post ? [brev()] : (b.dunker || []).map(dunk)).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
 
   function idagSide() {
     var n = naa(), sent = n.getHours() >= 20, imorgen = dagvalg === null ? sent : dagvalg, d = pluss(n, imorgen ? 1 : 0), dag = iso(d);
     var w = st.weather.now, mid = middagEtter(dag), husk = st.pack[dag] || [], ned = st.countdowns[0];
-    var avfall = hentes();
+    var avfall = posten().concat(hentes());
     // Etter middag er det sekken til i morgen som teller
     var huskI = !imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : dag;
     husk = st.pack[huskI] || [];
@@ -957,7 +962,7 @@
 
   // Det draktene bygger med
   T = {
-    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
+    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, fjernMiddag: fjernMiddag, ryddVarer: ryddVarer, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
@@ -978,7 +983,7 @@
     /* Det som gjenstår av dagen, tidligst først */
     videre: function (dag, erIdag) { var n = naa().getTime(); return avtaler(dag).filter(function (e) { return e.all_day || !erIdag || Date.parse(e.end) > n; }).sort(function (a, b) { return a.all_day !== b.all_day ? (a.all_day ? -1 : 1) : a.start < b.start ? -1 : 1; }); },
     husk: function (v) { var n = naa(), i = !v.imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : v.dag; return { dag: i, tittel: i === iso(n) ? 'Husk i dag' : 'Husk til i morgen', liste: st.pack[i] || [] }; },
-    beskjeder: function () { return husetKort().concat(hentes()).concat(st.messages.map(somInfo)); }
+    beskjeder: function () { return husetKort().concat(posten()).concat(hentes()).concat(st.messages.map(somInfo)); }
   };
 
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });

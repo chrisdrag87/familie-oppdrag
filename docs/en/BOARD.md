@@ -110,7 +110,7 @@ The recipe and the photo are stored in your own Home Assistant, for your own use
 | **Calendars** | Choose calendars, and get the board in your phone's calendar |
 | **Holidays** | Get school holidays, fill in the nursery's days, add other days off, and make countdowns. Holidays count down automatically, but you can remove them one by one, or turn it off |
 | **Reminders** | Things to bring, once or every week, and messages to the family |
-| **Bus and bins** | Stops and collection days |
+| **Bus, post and bins** | Stops, the days post is delivered, and collection days |
 | **Time to leave** | Who is driving, and the countdown when you need to leave |
 | **Family** | Who lives here, nursery or school, and school hours |
 | **Photos** | Photos when nobody is using the board, and a dark screen at night |
@@ -130,6 +130,14 @@ The board remembers where the dates came from, and looks for new ones once a wee
 ### Bus, tram, train and ferry
 
 Search for the stop, choose the lines you care about, and enter how long it takes you to walk there. The board then shows when you need to leave. The times come from Entur in Norway, and from [Transitous](https://transitous.org/) in other countries. Coverage varies, so try your own stop.
+
+### The post
+
+Enter your postcode under **Parents → Bus, post and bins**. A small envelope is shown in the calendar on the days post is delivered, and **The post arrives today** on the board that day. Tap it when the post is in.
+
+- **Norway, Sweden and Finland:** the days come from Posten, PostNord and Posti, twice a day. Only the postcode is sent.
+- **Other countries:** choose the weekdays yourself. If the days are different every other week, you can choose that. It is not shown on public holidays.
+- **Let the children get it:** add **When the post needs fetching** under **The house keeps an eye out**. The chore appears at 3 pm on the days post is delivered.
 
 ### Who is driving?
 
