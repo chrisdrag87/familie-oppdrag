@@ -69,7 +69,7 @@ You set the usual time under **the gear → Family board**.
 ![The recipe for a dinner, and one step at a time in large text](../img/en/tavla-oppskrift.png)
 
 1. Tap a day on the **Dinner** tab, and choose **Get the recipe from a website**. You can also paste the link straight into the field for the dish.
-2. Paste the link and press **Get**. The recipe becomes the dinner for that day. This is easiest on a phone, where you can copy the link straight from the page.
+2. Paste the link and press **Get**. The day you tapped is already chosen. Press the button, for example **Add for Wednesday**. You can choose more days, or another one. Nothing is added until you press it. This is easiest on a phone, where you can copy the link straight from the page.
 3. Tap the dinner to see the recipe.
 
 The recipe is remembered under **Our dishes**. Next time, tap a day and choose it by its photo. You can also collect recipes without choosing a day: press **Get a recipe** at the top, and choose the day whenever you like.

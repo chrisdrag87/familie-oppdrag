@@ -109,3 +109,10 @@ def test_a_decimal_comma_does_not_split_the_item():
     split = importlib.import_module("fo_recipes.groceries").split
     assert split("1,5 l melk, brød og 0,5 agurk") == ["1,5 l melk", "brød", "0,5 agurk"]
     assert split("melk,brød") == ["melk", "brød"] and split("2,ost") == ["2", "ost"]
+
+
+def test_marks_for_bold_text_are_removed():
+    page = '<script type="application/ld+json">{"@type":"Recipe","name":"Grateng","recipeIngredient":["*2 ss* smør","1 dl melk"],"recipeInstructions":["**Hvit saus:** Smelt smøret.","**Stek i 30 minutter**, midt i ovnen.","Se [tipset](https://eksempel.no/tips) vårt"]}</script>'
+    found = recipes.from_page(page, "https://eksempel.no/x")
+    assert [s["text"] for s in found["steps"]] == ["Hvit saus: Smelt smøret.", "Stek i 30 minutter, midt i ovnen.", "Se tipset vårt"]
+    assert not any("*" in str(x) for x in found["lines"])

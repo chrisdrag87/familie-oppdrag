@@ -145,6 +145,9 @@ def plain(value: Any) -> str:
     text = re.sub(r"<\s*(?:br|/p|/li|/div)\b[^>]*>", "\n", str(value or ""), flags=re.IGNORECASE)
     text = html.unescape(html.unescape(re.sub(r"<[^>]{0,2000}>", "", text)))
     text = re.sub(r"[\u200b-\u200f\u2028-\u202e\ufeff\u00ad]", "", text)
+    text = re.sub(r"\*{2,}|_{2,}|(?m:^#{1,6} )", "", text)  # noen sider har med tegnene for fet skrift og overskrifter
+    text = re.sub(r"\*(\S[^*\n]*?\S)\*", r"\1", text)
+    text = re.sub(r"\[([^\]\n]{1,200})\]\(https?://[^)\s]{1,500}\)", r"\1", text)
     return re.sub(r"[^\S\n]+", " ", text).strip()
 
 

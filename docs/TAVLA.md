@@ -69,7 +69,7 @@ Den vanlige tiden setter dere under **tannhjulet → Familietavla**.
 ![Oppskriften på en middag, og ett steg om gangen i stor skrift](img/tavla-oppskrift.png)
 
 1. Trykk på en dag på fanen **Middag**, og velg **Hent oppskrift fra Matprat eller en annen side**. Dere kan også lime lenken rett inn i feltet for retten.
-2. Lim inn lenken og trykk **Hent**. Oppskriften blir middagen den dagen. Det er lettest på telefonen, der du kan kopiere lenken rett fra siden.
+2. Lim inn lenken og trykk **Hent**. Dagen dere trykket på, er ferdig valgt. Trykk på knappen, for eksempel **Legg den til onsdag**. Dere kan velge flere dager, eller en annen. Ingenting legges inn før dere trykker. Det er lettest på telefonen, der du kan kopiere lenken rett fra siden.
 3. Trykk på middagen for å se oppskriften.
 
 Oppskriften huskes under **Rettene våre**. Neste gang trykker dere på en dag og velger den på bildet. Dere kan også samle oppskrifter uten å velge dag: trykk **Hent oppskrift** øverst, og velg dagen når dere vil.
