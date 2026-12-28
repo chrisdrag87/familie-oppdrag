@@ -4,25 +4,69 @@
 
 ## 0.8.0
 
-- **Who is driving?** Choose a driver for each event, for one day or every week. A red car with a question mark shows that nobody has said yes. The evening before, the parents are asked on their phones, with the button **I'll drive**. They are also told when someone has to be in two places at once. [How it works](docs/en/BOARD.md#who-is-driving).
-- **Time to leave.** The board counts down when you need to go, and shows what to bring. It works for school too, and mentions rain or snow. A light can flash, and a speaker can say it. There is an event for your own automations. [How it works](docs/en/BOARD.md#when-you-need-to-leave).
-- **Recipes.** Paste the link to a recipe, and it sits on the dinner. Choose the number of servings, add the items to the shopping list (they can go again if you change dinner), and cook one step at a time in large text, with a timer. You can also paste the text. [How it works](docs/en/BOARD.md#recipes).
-- **The house keeps an eye out.** The chore appears by itself when the dishwasher, washing machine or tumble dryer is done, when the bins go out, or when another sensor says so. Without a sensor, you put it out yourselves with two taps. Whoever is first gets it. [How it works](docs/en/BOARD.md#the-house-keeps-an-eye-out).
-- **A photo of the chore**, if you want one. Off by default, and turned on for one chore at a time. The photo can be taken on the board, comes in the notification, and is deleted when you have answered. [How it works](docs/en/BOARD.md#a-photo-of-the-chore).
-- **Easier to get the board up.** It opens without a login on your home network when you set up from scratch. You can untick it, and existing setups are not changed. [About security](docs/en/SECURITY.md#the-family-board).
-- **Dinner at another time.** Move dinner for one day, or every week on the same weekday, for example when somebody has training. [How it works](docs/en/BOARD.md#dinner-at-another-time).
-- **A notification to the person who cooks.** The board works out when dinner has to be started, and tells you on the phone if you want. [How it works](docs/en/BOARD.md#a-notification-to-the-person-who-cooks).
-- **From where the phone is.** Get a notification with when to leave, worked out from where you are, with a button that opens the directions. Off until you turn it on. [How it works](docs/en/BOARD.md#from-where-the-phone-is).
-- **Travel time by bus, tram and train.** See which departure to take to make it to the event.
-- **Address and travel time.** Get suggestions as you type the address, and see how long the trip takes and when to leave. [How it works](docs/en/BOARD.md#address-and-travel-time).
-- **Children with two homes.** Choose every two weeks or every other weekend, and add exceptions. The board shows when the child comes. [How it works](docs/en/BOARD.md#children-with-two-homes).
-- **Everyone's own phone.** Choose a phone for each person, and get a notification when you need to leave.
-- **The post.** Enter your postcode, and the board shows which days post is delivered. It works in Norway, Sweden and Finland. Elsewhere, you choose the days yourself. [How it works](docs/en/BOARD.md#the-post).
-- **A simpler Time to leave.** All trips are in one list, and everything about a trip is set in one place.
-- **Empty the list.** The whole shopping list can be emptied with one tap and the parents' PIN.
+The biggest release so far. The board now helps you get there on time: who is driving, when to leave, and how long the trip takes. Recipes go straight onto the dinner, and chores appear by themselves when the machine is done.
+
+**Upgrading from an older version?** Read [When you upgrade](#when-you-upgrade-to-080) at the bottom.
+
+### Calendar and trips
+
+- **Who is driving?** Choose a driver for an event, for one day or every week. A red car with a question mark shows that nobody has said yes. The evening before, the parents are asked on their phones, with the button **I'll drive**. They are also told when someone has to be in two places at once. [How it works](docs/en/TRIPS.md#who-is-driving)
+- **Time to leave.** The board counts down when you need to go, and shows what to bring. It works for school too, and mentions rain or snow. A light can flash, and a speaker can say it. [How it works](docs/en/TRIPS.md#when-you-need-to-leave)
+- **Address and travel time.** Get suggestions as you type the address, and see at once how long the trip takes by car, bus, bike or on foot. By bus, you see which departure to take. [How it works](docs/en/TRIPS.md#address-and-travel-time)
+- **From where the phone is.** If you are at work before an event, the board can work it out from where you are, and tell you when to leave. The notification opens directions in Apple Maps, Google Maps or Waze. Off until you turn it on. [How it works](docs/en/TRIPS.md#from-where-the-phone-is)
+- **Children with two homes.** Choose every two weeks or every other weekend, which day you switch, and exceptions for holidays. The board shows when the child comes. [How it works](docs/en/BOARD.md#children-with-two-homes)
+- **The post.** See which days post is delivered. The days are looked up in Norway, Sweden and Finland, and elsewhere you choose them yourselves. [How it works](docs/en/BOARD.md#the-post)
 - **Special days** such as Christmas Eve, New Year's Eve, Mother's Day and Father's Day are in the calendar. Can be turned off.
-- **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md).
-- **Upgrading:** nothing changes until you tap an event or choose the new look.
+- **Countdowns** to holidays can be removed one by one, or turned off. A birthday that has passed counts down to next year.
+- **Private calendars.** It is clearer whether a calendar is shown, only shows "Busy", or is hidden.
+
+### Dinner and shopping list
+
+- **Recipes.** Paste the link to a recipe, or paste the text. Choose the number of servings, and cook one step at a time in large text, with a timer. [How it works](docs/en/BOARD.md#recipes)
+- **A notification to the person who cooks.** The board knows how long the dish takes and when you eat, so it can say when to start. Off until you turn it on. [How it works](docs/en/BOARD.md#a-notification-to-the-person-who-cooks)
+- **Dinner at another time.** Move dinner for one day, or every week on the same weekday. The timeline shows who is busy when. [How it works](docs/en/BOARD.md#dinner-at-another-time)
+- **The items follow the dinner.** If you change or remove a dinner, its items can leave the shopping list too. Anything you wrote yourselves stays.
+- **Empty the list** with one tap and the parents' PIN.
+- **A better shopping list.** More items land on the right shelf, and amounts from recipes are rounded to something you can buy.
+
+### Children and chores
+
+- **The house keeps an eye out.** The chore appears by itself when the dishwasher, washing machine or tumble dryer is done, when the bins go out, when the post is to be fetched, or when another sensor says so. Without a sensor, you put it out yourselves with two taps. Whoever is first gets it. [How it works](docs/en/BOARD.md#the-house-keeps-an-eye-out)
+- **Ask the parents first.** If you want to decide whether the chore goes out, you get a notification with two buttons: put it out, or not now.
+- **A photo of the chore**, if you want one. Off by default, and turned on for one chore at a time. The photo can be taken on the board, comes in the notification, and is deleted when you have answered. [How it works](docs/en/BOARD.md#a-photo-of-the-chore)
+
+### Notifications
+
+- **Everyone's own phone.** Choose a phone for each person, so notifications go to the person they are for.
+- **A notification when you need to leave**, with a button to say you have left, and one for directions. Off until you turn it on. [How it works](docs/en/TRIPS.md#notification-on-the-phone)
+
+### Looks
+
+- **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md)
+
+### Fixed
+
+- Windows no longer jump to the top when you tap something further down.
+- While Home Assistant starts, you see an ordinary message instead of a technical error, and what you wrote is sent when it is ready.
+- A holiday in the family's own calendar and the school holiday on the same day are shown once, even when they have different names for each child.
+- Events from the board never end up in a calendar that only shows "Busy".
+
+### For your own automations
+
+- The events `familie_oppdrag_ut_dora` and `familie_oppdrag_huset`, and the action `familie_oppdrag.chore_ready`. [Examples](docs/en/BOARD.md#the-house-keeps-an-eye-out)
+
+### When something does not work
+
+- **Diagnostics.** Download diagnostics from the integration, and attach the file when you [report it](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Our part has only counts and choices, no names, addresses or events.
+
+### When you upgrade to 0.8.0
+
+- Everything you have added comes along. Still, take a [backup](docs/en/BACKUP.md) first, as you should before every update.
+- **New from the start:** the special days in the calendar, and address suggestions and travel time. When you type an address, or open an event with an address, it is looked up with Entur or Transitous, and the route is worked out by FOSSGIS. This can be turned off under **Parents → Time to leave**. [See what is sent](docs/en/SECURITY.md#what-is-fetched-from-the-internet)
+- **Off until you turn it on:** all new notifications, the location of the phone, and photos of chores.
+- **Not changed for you:** who has to log in, the guard on the screens, and the look. Only new setups get the board open without a login on the home network, and the guard off from the start. [About security](docs/en/SECURITY.md#the-family-board)
+- If you download a version older than 0.8.0 again, Marketplace may not find the file. If so, get it from [the releases page](https://github.com/chrisdrag87/familie-oppdrag/releases).
+- The notifications are tested on a real iPhone. On Android they are made according to the Home Assistant app's documentation, but not tested on a real phone yet. Please tell us how it goes.
 
 ## 0.7.0
 

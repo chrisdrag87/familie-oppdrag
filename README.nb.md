@@ -45,7 +45,9 @@ Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voks
 - **I dag:** hvem som er hjemme, hva som skjer, middagen, neste buss, søpla og det som skal være med i morgen.
 - **Kalender:** synk begge veier med Google, eller bruk iCloud eller en kalender på tavla. Skolen forsvinner av seg selv på fridager og røde dager. Skriv «Tannlege Alex fredag 14:30», så fylles resten ut. Trykk på en avtale for å se adresse og beskrivelse.
 - **Hvem kjører:** velg sjåfør til fotballtreningen. Har ingen sagt ja, får foreldrene spørsmål kvelden før.
-- **Ut døra:** tavla teller ned når dere må gå, og viser hva som skal med. Et lys kan blinke, og en høyttaler kan si fra.
+- **Rekke det:** skriv adressen, og se hvor lang tid turen tar med bil, buss, sykkel eller til fots. Tavla teller ned når dere må gå, og viser hva som skal med.
+- **Varsel når du må dra:** regnet fra der du er, med veibeskrivelsen ett trykk unna.
+- **Barn med to hjem:** tavla vet hvem som er her, og når barnet kommer.
 - **Middag og handleliste:** velg rett, og legg varene rett på lista, sortert slik butikken deres er.
 - **Huset følger med:** når oppvaskmaskinen er ferdig, dukker oppdraget opp hos barna av seg selv.
 - **Oppskrifter:** lim inn lenken, velg antall porsjoner, og lag maten ett steg om gangen i stor skrift.
@@ -54,13 +56,15 @@ Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voks
 
 ![Kalender, middag, handleliste og bildevisning](docs/img/tavla-faner.png)
 
+![Reisetiden i skjemaet for avtalen, og varselet på telefonen når det er på tide å dra](docs/img/tavla-reise.png)
+
 ![Valg av sjåfør, og nedtellingen når det er på tide å gå](docs/img/tavla-ut-dora.png)
 
 Det finnes [fem utseender](docs/UTSEENDER.md), og de gjelder barnas sider og foreldresiden også. Huset er det dere ser i denne veiledningen:
 
 ![Huset, Kjøleskapet, Fargene, Døgnet og Tidslinja](docs/img/tavla-utseender.png)
 
-**[Kom i gang med tavla](docs/TAVLA.md)** · [Kalendere](docs/KALENDERE.md) · [Nettbrett og skjerm på veggen](docs/NETTBRETT.md)
+**[Kom i gang med tavla](docs/TAVLA.md)** · [Rekke det](docs/TURER.md) · [Kalendere](docs/KALENDERE.md) · [Nettbrett og skjerm på veggen](docs/NETTBRETT.md)
 
 ## Oppdrag og ukepenger
 
@@ -146,6 +150,7 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 |---|---|
 | [Installasjon](docs/INSTALL.md) | Marketplace, voksne, varsler, PIN og barnets side |
 | [Familietavla](docs/TAVLA.md) | Oppsett steg for steg, alle fanene, og det foreldrene styrer |
+| [Rekke det](docs/TURER.md) | Sjåfør, nedtelling, reisetid og varsel når dere må dra |
 | [Kalendere](docs/KALENDERE.md) | Google, iCloud, synk med telefonene, og tavla i telefonens kalender |
 | [Utseender](docs/UTSEENDER.md) | De fem utseendene, dag og kveld |
 | [Nettbrett og skjerm på veggen](docs/NETTBRETT.md) | iPad, Android, gamle nettbrett, og hvordan dere passer på batteriet |
@@ -178,7 +183,7 @@ Se [Når siden ikke åpner seg](docs/NETTBRETT.md#når-siden-ikke-åpner-seg).
 </details>
 <details><summary><b>Jeg får ikke varsler</b></summary>
 
-Sjekk navnet på varseltjenesten i **tannhjulet** på integrasjonen. Du finner det under **Utviklerverktøy → Handlinger** ved å søke på `notify.mobile_app`. Skriv det uten `notify.` foran, og med komma mellom flere telefoner.
+Åpne Home Assistant-appen på telefonen, og gi den lov til å sende varsler. Velg så telefonen i **tannhjulet** på integrasjonen, under **Voksne, tilgang og varsler**. Bruker dere tavla, velger dere også telefon til hver person under **Foreldre → Familien**.
 </details>
 <details><summary><b>Knappene i varselet gjør ingenting</b></summary>
 
@@ -204,9 +209,9 @@ Start Home Assistant på nytt og last siden på nytt. I appen: dra siden ned, el
 ## Personvern
 
 - Alt lagres i ditt eget Home Assistant. Varsler går gjennom Home Assistant-appen.
-- Tavla henter bussavganger, tømmedager og skoleferier fra nettet bare hvis du legger dem inn. Navn, avtaler, beskjeder og bilder blir aldri sendt dit. [Se nøyaktig hva som hentes](docs/SIKKERHET.md#hva-som-hentes-fra-nettet).
+- Tavla henter bussavganger, tømmedager og skoleferier fra nettet bare hvis du legger dem inn. Skriver du en adresse på en avtale, slås den opp for å finne reisetiden. Det kan slås av. Navn, hva avtalene heter, beskjeder og bilder blir aldri sendt dit. [Se nøyaktig hva som hentes](docs/SIKKERHET.md#hva-som-hentes-fra-nettet).
 - **Hjemme har barnets side ingen innlogging.** Alle på nettverket ditt kan se barnets fornavn, oppdrag og historikk, og melde oppdrag. De kan aldri godkjenne noe. Utenfra må man være logget inn i Home Assistant. Mer står på [sikkerhetssiden](docs/SIKKERHET.md).
-- **Familietavla krever innlogging**, til du selv åpner den for nettverket hjemme.
+- **Familietavla** kan åpnes uten innlogging på nettverket hjemme. Det er slått på når du setter opp på nytt, og du kan ta det bort. Utenfra kreves alltid innlogging, og alt som gjelder foreldrene, krever PIN.
 - De voksnes side krever både en Home Assistant-bruker og PIN, og begge deler kontrolleres på serveren.
 
 ## For utviklere
@@ -231,7 +236,7 @@ python3 tools/demo.py --sprak=en --land=US --valuta=USD
 | `tests/` | Kjør `python3 -m pytest -q` |
 | `tools/pictures.py` | Lager alle bildene her, bare med oppdiktet innhold |
 
-Feil og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues). Ta ikke med navn, bilder eller annet privat om barn. Endringene i hver utgave står i [CHANGELOG.nb.md](CHANGELOG.nb.md).
+Feil og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Legg gjerne ved diagnostikk fra integrasjonen, den har ingen navn eller adresser. Ta ikke med navn, bilder eller annet privat om barn. Endringene i hver utgave står i [CHANGELOG.nb.md](CHANGELOG.nb.md).
 
 ## Lisens
 

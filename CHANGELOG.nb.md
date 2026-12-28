@@ -4,25 +4,69 @@
 
 ## 0.8.0
 
-- **Hvem kjører?** Velg sjåfør på hver avtale, for én dag eller hver uke. En rød bil med spørsmålstegn viser at ingen har sagt ja. Kvelden før får foreldrene spørsmål på telefonen, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig. [Slik virker det](docs/TAVLA.md#hvem-kjører).
-- **Ut døra.** Tavla teller ned når dere må gå, og viser hva som skal være med. Det gjelder skolen også, og den sier fra om nedbør. Et lys kan blinke, og en høyttaler kan si det. Det finnes en hendelse til egne automasjoner. [Slik virker det](docs/TAVLA.md#når-dere-må-gå).
-- **Oppskrifter.** Lim inn lenken fra for eksempel Matprat, Godt, Meny eller Oda, så ligger oppskriften på middagen. Velg antall porsjoner, legg varene på handlelista (de kan bli med ut igjen hvis dere bytter middag), og lag maten ett steg om gangen i stor skrift, med klokke. Du kan også lime inn teksten. [Slik virker det](docs/TAVLA.md#oppskrifter).
-- **Huset følger med.** Oppdraget dukker opp av seg selv når oppvaskmaskinen, vaskemaskinen eller tørketrommelen er ferdig, når dunkene skal ut, eller når en annen sensor sier fra. Uten sensor legger dere det ut selv med to trykk. Den som er først, får det. [Slik virker det](docs/TAVLA.md#huset-følger-med).
-- **Bilde av oppdraget**, hvis dere vil. Av fra før, og slås på for ett oppdrag om gangen. Bildet kan tas på tavla, kommer i varselet, og slettes når dere har svart. [Slik virker det](docs/TAVLA.md#bilde-av-oppdraget).
-- **Enklere å få opp tavla.** Den åpnes uten innlogging på nettverket hjemme når du setter opp på nytt. Du kan ta bort krysset, og eldre oppsett endres ikke. [Les om sikkerheten](docs/SIKKERHET.md#familietavla).
-- **Middag til en annen tid.** Flytt middagen én dag, eller fast på en ukedag, for eksempel når noen trener. [Slik virker det](docs/TAVLA.md#middag-til-en-annen-tid).
-- **Varsel til den som lager mat.** Tavla regner ut når middagen må i gang, og sier fra på telefonen hvis dere vil. [Slik virker det](docs/TAVLA.md#varsel-til-den-som-lager-mat).
-- **Fra der telefonen er.** Få et varsel om når du må dra, regnet fra der du er, med en knapp som åpner veibeskrivelsen. Av til dere slår det på. [Slik virker det](docs/TAVLA.md#fra-der-telefonen-er).
-- **Reisetid med buss, bane og tog.** Se hvilken avgang dere må ta for å rekke avtalen.
-- **Adresse og reisetid.** Få forslag mens du skriver adressen, og se hvor lang tid turen tar og når dere bør gå. [Slik virker det](docs/TAVLA.md#adresse-og-reisetid).
-- **Barn med to hjem.** Velg annenhver uke eller annenhver helg, og legg inn unntak. Tavla viser når barnet kommer. [Slik virker det](docs/TAVLA.md#barn-med-to-hjem).
-- **Hver sin telefon.** Velg telefon til hver person, og få varsel når dere må gå.
-- **Posten.** Skriv postnummeret, så viser tavla hvilke dager posten kommer. Det virker i Norge, Sverige og Finland. Andre steder velger dere dagene selv. [Slik virker det](docs/TAVLA.md#posten).
-- **Enklere Ut døra.** Alle turene står i én liste, og alt om en tur settes på ett sted.
-- **Tøm lista.** Hele handlelista kan tømmes med ett trykk og PIN-koden til foreldrene.
+Den største utgaven så langt. Tavla hjelper dere nå med å rekke ting: hvem som kjører, når dere må gå, og hvor lang tid turen tar. Oppskrifter havner rett på middagen, og oppdrag dukker opp av seg selv når maskinen er ferdig.
+
+**Oppdaterer du fra en eldre utgave?** Les [Når dere oppdaterer](#når-dere-oppdaterer-til-080) nederst.
+
+### Kalender og turer
+
+- **Hvem kjører?** Velg sjåfør på en avtale, for én dag eller hver uke. En rød bil med spørsmålstegn viser at ingen har sagt ja. Kvelden før får foreldrene spørsmål på telefonen, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig. [Slik virker det](docs/TURER.md#hvem-kjører)
+- **Ut døra.** Tavla teller ned når dere må gå, og viser hva som skal være med. Det gjelder skolen også, og den sier fra om nedbør. Et lys kan blinke, og en høyttaler kan si det. [Slik virker det](docs/TURER.md#når-dere-må-gå)
+- **Adresse og reisetid.** Få forslag mens du skriver adressen, og se med en gang hvor lang tid turen tar med bil, buss, sykkel eller til fots. Med buss ser dere hvilken avgang dere må ta. [Slik virker det](docs/TURER.md#adresse-og-reisetid)
+- **Fra der telefonen er.** Er du på jobb før en avtale, kan tavla regne fra der du er, og si fra når du må dra. Varselet åpner veibeskrivelsen i Apple Kart, Google Maps eller Waze. Av til dere slår det på. [Slik virker det](docs/TURER.md#fra-der-telefonen-er)
+- **Barn med to hjem.** Velg annenhver uke eller annenhver helg, hvilken dag dere bytter, og unntak for ferier. Tavla viser når barnet kommer. [Slik virker det](docs/TAVLA.md#barn-med-to-hjem)
+- **Posten.** Se hvilke dager posten kommer. Dagene hentes i Norge, Sverige og Finland, og andre steder velger dere dem selv. [Slik virker det](docs/TAVLA.md#posten)
 - **Merkedager** som julaften, nyttårsaften, morsdag og farsdag står i kalenderen. Kan slås av.
-- **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
-- **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.
+- **Nedtellinger** til ferier kan fjernes én og én, eller slås av. En bursdag som har vært, teller ned til neste år.
+- **Private kalendere.** Dere velger tydeligere om en kalender skal vises, bare vise «Opptatt», eller være skjult.
+
+### Middag og handleliste
+
+- **Oppskrifter.** Lim inn lenken fra for eksempel Matprat, Godt, Meny eller Oda, eller lim inn teksten. Velg antall porsjoner, og lag maten ett steg om gangen i stor skrift, med klokke. [Slik virker det](docs/TAVLA.md#oppskrifter)
+- **Varsel til den som lager mat.** Tavla vet hvor lang tid retten tar, og når dere spiser. Derfor kan den si når maten må i gang. Av til dere slår det på. [Slik virker det](docs/TAVLA.md#varsel-til-den-som-lager-mat)
+- **Middag til en annen tid.** Flytt middagen én dag, eller fast på en ukedag. Tidslinja viser hvem som er opptatt når. [Slik virker det](docs/TAVLA.md#middag-til-en-annen-tid)
+- **Varene følger middagen.** Bytter dere middag eller tar den bort, kan varene bli med ut av handlelista. Det dere har skrevet selv, blir stående.
+- **Tøm lista** med ett trykk og PIN-koden til foreldrene.
+- **Bedre handleliste.** Flere varer havner i riktig hylle, og mengder fra oppskrifter rundes av til noe som kan kjøpes.
+
+### Barn og oppdrag
+
+- **Huset følger med.** Oppdraget dukker opp av seg selv når oppvaskmaskinen, vaskemaskinen eller tørketrommelen er ferdig, når dunkene skal ut, når posten skal hentes, eller når en annen sensor sier fra. Uten sensor legger dere det ut selv med to trykk. Den som er først, får det. [Slik virker det](docs/TAVLA.md#huset-følger-med)
+- **Spør foreldrene først.** Vil dere bestemme selv om oppdraget skal ut, får dere et varsel med **Legg ut** og **Ikke nå**.
+- **Bilde av oppdraget**, hvis dere vil. Av fra før, og slås på for ett oppdrag om gangen. Bildet kan tas på tavla, kommer i varselet, og slettes når dere har svart. [Slik virker det](docs/TAVLA.md#bilde-av-oppdraget)
+
+### Varsler
+
+- **Hver sin telefon.** Velg telefon til hver person, så går varslene til den de gjelder.
+- **Varsel når dere må gå**, med knappene **Vi har gått** og **Veibeskrivelse**. Av til dere slår det på. [Slik virker det](docs/TURER.md#varsel-på-telefonen)
+
+### Utseende
+
+- **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md)
+
+### Rettet
+
+- Vinduene hopper ikke lenger til toppen når dere trykker på noe langt nede.
+- Mens Home Assistant starter, står det en vanlig beskjed i stedet for en teknisk feil, og det dere skrev, blir sendt når den er klar.
+- Ferie i familiens egen kalender og skoleferien samme dag vises bare én gang, også når de heter noe forskjellig for hvert barn.
+- Avtaler fra tavla havner aldri i en kalender som bare viser «Opptatt».
+
+### Til egne automasjoner
+
+- Hendelsene `familie_oppdrag_ut_dora` og `familie_oppdrag_huset`, og handlingen `familie_oppdrag.chore_ready`. [Eksempler](docs/TAVLA.md#huset-følger-med)
+
+### Når noe ikke virker
+
+- **Feilrapport.** Last ned diagnostikk fra integrasjonen, og legg den ved når du [melder fra](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Vår del har bare antall og valg, ikke navn, adresser eller avtaler.
+
+### Når dere oppdaterer til 0.8.0
+
+- Alt dere har lagt inn, blir med videre. Ta likevel en [sikkerhetskopi](docs/BACKUP.md) først, slik dere bør før alle oppdateringer.
+- **Nytt fra start:** merkedagene i kalenderen, og adresseforslag og reisetid. Når dere skriver en adresse eller åpner en avtale med adresse, slås den opp hos Entur eller Transitous, og ruta regnes ut av FOSSGIS. Det kan slås av under **Foreldre → Ut døra**. [Se hva som sendes](docs/SIKKERHET.md#hva-som-hentes-fra-nettet)
+- **Av til dere slår det på:** alle nye varsler, posisjon fra telefonen, og bilde av oppdrag.
+- **Endres ikke hos dere:** hvem som må logge inn, vakten på skjermene og utseendet. Bare nye oppsett får tavla åpen uten innlogging på nettverket hjemme, og vakten av fra start. [Les om sikkerheten](docs/SIKKERHET.md#familietavla)
+- Laster dere ned igjen en eldre utgave enn 0.8.0, kan det hende Marketplace ikke finner filen. Hent den i så fall fra [siden med utgaver](https://github.com/chrisdrag87/familie-oppdrag/releases).
+- Varslene er prøvd på en ekte iPhone. På Android er de laget etter veiledningen til Home Assistant-appen, men ikke prøvd på en ekte telefon ennå. Si gjerne fra hvordan det går.
 
 ## 0.7.0
 

@@ -6,6 +6,7 @@
 |---|---|---|
 | Install and set up access | [Installation](en/INSTALL.md) | [Installasjon](INSTALL.md) |
 | The family board, step by step | [Family board](en/BOARD.md) | [Familietavla](TAVLA.md) |
+| Driver, countdown and travel time | [Get there on time](en/TRIPS.md) | [Rekke det](TURER.md) |
 | Google, iCloud and your phone | [Calendars](en/CALENDARS.md) | [Kalendere](KALENDERE.md) |
 | The five looks | [Looks](en/LOOKS.md) | [Utseender](UTSEENDER.md) |
 | Old tablets and wall screens | [Tablets](en/TABLET.md) | [Nettbrett](NETTBRETT.md) |

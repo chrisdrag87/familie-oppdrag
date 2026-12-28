@@ -4,6 +4,8 @@
 
 **English** · [Norsk](../TAVLA.md)
 
+**On this page:** [Get started](#get-started) · [The tabs](#the-tabs) · [Recipes](#recipes) · [What the parents control](#what-the-parents-control) · [Children with two homes](#children-with-two-homes) · [Who is driving, and when do you leave?](#who-is-driving-and-when-do-you-leave) · [The house keeps an eye out](#the-house-keeps-an-eye-out) · [When something does not work](#when-something-does-not-work)
+
 ## Get started
 
 It takes about ten minutes, and everything is done on the board.
@@ -22,7 +24,7 @@ It takes about ten minutes, and everything is done on the board.
 | Holidays and days off | Get the school holidays, or fill in the nursery's days |
 | The bins | Get the collection days on the board |
 | The bus | Search for your stop |
-| Look | Choose between four |
+| Look | Choose between five |
 
 The order is up to you, and you can skip what you don't need. Finally, put the board on a [tablet or on the wall](TABLET.md).
 
@@ -133,6 +135,8 @@ Search for the stop, choose the lines you care about, and enter how long it take
 
 ### Children with two homes
 
+![Every two weeks, switching via school, and the day of the switch in the calendar](../img/en/tavla-to-hjem.png)
+
 Open **Parents → Family → When the children are here**, and tap the child.
 
 - **Every two weeks:** choose even or odd weeks, and which day you switch. If you switch on Friday, Saturday or Sunday, the child comes before the week begins.
@@ -152,62 +156,13 @@ Enter your postcode under **Parents → Bus, post and bins**. A small envelope i
 - **Other countries:** choose the weekdays yourself. If the days are different every other week, you can choose that. It is not shown on public holidays.
 - **Let the children get it:** add **When the post needs fetching** under **The house keeps an eye out**. The chore appears at 3 pm on the days post is delivered.
 
-### Who is driving?
+### Who is driving, and when do you leave?
 
 ![Choosing a driver, and the countdown when it is time to leave](../img/en/tavla-ut-dora.png)
 
-Tap an event, and choose who is driving. A small car on the event shows the driver. If the car is red with a question mark, nobody has said yes.
+Choose a driver for your events, get a countdown when you need to leave, and see how long the trip takes by car, bus, bike or on foot. If you want, you get a notification on the phone, worked out from where you are.
 
-- **Every week:** choose the driver, and turn on **The same every time**. You can still pick someone else for a single day.
-- **Someone else:** write a name, for example Grandma. Choose **Goes alone** or **Not needed** when nobody has to drive.
-- **Get asked:** turn on **Ask who is driving the children** under **Parents → Time to leave**. It applies to events that are only for the children and have an address.
-- **The evening before:** the parents get a notification for each trip without a driver, with the button **I'll drive**. They are also told when someone has to be in two places at once.
-
-### When you need to leave
-
-Open **Parents → Time to leave**. Your trips are there, with when to leave, who is driving and what to bring. Tap a trip to change it, or **New trip** to choose school or an event. Everything is set in one place and applies every time. For school, the day's reminders are added by themselves. You can also tap the event on the board, and then **Set up the trip**.
-
-Twenty minutes before, the countdown appears on the board. When ten minutes are left, it fills the wall tablet, with everything to bring. Tap things as you pack them, and **We have left** when you go. Under **How the board tells you** on the same page you can change how early it starts, make a light flash, and have a speaker say it.
-
-### Address and travel time
-
-Start typing in the field **Address or place** on an event, and suggestions appear as you type. You can write the number first or last. If you choose only a street, add the number afterwards.
-
-When the place is chosen, the board works out the travel time by itself. Choose **Car**, **Bus**, **Bike** or **On foot**, and leave **Remind us to leave** on if you want a countdown. Everything can be changed later under **Set up the trip**. The board shows how long it takes from home by car, by bike or on foot, and suggests when to leave, with five extra minutes. The time does not include traffic. If you choose **Bus**, you see which departure to take to arrive five minutes early.
-
-The search goes to Entur in Norway and [Transitous](https://transitous.org/sources) in other countries. Travel time comes from [FOSSGIS](https://routing.openstreetmap.de/about.html), with maps from [OpenStreetMap](https://www.openstreetmap.org/copyright). If something is wrong on the map, you can [fix it there](https://www.openstreetmap.org/fixthemap). They get what you type in the address field, roughly where you live, and the address you are going to, but not what the event is called or who it is for. All of it can be turned off under **Parents → Time to leave**.
-
-### From where the phone is
-
-Are you often somewhere else than home before an event? Choose **When should it be checked?** under **Parents → Time to leave → Work out from where the phone is**, and who it is for. This then happens before an event with an address:
-
-1. Home Assistant asks the phone where it is, for example an hour before.
-2. You get a notification with when to leave, and how long the trip takes from there. If you travel by bus, it names the departure.
-3. When it is time, the notification comes again. Tap **Directions** to open the map, or **I'm leaving now**.
-
-If you need to pick up the children first, the board includes stopping at home. **Map in the notification** chooses between the phone's own map, Google Maps and Waze. The **Directions** button is also in the regular notification when the event has an address.
-
-The phone needs the Home Assistant app with location turned on, and must be chosen under **Family → Phones**. If it does not answer, the last place the app reported is used. If there is no place at all, you get the regular notification. Tell the people it is for before you turn it on.
-
-### Notification on the phone
-
-Turn on **Notification on the phone**, and those the trip concerns, and the driver, are told on their own phones. The notification has the button **We have left**. If none of them has a phone, it goes to the parents. Who has which phone is chosen under **Parents → Family**.
-
-The speaker needs a voice in Home Assistant, such as Piper or Google Translate.
-
-For your own automations, the event `familie_oppdrag_ut_dora` is sent with `phase` set to `snart` (when the countdown starts), `fem` (five minutes left) and `naa` (time to go). It also has `title`, `people`, `driver`, `leave`, `start` and `bring`, which is what has not been ticked:
-
-```yaml
-triggers:
-  - trigger: event
-    event_type: familie_oppdrag_ut_dora
-    event_data:
-      phase: fem
-actions:
-  - action: light.turn_on
-    target:
-      entity_id: light.hall
-```
+**[How to get there on time](TRIPS.md)**
 
 ### The house keeps an eye out
 
@@ -284,3 +239,13 @@ Add photos straight from your phone, or put them in the folder `familietavla` un
 ## Who is home?
 
 Choose a person from Home Assistant on each family member. If they are out, the board shows the place if they are in a zone you have made, otherwise only "Out". Without a chosen person, nothing is shown.
+
+## When something does not work
+
+- **The page looks old after an update:** restart Home Assistant, and reload the page. On a computer, press Ctrl and F5.
+- **The calendar is empty, or does not accept events:** see [Calendars](CALENDARS.md).
+- **The board does not open on the tablet:** see [Tablets and wall screens](TABLET.md).
+- **The notification does not come:** check that the phone is chosen under **Parents → Family → Phones**, and that the Home Assistant app is allowed to send notifications.
+- **The travel time is missing:** choose the address from the suggestions, and check that your home location is right in Home Assistant under **Settings → System → General**. The board does not guess when the place is not on the map, for example "At Ella's".
+
+If that does not help, you can [report it](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Attach diagnostics: **Settings → Devices & services → Familie-oppdrag**, press the three dots, and download. Our part has only counts and choices, never names, addresses or events.

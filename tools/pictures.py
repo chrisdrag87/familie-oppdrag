@@ -110,6 +110,7 @@ def board_pictures(b):
     pos = ((30, 40), (550, 40), (1070, 40), (290, 460), (810, 460))
     shots = [grab(board(b, look)) for look in ALL_LOOKS]
     sheet(b, "tavla-utseender.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:500px") for x, (l, y) in zip(shots, pos)), 1600, 880)
+    pos = ((40, 40), (820, 40), (40, 646), (820, 646))
     shots = [grab(board(b, tab=t)) for t in ("Kalender", "Middag", "Handleliste")]
     p = board(b, tab="Foreldre")
     for k in "2468":
@@ -202,9 +203,9 @@ def leaving_pictures():
             sheet(b, "tavla-oppskrift.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 645)
             p.close()
             p = board(b)
-            p.wait_for_selector(".hus1")
+            p.wait_for_selector(".klare")
             one = grab(p)
-            p.click(".hus1")
+            p.click(".klare")
             q = p.frame_locator("iframe.ramme")
             if q.locator(".klarna").count() == 0:
                 p.wait_for_timeout(900)

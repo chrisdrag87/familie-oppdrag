@@ -4,6 +4,8 @@
 
 **Norsk** · [English](en/BOARD.md)
 
+**På denne siden:** [Kom i gang](#kom-i-gang) · [Fanene](#fanene) · [Oppskrifter](#oppskrifter) · [Det foreldrene styrer](#det-foreldrene-styrer) · [Barn med to hjem](#barn-med-to-hjem) · [Hvem kjører, og når må dere gå?](#hvem-kjører-og-når-må-dere-gå) · [Huset følger med](#huset-følger-med) · [Når noe ikke virker](#når-noe-ikke-virker)
+
 ## Kom i gang
 
 Det tar rundt ti minutter, og alt gjøres på tavla.
@@ -22,7 +24,7 @@ Det tar rundt ti minutter, og alt gjøres på tavla.
 | Ferier og fridager | Henter skoleruta, eller fyller inn barnehagens dager |
 | Søpla | Får tømmedagene på tavla |
 | Bussen | Søker opp holdeplassen |
-| Velg utseende | Velger mellom fire |
+| Velg utseende | Velger mellom fem |
 
 Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt setter dere tavla på [nettbrettet eller veggen](NETTBRETT.md).
 
@@ -49,7 +51,7 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 ![En avtale med adresse og beskrivelse, og skjemaet for å endre den](img/tavla-avtale.png)
 
 - Skriv det som en setning: «Tannlege Alex fredag 14:30». Dag, tid og person fylles ut mens du skriver.
-- Legg til adresse og beskrivelse nederst, for eksempel hva som skal være med.
+- Legg til adresse og beskrivelse nederst, for eksempel hva som skal være med. Med adresse får dere [reisetiden](TURER.md#adresse-og-reisetid) med en gang.
 - Trykk på en avtale for å se den. **Endre** åpner alle valgene. På telefon kan du åpne adressen i kart.
 - For en ferie: trykk **Hele dagen**, og velg siste dag.
 - Ikke alle kalendere kan endres fra tavla. [Se hvilke](KALENDERE.md).
@@ -111,8 +113,8 @@ Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken 
 | **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger. Feriene telles ned av seg selv, men kan fjernes én og én, eller slås av |
 | **Husk og beskjeder** | Ting som skal være med, én gang eller hver uke, og beskjeder til familien |
 | **Buss, post og avfall** | Holdeplasser, dagene posten kommer, og tømmedager |
-| **Ut døra** | Hvem som kjører, og nedtellingen når dere må gå |
-| **Familien** | Hvem som bor her, barnehage eller skole, og skoletider |
+| **Ut døra** | [Hvem som kjører, nedtellingen, reisetid og varsler](TURER.md) |
+| **Familien** | Hvem som bor her, barnehage eller skole, når barna er her, og hvem som har hvilken telefon |
 | **Bilder** | Bilder når ingen bruker tavla, og mørk skjerm om natta |
 | **Utseende** | [Huset, Kjøleskapet, Fargene, Døgnet eller Tidslinja](UTSEENDER.md) |
 
@@ -134,6 +136,8 @@ Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere g
 
 ### Barn med to hjem
 
+![Annenhver uke med bytte via skolen, og byttedagen i kalenderen](img/tavla-to-hjem.png)
+
 Åpne **Foreldre → Familien → Når barna er her**, og trykk på barnet.
 
 - **Annenhver uke:** velg partallsuker eller oddetallsuker, og hvilken dag dere bytter. Bytter dere fredag, lørdag eller søndag, kommer barnet før uka begynner.
@@ -153,62 +157,13 @@ Skriv postnummeret under **Foreldre → Buss, post og avfall**. Da står det en 
 - **Andre land:** velg ukedagene selv. Kommer posten på ulike dager annenhver uke, kan dere velge det. På røde dager vises den ikke.
 - **La barna hente den:** legg til **Når posten skal hentes** under **Huset følger med**. Oppdraget dukker opp klokka 15 de dagene posten kommer.
 
-### Hvem kjører?
+### Hvem kjører, og når må dere gå?
 
 ![Valg av sjåfør, og nedtellingen når det er på tide å gå](img/tavla-ut-dora.png)
 
-Trykk på en avtale på tavla, og velg hvem som kjører. En liten bil på avtalen viser sjåføren. Er bilen rød med et spørsmålstegn, har ingen sagt ja.
+Velg sjåfør på avtalene, få en nedtelling når dere må gå, og se hvor lang tid turen tar med bil, buss, sykkel eller til fots. Vil dere, kommer det varsel på telefonen, regnet fra der du er.
 
-- **Hver uke:** velg sjåføren, og slå på **Det samme hver gang**. Dere kan fortsatt velge en annen for én dag.
-- **Noen andre:** skriv et navn, for eksempel Bestemor. Velg **Går selv** eller **Trengs ikke** når ingen må kjøre.
-- **Få spørsmål:** slå på **Spør hvem som kjører barna** under **Foreldre → Ut døra**. Det gjelder avtaler som bare er for barna, og som har en adresse.
-- **Kvelden før:** foreldrene får et varsel for hver tur uten sjåfør, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig.
-
-### Når dere må gå
-
-Åpne **Foreldre → Ut døra**. Der står turene deres, med når dere må gå, hvem som kjører og hva som skal være med. Trykk på en tur for å endre den, eller på **Ny tur** for å velge skolen eller en avtale. Alt settes på samme sted, og gjelder hver gang. For skolen kommer huskelista for dagen med av seg selv. Dere kan også trykke på avtalen på tavla, og så **Sett opp turen**.
-
-Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen, fyller den nettbrettet på veggen, med alt som skal være med. Trykk på tingene etter hvert som de er pakket, og på **Vi har gått** når dere går. Under **Slik sier tavla fra** på samme side kan dere endre hvor tidlig den begynner, la et lys blinke og få en høyttaler til å si fra.
-
-### Adresse og reisetid
-
-Begynn å skrive i feltet **Adresse eller sted** på en avtale, så kommer forslagene mens dere skriver. Dere kan skrive nummeret først eller sist. Velger dere bare en gate, skriver dere nummeret etterpå.
-
-Når stedet er valgt, regner tavla ut reisetiden av seg selv. Velg **Bil**, **Buss**, **Sykkel** eller **Til fots**, og la **Minn oss på å gå** stå på hvis dere vil ha nedtelling. Alt kan endres senere under **Sett opp turen**. Tavla viser hvor lang tid det tar hjemmefra med bil, på sykkel eller til fots, og foreslår når dere må gå, med fem minutter ekstra. Tiden er uten kø. Velger dere **Buss**, ser dere hvilken avgang dere må ta for å være framme fem minutter før.
-
-Søket går til Entur i Norge og [Transitous](https://transitous.org/sources) i andre land. Reisetiden kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html), med kart fra [OpenStreetMap](https://www.openstreetmap.org/copyright). Er noe feil på kartet, kan det [rettes der](https://www.openstreetmap.org/fixthemap). De får det dere skriver i adressefeltet, omtrent hvor dere bor, og adressen dere skal til, men ikke hva avtalen heter eller hvem den gjelder. Alt kan slås av under **Foreldre → Ut døra**.
-
-### Fra der telefonen er
-
-Er du ofte et annet sted enn hjemme før en avtale? Velg **Når skal det sjekkes?** under **Foreldre → Ut døra → Regn ut fra der telefonen er**, og hvem det gjelder. Da skjer dette før en avtale med adresse:
-
-1. Home Assistant spør telefonen hvor den er, for eksempel en time før.
-2. Du får et varsel med når du må dra, og hvor lang tid turen tar derfra. Reiser dere med buss, står avgangen der.
-3. Når det er på tide, kommer varselet på nytt. Trykk **Veibeskrivelse** for å åpne kartet, eller **Jeg drar nå**.
-
-Skal du hente barna først, tar tavla med turen innom hjemme. **Kart i varselet** velger mellom telefonens eget kart, Google Maps og Waze. Knappen **Veibeskrivelse** er også med i det vanlige varselet når avtalen har en adresse.
-
-Telefonen må ha Home Assistant-appen med posisjon slått på, og være valgt under **Familien → Telefoner**. Svarer den ikke, brukes det siste stedet appen meldte. Finnes det ikke noe sted, får du det vanlige varselet. Si fra til dem det gjelder før du slår det på.
-
-### Varsel på telefonen
-
-Slå på **Varsel på telefonen**, så får dem turen gjelder, og den som kjører, beskjed på sin egen telefon. Varselet har knappen **Vi har gått**. Har ingen av dem en telefon, går det til foreldrene. Hvem som har hvilken telefon, velges under **Foreldre → Familien**.
-
-Høyttaleren trenger en stemme i Home Assistant, for eksempel Piper eller Google Translate.
-
-Til egne automasjoner sendes hendelsen `familie_oppdrag_ut_dora`, der `phase` er `snart` (når nedtellingen begynner), `fem` (fem minutter igjen) og `naa` (på tide å gå). Den har også `title`, `people`, `driver`, `leave`, `start` og `bring`, som er det som ikke er krysset av:
-
-```yaml
-triggers:
-  - trigger: event
-    event_type: familie_oppdrag_ut_dora
-    event_data:
-      phase: fem
-actions:
-  - action: light.turn_on
-    target:
-      entity_id: light.gang
-```
+**[Slik rekker dere det](TURER.md)**
 
 ### Huset følger med
 
@@ -285,3 +240,13 @@ Legg til bilder rett fra telefonen, eller legg dem i mappen `familietavla` under
 ## Hvem er hjemme?
 
 Velg en person fra Home Assistant på hvert familiemedlem. Er de borte, viser tavla stedet hvis de er i en sone du har laget, ellers bare «Ute». Uten valgt person står det ingenting.
+
+## Når noe ikke virker
+
+- **Siden ser gammel ut etter en oppdatering:** start Home Assistant på nytt, og last siden på nytt. På en datamaskin trykker du Ctrl og F5.
+- **Kalenderen er tom, eller tar ikke imot avtaler:** se [Når kalenderen ikke gjør som du vil](KALENDERE.md#når-kalenderen-ikke-gjør-som-du-vil).
+- **Tavla åpner seg ikke på nettbrettet:** se [Når siden ikke åpner seg](NETTBRETT.md#når-siden-ikke-åpner-seg).
+- **Varselet kommer ikke:** se etter at telefonen er valgt under **Foreldre → Familien → Telefoner**, og at Home Assistant-appen har lov til å sende varsler.
+- **Reisetiden mangler:** velg adressen fra forslagene, og se etter at hjemstedet er riktig i Home Assistant under **Innstillinger → System → Generelt**. Tavla gjetter ikke når stedet ikke finnes på kartet, for eksempel «Hos Ella».
+
+Hjelper ikke det, kan du [melde fra](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Legg ved diagnostikk: **Innstillinger → Enheter og tjenester → Familie-oppdrag**, trykk på de tre prikkene, og last ned. Vår del har bare antall og valg, aldri navn, adresser eller avtaler.

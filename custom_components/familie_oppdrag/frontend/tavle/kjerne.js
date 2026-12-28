@@ -845,10 +845,10 @@
     mate = mate || st.travel_mode; if (mate === 'buss') { return bussreiser[stedNokkel(sted) + '|' + start] || null; }
     var t = st.travel && st.travel[stedNokkel(sted)]; return t && t[mate] ? { name: t.name, min: t[mate].min, km: t[mate].km } : null;
   }
-  var MATE = { bil: 'med bil', sykkel: 'på sykkel', gange: 'til fots' }, KJORETOY = { buss: 'Buss', trikk: 'Trikk', bane: 'Bane', tog: 'Tog', bat: 'Båt', fly: 'Fly' };
+  var MATE = { bil: 'med bil', sykkel: 'på sykkel', gange: 'til fots' }, MIDDEL = { buss: 'Buss', trikk: 'Trikk', bane: 'Bane', tog: 'Tog', bat: 'Båt', fly: 'Fly' };
   function varer(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' t ' + m % 60 + ' min'; }
   function reiseTekst(r, mate) {
-    if (r.legs) { return r.legs.map(function (l) { return (t_(KJORETOY[l.mode] || 'Buss') + ' ' + l.line).trim() + ' ' + t_('kl. ' + kl(l.at)); }).join(', ') + '. ' + t_('Framme kl. ' + kl(r.arrive)); }
+    if (r.legs) { return r.legs.map(function (l) { return (t_(MIDDEL[l.mode] || 'Buss') + ' ' + l.line).trim() + ' ' + t_('kl. ' + kl(l.at)); }).join(', ') + '. ' + t_('Framme kl. ' + kl(r.arrive)); }
     return 'Ca. ' + varer(r.min) + ' ' + MATE[mate || st.travel_mode] + ', ' + String(r.km).replace('.', ',') + ' km';
   }
   // Under adressen på en avtale: tiden, som regnes ut av seg selv når avtalen åpnes

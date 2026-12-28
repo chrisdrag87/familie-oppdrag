@@ -19,3 +19,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: pip install pytest tzdata && python -m pytest -q
+  sider:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Sidene skal virke i Safari 12, så koden må være ES5. Fanger også opp navn som er brukt to ganger
+      - run: npx --yes eslint@8 --no-eslintrc -c .github/eslint.json custom_components/familie_oppdrag/frontend/tavle/*.js custom_components/familie_oppdrag/frontend/sprak.js

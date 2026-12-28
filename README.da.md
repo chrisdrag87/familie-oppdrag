@@ -60,7 +60,9 @@ Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](ht
 - **I dag:** hvem der er hjemme, hvad der sker, aftensmaden, næste bus, skraldet og det, der skal med i morgen.
 - **Kalender:** synkroniser begge veje med Google, eller brug iCloud eller en kalender på tavlen. Skriv »Tandlæge Alex fredag 14:30«, så udfyldes resten. Tryk på en aftale for at se adresse og beskrivelse.
 - **Hvem kører:** vælg, hvem der kører til fodbold. Har ingen sagt ja, får forældrene besked aftenen før.
-- **Ud ad døren:** tavlen tæller ned, når I skal gå, og viser, hvad der skal med. En lampe kan blinke, og en højttaler kan sige til.
+- **Nå det:** skriv adressen, og se, hvor lang tid turen tager i bil, med bus, på cykel eller til fods. Tavlen tæller ned, når I skal gå, og viser, hvad der skal med.
+- **Besked, når du skal af sted:** beregnet fra, hvor du er, med rutevejledningen ét tryk væk.
+- **Børn med to hjem:** tavlen ved, hvem der er her, og hvornår barnet kommer.
 - **Aftensmad og indkøbsliste:** vælg en ret, og læg varerne direkte på listen, sorteret som jeres butik er.
 - **Huset holder øje:** når opvaskemaskinen er færdig, dukker opgaven op hos børnene af sig selv.
 - **Opskrifter:** indsæt linket, vælg antal portioner, og lav maden ét trin ad gangen med stor skrift.
@@ -69,11 +71,13 @@ Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](ht
 
 ![Kalender, aftensmad, indkøbsliste og billedvisning](docs/img/da/tavla-faner.png)
 
+![Rejsetiden i formularen til aftalen, og beskeden på telefonen, når det er tid til at tage af sted](docs/img/da/tavla-reise.png)
+
 ![Valg af, hvem der kører, og nedtællingen, når I skal gå](docs/img/da/tavla-ut-dora.png)
 
 Der er fem udseender: Huset, Køleskabet, Farverne, Døgnet og Tidslinjen. De gælder også børnenes sider og forældresiden, og barnet kan vælge sit eget med paletten øverst på sin side.
 
-![Huset, Farverne, Døgnet og Tidslinjen](docs/img/da/tavla-utseender.png)
+![Huset, Køleskabet, Farverne, Døgnet og Tidslinjen](docs/img/da/tavla-utseender.png)
 
 ## Opgaver og lommepenge
 
@@ -160,9 +164,9 @@ Genstart Home Assistant, og indlæs siden igen. I appen: træk siden ned, eller 
 ## Privatliv
 
 - Alt gemmes i dit eget Home Assistant. Beskeder går gennem Home Assistant-appen.
-- Tavlen henter kun busafgange fra nettet, hvis du tilføjer et stoppested. Navne, aftaler, beskeder og billeder bliver aldrig sendt derhen.
+- Tavlen henter kun busafgange fra nettet, hvis du tilføjer et stoppested. Skriver du en adresse på en aftale, bliver den slået op for at finde rejsetiden. Det kan slås fra. Navne, aftalernes titler, beskeder og billeder bliver aldrig sendt derhen.
 - **Hjemme kræver barnets side ikke login.** Alle på dit netværk kan se barnets fornavn, opgaver og historik og melde opgaver. De kan aldrig godkende noget. Udefra skal man være logget ind i Home Assistant.
-- **Familietavlen kræver login**, indtil du selv åbner den for netværket hjemme.
+- **Familietavlen** kan åbnes uden login på netværket hjemme. Det er slået til, når du sætter op på ny, og du kan fjerne det. Udefra kræves der altid login, og alt for forældrene kræver PIN.
 - De voksnes side kræver både en Home Assistant-bruger og PIN.
 
 Fejl og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues), også på dansk. Skriv ikke navne, billeder eller andet privat om børn.

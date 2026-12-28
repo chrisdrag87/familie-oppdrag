@@ -47,7 +47,9 @@ One page for the whole family, for the kitchen tablet, your phone or a screen on
 - **Today:** who is home, what is happening, dinner, the next bus, the bins and what to bring tomorrow.
 - **Calendar:** sync both ways with Google, or use iCloud or a calendar on the board. School disappears by itself on days off. Type "Dentist Alex Friday 2:30 pm" and the rest is filled in. Tap an event to see its address and description.
 - **Who is driving:** choose a driver for football practice. If nobody has said yes, the parents are asked the evening before.
-- **Time to leave:** the board counts down and shows what to bring. A light can flash, and a speaker can say it.
+- **There on time:** type the address, and see how long the trip takes by car, bus, bike or on foot. The board counts down when you need to leave, and shows what to bring.
+- **A notification when to leave:** worked out from where you are, with directions one tap away.
+- **Children with two homes:** the board knows who is here, and when the child comes.
 - **Dinner and shopping list:** choose a dish and send its items straight to the list, sorted the way your shop is.
 - **The house keeps an eye out:** when the dishwasher is done, the chore appears for the children by itself.
 - **Recipes:** paste a link, choose the number of servings, and cook one step at a time in large text.
@@ -56,13 +58,15 @@ One page for the whole family, for the kitchen tablet, your phone or a screen on
 
 ![Calendar, dinner, shopping list and photo mode](docs/img/en/tavla-faner.png)
 
+![Travel time in the event form, and the notification on the phone when it is time to leave](docs/img/en/tavla-reise.png)
+
 ![Choosing a driver, and the countdown when it is time to leave](docs/img/en/tavla-ut-dora.png)
 
 There are [five looks](docs/en/LOOKS.md). The house is the one shown in this guide:
 
 ![The house, The fridge, The colours, The day and The line](docs/img/en/tavla-utseender.png)
 
-**[Get started with the board](docs/en/BOARD.md)** · [Calendars](docs/en/CALENDARS.md) · [Tablets and wall screens](docs/en/TABLET.md)
+**[Get started with the board](docs/en/BOARD.md)** · [Get there on time](docs/en/TRIPS.md) · [Calendars](docs/en/CALENDARS.md) · [Tablets and wall screens](docs/en/TABLET.md)
 
 ## Chores and pocket money
 
@@ -150,6 +154,7 @@ The **[guide for consoles](docs/en/CONSOLES.md)** shows how to get Switch, PlayS
 |---|---|
 | [Installation](docs/en/INSTALL.md) | Marketplace, adults, notifications, PIN and the child's page |
 | [Family board](docs/en/BOARD.md) | Setup step by step, all the tabs, and what the parents control |
+| [Get there on time](docs/en/TRIPS.md) | Driver, countdown, travel time, and a notification when to leave |
 | [Calendars](docs/en/CALENDARS.md) | Google, iCloud, sync with your phones, and the board in your phone's calendar |
 | [Looks](docs/en/LOOKS.md) | The five looks, day and evening |
 | [Tablets and wall screens](docs/en/TABLET.md) | iPad, Android, old tablets, and how to look after the battery |
@@ -183,7 +188,7 @@ Open the **gear** on the integration, choose **Adults, access and notifications*
 </details>
 <details><summary><b>I get no notifications</b></summary>
 
-Open the **gear** on the integration, and check that your phone is chosen under **Notifications to the parents**. If it is not in the list, open the Home Assistant app on the phone first.
+Open the **gear** on the integration, and check that your phone is chosen under **Notifications to the parents**. If it is not in the list, open the Home Assistant app on the phone first. If you use the board, you also choose a phone for each person under **Parents → Family**.
 </details>
 <details><summary><b>The buttons in the notification do nothing</b></summary>
 
@@ -209,9 +214,9 @@ Restart Home Assistant and reload the page. In the app: pull the page down, or c
 ## Privacy
 
 - Everything is stored in your own Home Assistant. Notifications go through the Home Assistant app.
-- The board fetches departures, collection days and school holidays from the internet only if you add them. Names, events, messages and photos are never sent there. [See exactly what is fetched](docs/en/SECURITY.md#what-is-fetched-from-the-internet).
+- The board fetches departures, collection days and school holidays from the internet only if you add them. If you type an address on an event, it is looked up to find the travel time. This can be turned off. Names, event titles, messages and photos are never sent there. [See exactly what is fetched](docs/en/SECURITY.md#what-is-fetched-from-the-internet).
 - **At home, the child's page has no login.** Everyone on your network can see the child's first name, chores and history, and report chores. They can never approve anything. Away from home you must be logged in to Home Assistant. There is more on the [security page](docs/en/SECURITY.md).
-- **The family board needs a login**, until you choose to open it for your home network.
+- **The family board** can be opened without a login on your home network. This is on when you set up from scratch, and you can untick it. Away from home it always needs a login, and everything for the parents needs the PIN.
 - The parents' page needs both a Home Assistant user and a PIN, and both are checked on the server.
 
 ## For developers
@@ -235,7 +240,7 @@ python3 tools/demo.py --sprak=en --land=US --valuta=USD
 | `tests/` | Run `python3 -m pytest -q` |
 | `tools/pictures.py` | Makes all the pictures here, with made-up content only |
 
-The code and its comments are in Norwegian. Issues and ideas are welcome in English or Norwegian in [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues). Please leave out names, pictures and anything else private about children. The changes in each release are in [CHANGELOG.md](CHANGELOG.md).
+The code and its comments are in Norwegian. Issues and ideas are welcome in English or Norwegian in [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Diagnostics from the integration help a lot, and have no names or addresses. Please leave out names, pictures and anything else private about children. The changes in each release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
