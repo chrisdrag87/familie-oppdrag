@@ -477,7 +477,7 @@ BOARD_CALLS = {
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
     "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
-    "dinner": dinner, "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
+    "dinner": dinner, "dinner/time": lambda b: BOARD.set_dinner_time(b["date"], b.get("at"), bool(b.get("weekly")), "17:00"), "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
     **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
 }
 

@@ -64,7 +64,7 @@ window.OPPSKRIFT = (function () {
       var o = hentet(id, T.tegn), info = [r.recipe.minutes ? tid(r.recipe.minutes) : null].filter(Boolean), m = dag && T.st().dinners[dag], b;
       var ark = T.bakgrunn([
         h('div', { 'class': 'optopp' }, [r.recipe.photo ? foto(id, r.recipe.photo) : null, h('div', { 'class': 'ophode' }, [
-          dag ? h('p', { 'class': 'svak', text: 'Middag ' + T.DAGER[T.fraIso(dag).getDay()] + (m && m.cook ? ', ' + m.cook + ' lager' : '') }) : null, h('h2', { 'class': 'stor', raa: r.name }),
+          dag ? h('p', { 'class': 'svak' }, [h('span', { text: 'Middag ' + T.DAGER[T.fraIso(dag).getDay()] + ' kl. ' + T.middagTid(dag) }), m && m.cook ? h('span', { text: ', ' + m.cook + ' lager' }) : null, ' ', h('button', { 'class': 'lenke', onclick: function () { T.tidArk(dag); }, text: 'Endre tiden' })]) : null, h('h2', { 'class': 'stor', raa: r.name }),
           h('p', { 'class': 'svak' }, info.concat(o && o.url ? [info.length ? ', fra ' : 'Fra ', h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer', raa: o.site })] : [])), antall(r, id)])]),
         dag ? null : naar(r), !o ? h('p', { 'class': 'svak', text: 'Laster …' }) : h('div', { 'class': 'opdel' }, [
           h('div', { 'class': 'oping' }, [h('h2', { text: 'Ingredienser' })].concat(grupper(o.lines, function (x, i) {

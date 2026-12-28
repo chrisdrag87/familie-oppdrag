@@ -498,3 +498,22 @@ def test_only_text_becomes_a_dish():
         b.save_dish(["Taco"], [])
     b.save_dish("Taco", ["Lefser", {"a": 1}, None])
     assert [d["items"] for d in b.dishes.values()] == [["Lefser"]]
+
+
+def test_dinner_can_move_for_a_day_or_a_weekday():
+    b = board.Board()
+    at = lambda d: b.dinner_time(d, "17:00")  # noqa: E731
+    b.set_dinner_time("2026-12-28", "18:30", False, "17:00")
+    assert (at("2026-12-28"), at("2027-01-04"), at("2026-12-29")) == ("18:30", "17:00", "17:00")
+    b.set_dinner_time("2026-12-29", "16:00", True, "17:00")  # hver tirsdag
+    assert at("2026-12-29") == at("2027-01-05") == "16:00"
+    b.set_dinner_time("2027-01-05", "17:00", False, "17:00")  # vanlig tid igjen
+    assert at("2026-12-29") == "17:00" and not b.dinner_days
+    again = board.Board(b.dump() if hasattr(b, "dump") else b.data())
+    assert again.dinner_time("2026-12-28", "17:00") == "18:30"
+    for bad in ("25:00", "7:00", "18.30", "<b>"):
+        with pytest.raises(EngineError):
+            b.set_dinner_time("2026-12-28", bad, False, "17:00")
+    b.set_dinner("2026-12-28", "Taco")
+    b.set_dinner("2026-12-28", "")
+    assert at("2026-12-28") == "18:30"  # tiden står selv om retten byttes

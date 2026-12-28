@@ -15,7 +15,7 @@ window.DRAKT = (function () {
       for (i = 0; i < 24; i += 1) { p = pkt(256, i); var q = pkt(i % 6 ? 251 : 247, i); o += '<path d="M' + r1(p[0]) + ' ' + r1(p[1]) + 'L' + r1(q[0]) + ' ' + r1(q[1]) + '" stroke="#7d82b8" stroke-width="' + (i % 6 ? 1.500 : 3) + '"/>'; }
     }
     // middagen går på tvers av alle ringene
-    var m0 = T.middagstid(), inn = ytre - steg * n + bredde / 2 - 2, a1 = pkt(ytre + bredde / 2 + 4, m0), a2 = pkt(ytre + bredde / 2 + 4, m0 + 1), a3 = pkt(inn, m0 + 1), a4 = pkt(inn, m0), R = ytre + bredde / 2 + 4;
+    var m0 = T.middagstid(dag), inn = ytre - steg * n + bredde / 2 - 2, a1 = pkt(ytre + bredde / 2 + 4, m0), a2 = pkt(ytre + bredde / 2 + 4, m0 + 1), a3 = pkt(inn, m0 + 1), a4 = pkt(inn, m0), R = ytre + bredde / 2 + 4;
     st.people.forEach(function (pe, nr) { o += '<circle cx="300" cy="300" r="' + (ytre - steg * nr) + '" fill="none" stroke="#2b2f59" stroke-width="' + bredde + '"/>'; });
     if (st.dinners[dag]) { o += '<path d="M' + a1 + 'A' + R + ' ' + R + ' 0 0 1 ' + a2 + 'L' + a3 + 'A' + inn + ' ' + inn + ' 0 0 0 ' + a4 + 'z" fill="#ffc857" opacity=".5"/>'; }
     st.people.forEach(function (pe, nr) {
@@ -52,7 +52,7 @@ window.DRAKT = (function () {
           h('div', { 'class': 'vedtopp' }, [T.bytter()]),
           h('div', { 'class': 'folk' }, st.people.map(function (p) { return h('div', { 'class': !v.imorgen && p.home === false ? 'ute' : '' }, [h('i', { style: 'background:' + lysne(p.color) + ';border-color:' + lysne(p.color) }), h('b', { text: p.name }), h('small', { text: v.imorgen || p.home === undefined || p.home === null ? '' : p.home ? 'Hjemme' : p.where || 'Ute' })]); })),
           h('div', { 'class': 'linjer' }, l.length ? l.slice(0, plass).map(function (e) { return linje(T, e); }).concat(l.length > plass ? [h('button', { 'class': 'lenke', onclick: function () { T.bytt('kalender'); }, text: 'Og ' + (l.length - plass) + ' til' })] : []) : [h('p', { 'class': 'rolig', text: 'Ingen flere avtaler i dag.' })]),
-          h('button', { 'class': 'mid2', onclick: function () { T.velgMiddag(v.dag); } }, [T.rettbilde(m), h('span', null, [h('small', { text: 'Middag kl. ' + (st.dinner_time || '17:00') + (m && m.cook ? ', ' + m.cook + ' lager' : '') }), h('b', { text: m ? m.name : 'Velg middag' })])]),
+          h('button', { 'class': 'mid2', onclick: function () { T.velgMiddag(v.dag); } }, [T.rettbilde(m), h('span', null, [h('small', { text: 'Middag kl. ' + T.middagTid(v.dag) + (m && m.cook ? ', ' + m.cook + ' lager' : '') }), h('b', { text: m ? m.name : 'Velg middag' })])]),
           buss, T.huskeTopp(v), h('div', { 'class': 'huskene' }, T.huskeRader(v)), h('div', { 'class': 'smaatt' }, [].concat(besk.map(function (x) { return T.beskjed(x); })))
         ])]);
     },

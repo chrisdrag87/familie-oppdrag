@@ -10,6 +10,7 @@
 - **The house keeps an eye out.** The chore appears by itself when the dishwasher, washing machine or tumble dryer is done, when the bins go out, or when another sensor says so. Without a sensor, you put it out yourselves with two taps. Whoever is first gets it. [How it works](docs/en/BOARD.md#the-house-keeps-an-eye-out).
 - **A photo of the chore**, if you want one. Off by default, and turned on for one chore at a time. The photo can be taken on the board, comes in the notification, and is deleted when you have answered. [How it works](docs/en/BOARD.md#a-photo-of-the-chore).
 - **Easier to get the board up.** It opens without a login on your home network when you set up from scratch. You can untick it, and existing setups are not changed. [About security](docs/en/SECURITY.md#the-family-board).
+- **Dinner at another time.** Move dinner for one day, or every week on the same weekday, for example when somebody has training. [How it works](docs/en/BOARD.md#dinner-at-another-time).
 - **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md).
 - **Upgrading:** nothing changes until you tap an event or choose the new look.
 

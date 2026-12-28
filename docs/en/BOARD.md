@@ -54,6 +54,16 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 - For a holiday: press **All day**, and choose the last day.
 - Not every calendar can be changed from the board. [See which](CALENDARS.md).
 
+### Dinner at another time
+
+Don't you eat at the same time every day? Tap the dinner, and then **Change the time**. If you haven't chosen a dish yet, the times are in the same window as the dish.
+
+- Choose one of the times, or type your own. Below, you see the events on the same day, so it is easy to find a time that works.
+- Turn on **Same time every Wednesday** (or the day in question) when it is like that every week, for example because of training.
+- The time belongs to the day. If you change the dish, it stays. Choose **Usual time** to go back.
+
+You set the usual time under **the gear → Family board**.
+
 ### Recipes
 
 ![The recipe for a dinner, and one step at a time in large text](../img/en/tavla-oppskrift.png)

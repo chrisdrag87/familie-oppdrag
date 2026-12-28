@@ -522,7 +522,7 @@ class Hub:
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
+            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(),
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -572,7 +572,9 @@ class Hub:
         if name == "recipe/fetch":
             return await self._recipe(b)
         async with self._lock:
-            if name == "dinner":
+            if name == "dinner/time":
+                board.set_dinner_time(b.get("date"), b.get("at"), bool(b.get("weekly")), self.usual_dinner())
+            elif name == "dinner":
                 board.set_dinner(b.get("date"), b.get("name"), b.get("cook"))
                 if b.get("items") is not None and str(b.get("name") or "").strip():
                     board.save_dish(b["name"], b["items"])
@@ -766,10 +768,9 @@ class Hub:
                 if x["last"] >= (today - timedelta(days=30)).isoformat():
                     items.append({"kind": "fri", "title": title(tr(x["name"]), x["people"] or pupils), **feed.whole_days(x["first"], x["last"])})
         if "middag" in parts:
-            at = str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5]
             for day, d in self.board.dinners.items():
                 if day >= (today - timedelta(days=7)).isoformat():
-                    start = datetime.combine(date.fromisoformat(day), clock.fromisoformat(at), tz)
+                    start = datetime.combine(date.fromisoformat(day), clock.fromisoformat(self.board.dinner_time(day, self.usual_dinner())), tz)
                     items.append({"kind": "middag", "title": f"{tr('Middag')}: {d['name']}", "start": start, "end": start + timedelta(hours=1)})
         if "avfall" in parts:
             for x in await self._waste(today, 90):
@@ -823,6 +824,9 @@ class Hub:
     def _names(self, ids: list[str]) -> str:
         names = [p["name"] for p in self.board.people if p["id"] in ids]
         return "" if len(names) == len(self.board.people) else names[0] if len(names) == 1 else ", ".join(names[:-1]) + " og " + names[-1] if names else ""
+
+    def usual_dinner(self) -> str:
+        return str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5]
 
     async def _ask_drivers(self, now: datetime) -> int:
         """Kvelden før: ett varsel for hver tur ingen har tatt, med en knapp for å ta den."""

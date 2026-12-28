@@ -94,6 +94,8 @@ class Board:
     def __init__(self, data: dict[str, Any] | None = None) -> None:
         data = data or {}
         self.dinners: dict[str, dict[str, Any]] = dict(data.get("dinners", {}))
+        self.dinner_at: dict[str, str] = dict(data.get("dinner_at", {}))  # dager med en annen tid enn vanlig
+        self.dinner_days: dict[str, str] = dict(data.get("dinner_days", {}))  # det samme for faste ukedager, 0 er mandag
         self.dishes: dict[str, dict[str, Any]] = dict(data.get("dishes", {}))
         self.recipes: dict[str, dict[str, Any]] = dict(data.get("recipes", {}))  # én for hver rett som har oppskrift
         self.remember: list[dict[str, Any]] = list(data.get("remember", []))
@@ -125,7 +127,7 @@ class Board:
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -139,6 +141,23 @@ class Board:
             return
         dish = self._dish(name) or self.save_dish(name, [])
         self.dinners[day] = {"dish": dish["id"], "name": dish["name"], "cook": clean(cook, 40) or None}
+
+    def dinner_time(self, day: str, usual: str) -> str:
+        return self.dinner_at.get(day) or self.dinner_days.get(str(date.fromisoformat(day).weekday())) or usual
+
+    def set_dinner_time(self, day: Any, at: Any, weekly: bool, usual: str) -> None:
+        """Middagen kan flyttes én dag, eller hver uke på samme ukedag, for eksempel når noen trener."""
+        day, at = as_day(day), str(at or usual)
+        if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
+            raise EngineError("ugyldig_tid", "Velg et klokkeslett.")
+        week = str(date.fromisoformat(day).weekday())
+        self.dinner_at.pop(day, None)
+        self.dinner_days.pop(week, None)
+        if at != usual:
+            if weekly:
+                self.dinner_days[week] = at
+            else:
+                self.dinner_at[day] = at
 
     def save_dish(self, name: Any, items: Any, dish_id: Any = None) -> dict[str, Any]:
         name = clean(name)
@@ -560,13 +579,14 @@ class Board:
         today = now.date()
         old = (today - timedelta(days=60)).isoformat()
         self.dinners = {d: v for d, v in self.dinners.items() if d >= old}
+        self.dinner_at = {d: v for d, v in self.dinner_at.items() if d >= old}
         self.done = {d: v for d, v in self.done.items() if d >= (today - timedelta(days=7)).isoformat()}
         self.remember = [r for r in self.remember if not r["date"] or r["date"] >= today.isoformat()]
         self.free = [f for f in self.free if f["last"] >= old]
         trips.prune(self, today)
         return {
             **trips.view(self),
-            "dinners": self.dinners,
+            "dinners": self.dinners, "dinner_at": self.dinner_at, "dinner_days": self.dinner_days,
             "dishes": [{**d, "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}
                        for d in sorted(self.dishes.values(), key=lambda d: d["name"].casefold())],
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
