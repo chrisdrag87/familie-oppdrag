@@ -47,7 +47,7 @@ window.TURER = (function () {
   }
   /* Alt om turen på ett sted: når dere må gå, hvem som kjører til vanlig, og hva som skal med */
   function settOpp(e, nar) {
-    var t = tur(e), fast = t.always, fersk = !satt(e), a = { walk: fersk ? 15 : t.walk, bring: t.bring.filter(function (x) { return !e.school || !husket(x.id); }).map(function (x) { return x.text; }), who: fast ? fast.who : null, navn: fast && fast.name || '', ny: '' };
+    var t = tur(e), fast = t.always, fersk = !satt(e), a = { walk: fersk ? 15 : t.walk, bring: t.bring.filter(function (x) { return !e.school || !husket(x.id); }).map(function (x) { return x.text; }), who: fast ? fast.who : null, mate: T.st().travel_mode, reise: null, feil: '', navn: fast && fast.name || '', ny: '' };
     function husket(i) { return T.st().remember.some(function (r) { return r.id === i; }); }
     function klokka(n) { return T.kl(new Date(Date.parse(e.start) - n * 60000)); }
     function lagre(tom) {
@@ -55,6 +55,16 @@ window.TURER = (function () {
       if (!tom && a.who === 'other' && !a.navn.trim()) { T.si('Skriv et navn.', true); return; }
       T.lukk(); T.gjor('trip', med(id(e), tom ? { walk: null, bring: [], usual: null, need: null } : { walk: a.walk, bring: a.bring, usual: kjorer }), tom ? 'Turen er fjernet.' : 'Lagret for hver gang.');
     }
+    // Reisetiden foreslår når dere må gå. Den som alt har valgt en tid, må trykke selv
+    function regn(mate, bruk) {
+      var r = T.reise(e.place, mate); a.mate = mate; a.feil = '';
+      function ferdig(x) { a.reise = x; a.regner = false; if (bruk) { a.walk = Math.min(240, Math.ceil((x.min + 5) / 5) * 5); } }
+      if (r) { ferdig(r); return; }
+      a.reise = null; a.regner = true;
+      T.regnReise(e.place, mate, function (x) { if (a.mate === mate) { ferdig(x); vis(); } }, function (m) { a.regner = false; a.feil = m; vis(); });
+    }
+    function vis() { if (document.querySelector('.ark .turtid')) { T.tegn(); } }
+    var medReise = T.st().places_on && !!e.place; if (medReise) { regn(a.mate, fersk); }
     T.visArk(function () {
       var inp = h('input', { type: 'text', maxlength: 60, placeholder: 'For eksempel: Vannflaske', 'aria-label': 'Hva skal være med på turen?', value: a.ny }), navn = h('input', { type: 'text', maxlength: 40, placeholder: 'For eksempel: Bestemor', 'aria-label': 'Hvem kjører?', value: a.navn }), tider = [0, 5, 10, 15, 20, 30, 45, 60, 90];
       if (a.walk !== null && tider.indexOf(a.walk) < 0) { tider.push(a.walk); tider.sort(function (x, y) { return x - y; }); }
@@ -63,6 +73,9 @@ window.TURER = (function () {
       inp.addEventListener('keydown', function (x) { if (x.key === 'Enter') { legg(); T.tegn(); var i = document.querySelector('.ark .turting input'); if (i) { i.focus(); } } });
       function valgt(who, tekst, farge) { return h('button', { 'class': a.who === who ? 'paa' : '', 'aria-pressed': String(a.who === who), onclick: function () { a.who = who; T.tegn(); if (who === 'other') { var i = document.querySelector('.ark .turnavn input'); if (i) { i.focus(); } } } }, farge ? [h('span', { 'class': 'prikk', style: 'background:' + farge }), tekst] : [tekst]); }
       return T.bakgrunn([h('h2', { 'class': 'stor', text: e.title }), h('p', { 'class': 'svak', text: nar || T.stor(T.DAGER[new Date(e.start).getDay()]) + ' kl. ' + T.kl(e.start) }),
+        !medReise ? null : h('div', { 'class': 'reise' }, [h('div', { 'class': 'valg' }, [['bil', 'Bil'], ['sykkel', 'Sykkel'], ['gange', 'Til fots']].map(function (m) { return h('button', { 'class': a.mate === m[0] ? 'paa' : '', 'aria-pressed': String(a.mate === m[0]), onclick: function () { regn(m[0], true); T.tegn(); }, text: m[1] }); })),
+          a.regner ? h('p', { 'class': 'svak', text: 'Regner ut …' }) : a.feil ? h('p', { 'class': 'feiltekst', text: a.feil }) : a.reise ? h('p', null, [h('b', { text: T.reiseTekst(a.reise, a.mate) }), h('span', { 'class': 'svak', text: ' til ' + a.reise.name })]) : null,
+          a.reise ? h('p', { 'class': 'svak', text: 'Hjemmefra og uten kø. Forslaget under har med fem minutter ekstra. Kart: © OpenStreetMap, FOSSGIS.' }) : null]),
         h('p', { 'class': 'ledetekst', text: 'Når må dere gå?' }), h('div', { 'class': 'valg turtid' }, tider.map(function (n) {
           return h('button', { 'class': 'tknapp' + (a.walk === n ? ' paa' : ''), 'aria-pressed': String(a.walk === n), onclick: function () { a.walk = n; T.tegn(); } }, [h('b', { raa: klokka(n) }), h('small', { text: n ? n + ' min før' : 'Ved start' })]); }).concat([
           h('button', { 'class': 'tknapp' + (a.walk === null ? ' paa' : ''), 'aria-pressed': String(a.walk === null), onclick: function () { a.walk = null; T.tegn(); } }, [h('b', { text: 'Av' }), h('small', { text: 'Ikke tell ned' })])])),

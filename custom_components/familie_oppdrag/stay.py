@@ -2,11 +2,13 @@
 
 Et opplegg er {"kind": "uker" eller "helger", "even": partallsuker eller ikke, "day": byttedagen, "extra": faste ukedager i tillegg}.
 Unntakene er perioder, og går foran. Byttedagene regnes som dager her, både når barnet kommer og når det drar.
+"at" er når på dagen de bytter: "skole" (barnet går til skolen fra det ene hjemmet, og kommer til det andre etterpå) eller et klokkeslett.
 """
 from __future__ import annotations
 
+import re
 import secrets
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from .engine import EngineError
@@ -41,6 +43,24 @@ def here(person: dict[str, Any], day: date) -> bool:
     return any(a <= day <= b for m in (monday - WEEK, monday, monday + WEEK) for a, b in _periods(plan, m))
 
 
+def _swap_time(person: dict[str, Any], day: date, comes: bool) -> time | None:
+    at = ((person.get("stay") or {}).get("plan") or {}).get("at") or "skole"
+    if at != "skole":
+        return time.fromisoformat(at)
+    hours = (person.get("school") or {}).get(str(day.weekday()))
+    return time.fromisoformat(hours[-1] if comes else hours[0]) if hours else None
+
+
+def here_at(person: dict[str, Any], day: date, at: time) -> bool:
+    if not here(person, day):
+        return False
+    if not person.get("stay"):
+        return True
+    if not here(person, day - timedelta(days=1)) and (t := _swap_time(person, day, True)) and at < t:
+        return False
+    return not (not here(person, day + timedelta(days=1)) and (t := _swap_time(person, day, False)) and at > t)
+
+
 def back(person: dict[str, Any], day: date) -> date | None:
     """Dagen barnet kommer, når det ikke er her."""
     return next((d for n in range(1, 120) if here(person, d := day + timedelta(days=n))), None)
@@ -53,10 +73,19 @@ def away(person: dict[str, Any], first: date, count: int) -> dict[str, str | Non
     return {d.isoformat(): (b.isoformat() if (b := back(person, d)) else None) for d in days if not here(person, d)}
 
 
-def gone(people: list[dict[str, Any]], ids: list[str], day: date) -> bool:
-    """Gjelder avtalen bare barn som ikke er her den dagen?"""
+def away_now(person: dict[str, Any], now: datetime) -> dict[str, str | None]:
+    """På byttedagen: ikke kommet ennå, eller dratt."""
+    day = now.date()
+    if not person.get("stay") or not here(person, day) or here_at(person, day, now.time()):
+        return {}
+    comes = not here(person, day - timedelta(days=1)) and now.time() < (_swap_time(person, day, True) or time(0))
+    return {day.isoformat(): day.isoformat() if comes else b.isoformat() if (b := back(person, day)) else None}
+
+
+def gone(people: list[dict[str, Any]], ids: list[str], day: date, at: time) -> bool:
+    """Gjelder det bare barn som ikke er her da?"""
     mine = [p for p in people if p["id"] in ids]
-    return bool(mine) and not any(here(p, day) for p in mine)
+    return bool(mine) and not any(here_at(p, day, at) for p in mine)
 
 
 def periods(person: dict[str, Any], today: date, count: int = 4) -> list[dict[str, str]]:
@@ -94,7 +123,10 @@ def read(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any] | N
         day = body.get("day")
         if day not in ((3, 4, 5) if weekend else range(7)):
             raise EngineError("ugyldig_dag", "Velg hvilken dag dere bytter.")
-        plan = {"kind": kind, "even": bool(body.get("even")), "day": day}
+        at = str(body.get("at") or "skole")
+        if at != "skole" and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", at):
+            raise EngineError("ugyldig_tid", "Velg et klokkeslett.")
+        plan = {"kind": kind, "even": bool(body.get("even")), "day": day, "at": at}
         if weekend:
             plan |= {"until": 7 if body.get("until") == 7 else 6, "extra": _days(body.get("extra"), range(4))}
     swaps = (old or {}).get("swaps") or []

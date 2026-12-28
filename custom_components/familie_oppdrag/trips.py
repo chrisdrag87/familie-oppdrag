@@ -21,7 +21,7 @@ MAX_KNOWN = 200
 TRAVEL = 15  # så lenge regnes en tur å ta når familien ikke har sagt noe
 AFTER = 10  # så lenge står «nå må dere gå» på tavla
 WET = ("rain", "pour", "snow", "hail", "lightning-rainy")
-SETTINGS: dict[str, Any] = {"auto": False, "remind": True, "time": "20:00", "sent": None, "lead": 20, "light": None, "speaker": None, "phone": None}
+SETTINGS: dict[str, Any] = {"auto": False, "remind": True, "time": "20:00", "sent": None, "lead": 20, "light": None, "speaker": None, "phone": None, "places": True, "mode": "bil"}
 
 
 def activity(e: dict[str, Any]) -> str:
@@ -125,7 +125,8 @@ def set_settings(board: Board, body: dict[str, Any]) -> None:
         return value if value.startswith(domain + ".") and value[len(domain) + 1:].replace("_", "").isalnum() else None
     at = B._clock(body.get("time") or "20:00")
     board.drive = {"auto": bool(body.get("auto")), "remind": bool(body.get("remind")), "time": at, "sent": board.drive["sent"] if at == board.drive["time"] else None,  # et nytt klokkeslett gjelder samme kveld
-                   "lead": max(5, _minutes(body.get("lead") or 20, 90)), "light": entity(body.get("light"), "light"), "speaker": entity(body.get("speaker"), "media_player"), "phone": body.get("phone") if body.get("phone") in ("snart", "naa", "begge") else None}
+                   "lead": max(5, _minutes(body.get("lead") or 20, 90)), "light": entity(body.get("light"), "light"), "speaker": entity(body.get("speaker"), "media_player"), "phone": body.get("phone") if body.get("phone") in ("snart", "naa", "begge") else None,
+                   "places": body.get("places") is not False, "mode": body.get("mode") if body.get("mode") in ("bil", "sykkel", "gange") else "bil"}
 
 
 def forget_person(board: Board, ident: str) -> None:
@@ -156,10 +157,11 @@ def add(board: Board, events: list[dict[str, Any]], hours: list[dict[str, Any]])
             out.append(e)
             continue
         known, own = board.trips.get(activity(e)) or {}, board.drivers.get(occasion(e))
-        if not own and stay.gone(board.people, e.get("people") or [], date.fromisoformat(str(e["start"])[:10])):  # barnet er i det andre hjemmet
+        start, end = datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"])
+        # Barnet er i det andre hjemmet. Skole og faste treninger følges opp derfra, men en forestilling vil begge ha med seg
+        if not own and (e.get("school") or e.get("repeats")) and stay.gone(board.people, e.get("people") or [], start.date(), start.time()):
             out.append(e)
             continue
-        start, end = datetime.fromisoformat(e["start"]), datetime.fromisoformat(e["end"])
         driver = own or known.get("usual") or {}
         who = driver.get("who") if driver.get("who") in names or driver.get("who") in ("self", "other", "none") else None
         need = known.get("need")

@@ -137,11 +137,12 @@ Open **Parents → Family → When the children are here**, and tap the child.
 
 - **Every two weeks:** choose even or odd weeks, and which day you switch. If you switch on Friday, Saturday or Sunday, the child comes before the week begins.
 - **Every other weekend:** choose the day the child comes and leaves, and whether the child is also here on a fixed day every week.
+- **Time of day:** choose **Via school** when the child goes to school from one home and comes to the other afterwards. Otherwise, choose a time.
 - **Exceptions:** add holidays and other days that do not follow the plan. They go first.
 
 The dates below show when the child is here, so you can check that it is right. Some years have 53 weeks, and then there are two odd weeks in a row. The board tells you when that is coming up.
 
-When the child is not here, the board says for example **Comes Sunday**. School, regular reminders and the countdown for leaving are not shown. The chores in the house go to the other children. Events in the calendar stay. The handover days are in the calendar, and count as days the child is here.
+When the child is not here, the board says for example **Comes Sunday**. School, regular reminders and the countdown for regular activities are not shown. The chores in the house go to the other children. Events in the calendar stay, and an end-of-term event or a performance can have a countdown and a driver as usual. The handover days are in the calendar, and count as days the child is here.
 
 ### The post
 
@@ -167,6 +168,16 @@ Tap an event, and choose who is driving. A small car on the event shows the driv
 Open **Parents → Time to leave**. Your trips are there, with when to leave, who is driving and what to bring. Tap a trip to change it, or **New trip** to choose school or an event. Everything is set in one place and applies every time. For school, the day's reminders are added by themselves. You can also tap the event on the board, and then **Set up the trip**.
 
 Twenty minutes before, the countdown appears on the board. When ten minutes are left, it fills the wall tablet, with everything to bring. Tap things as you pack them, and **We have left** when you go. Under **How the board tells you** on the same page you can change how early it starts, make a light flash, and have a speaker say it.
+
+### Address and travel time
+
+Start typing in the field **Address or place** on an event, and suggestions appear as you type. You can write the number first or last. If you choose only a street, add the number afterwards.
+
+Tap the event and **Work out the travel time**, or **Set up the trip**. The board shows how long it takes from home by car, by bike or on foot, and suggests when to leave, with five extra minutes. The time does not include traffic. Buses are not included yet.
+
+The search goes to Entur in Norway and [Transitous](https://transitous.org/sources) in other countries. Travel time comes from [FOSSGIS](https://routing.openstreetmap.de/about.html), with maps from [OpenStreetMap](https://www.openstreetmap.org/copyright). If something is wrong on the map, you can [fix it there](https://www.openstreetmap.org/fixthemap). They get what you type in the address field, roughly where you live, and the address you are going to, but not what the event is called or who it is for. All of it can be turned off under **Parents → Time to leave**.
+
+### Notification on the phone
 
 Turn on **Notification on the phone**, and those the trip concerns, and the driver, are told on their own phones. The notification has the button **We have left**. If none of them has a phone, it goes to the parents. Who has which phone is chosen under **Parents → Family**.
 

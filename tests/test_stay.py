@@ -1,6 +1,6 @@
 """Barn med to hjem: annenhver uke, annenhver helg og unntak."""
 import importlib
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from test_board import OSLO, EngineError, board
@@ -74,10 +74,41 @@ def test_the_board_when_the_child_is_away():
     assert [e["start"][:10] for e in ev if e.get("school")][:2] == ["2027-01-11", "2027-01-12"]
     assert [(e["title"], e["start"]) for e in ev if e.get("swap")] == [("Alex kommer hit", "2027-01-11"), ("Alex drar herfra", "2027-01-18")]
     assert b.pack(date(2027, 1, 6)) == [] and len(b.pack(date(2027, 1, 13))) == 1
-    borte, her = event("Fotball", ["a"], 18, day=date(2027, 1, 6)), event("Fotball", ["a"], 18, day=date(2027, 1, 13))
+    borte, her = event("Fotball", ["a"], 18, day=date(2027, 1, 6), repeats=True), event("Fotball", ["a"], 18, day=date(2027, 1, 13))
     trips.save(b, {**her, "walk": 20, "bring": []})
     out = trips.add(b, [borte, her, event("Tur", ["a", "m"], 10, day=date(2027, 1, 6))], [])
     assert "trip" not in out[0] and out[1]["trip"]["leave"]
     trips.set_driver(b, {**borte, "who": "m"})  # noen her kjører likevel
     assert trips.add(b, [borte], [])[0]["trip"]["who"] == "m"
     assert set(stay.away(b.people[0], date(2027, 1, 4), 9)) == {f"2027-01-{d:02}" for d in range(4, 11)} and stay.away(b.people[1], TODAY, 9) == {}
+
+
+def test_a_show_is_for_both_parents():
+    b = board.Board({"people": [{"id": "a", "name": "Alex", "school": {"2": ["08:00", "14:00"]}}, {"id": "m", "name": "Mamma"}]})
+    b.set_stay("stay", {"id": "a", "kind": "uker", "even": True, "day": 0}, TODAY)
+    doubles = importlib.import_module("fo_board.doubles")
+    for title in ("Juleavslutning", "Forestilling på skolen", "Alex: Sommeravslutning"):
+        e = event(title, ["a"], 17, day=date(2027, 1, 6))  # ikke her den uka
+        trips.save(b, {**e, "walk": 15, "bring": []})
+        out, hidden = doubles.merge([e], b.school_events(date(2027, 1, 4), 14, OSLO), b.people)
+        assert not hidden and next(x for x in trips.add(b, out, []) if x["title"] == title)["trip"]["leave"]
+
+
+def test_from_one_home_to_school_and_to_the_other():
+    p = {**person(kind="uker", even=True, day=0), "school": {str(d): ["08:30", "14:00", "16:30"] for d in range(5)}}
+    comes, leaves = date(2027, 1, 11), date(2027, 1, 18)
+    at = lambda d, h: stay.here_at(p, d, time(h))  # noqa: E731
+    assert not at(comes, 7) and not at(comes, 15) and at(comes, 17) and at(date(2027, 1, 13), 7)
+    assert at(leaves, 7) and not at(leaves, 10) and not at(leaves, 17)
+    assert stay.away_now(p, datetime(2027, 1, 11, 9)) == {"2027-01-11": "2027-01-11"} and stay.away_now(p, datetime(2027, 1, 18, 9)) == {"2027-01-18": "2027-01-25"}
+    assert stay.away_now(p, datetime(2027, 1, 18, 7)) == {}
+    b = board.Board({"people": [p]})
+    b.save_remember({"text": "Gymtøy", "person": "a", "days": [0]})
+    assert b.pack(comes) == [] and len(b.pack(leaves)) == 1
+    morgen = [{**event("Skole", ["a"], 8.5, day=d, school=True)} for d in (comes, leaves)]
+    trips.save(b, {**morgen[0], "walk": 15, "bring": []})
+    assert ["trip" in e for e in trips.add(b, morgen, [])] == [False, True]
+    p["stay"] = stay.read({"kind": "uker", "even": True, "day": 6, "at": "17:00"}, None)
+    assert not stay.here_at(p, date(2027, 1, 10), time(16)) and stay.here_at(p, date(2027, 1, 10), time(18)) and stay.here_at(p, date(2027, 1, 17), time(16))
+    with pytest.raises(EngineError):
+        stay.read({"kind": "uker", "day": 0, "at": "25:00"}, None)

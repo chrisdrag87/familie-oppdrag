@@ -138,11 +138,12 @@ Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere g
 
 - **Annenhver uke:** velg partallsuker eller oddetallsuker, og hvilken dag dere bytter. Bytter dere fredag, lørdag eller søndag, kommer barnet før uka begynner.
 - **Annenhver helg:** velg dagen barnet kommer og drar, og om det også er her en fast dag hver uke.
+- **Når på dagen:** velg **Via skolen** når barnet går til skolen fra det ene hjemmet og kommer til det andre etterpå. Ellers velger dere et klokkeslett.
 - **Unntak:** legg inn ferier og andre dager som ikke følger planen. De går foran.
 
 Datoene under viser når barnet er her, så dere ser at det stemmer. Noen år har 53 uker, og da blir det to oddetallsuker etter hverandre. Tavla sier fra når det nærmer seg.
 
-Når barnet ikke er her, står det for eksempel **Kommer søndag** på tavla. Skole, faste ting å huske og nedtellingen når dere må gå, vises ikke. Oppdragene i huset går til de andre barna. Avtaler i kalenderen blir stående. Byttedagene står i kalenderen, og regnes som dager barnet er her.
+Når barnet ikke er her, står det for eksempel **Kommer søndag** på tavla. Skole, faste ting å huske og nedtellingen til faste treninger vises ikke. Oppdragene i huset går til de andre barna. Avtaler i kalenderen blir stående, og en juleavslutning eller forestilling kan ha både nedtelling og sjåfør som vanlig. Byttedagene står i kalenderen, og regnes som dager barnet er her.
 
 ### Posten
 
@@ -168,6 +169,16 @@ Trykk på en avtale på tavla, og velg hvem som kjører. En liten bil på avtale
 Åpne **Foreldre → Ut døra**. Der står turene deres, med når dere må gå, hvem som kjører og hva som skal være med. Trykk på en tur for å endre den, eller på **Ny tur** for å velge skolen eller en avtale. Alt settes på samme sted, og gjelder hver gang. For skolen kommer huskelista for dagen med av seg selv. Dere kan også trykke på avtalen på tavla, og så **Sett opp turen**.
 
 Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen, fyller den nettbrettet på veggen, med alt som skal være med. Trykk på tingene etter hvert som de er pakket, og på **Vi har gått** når dere går. Under **Slik sier tavla fra** på samme side kan dere endre hvor tidlig den begynner, la et lys blinke og få en høyttaler til å si fra.
+
+### Adresse og reisetid
+
+Begynn å skrive i feltet **Adresse eller sted** på en avtale, så kommer forslagene mens dere skriver. Dere kan skrive nummeret først eller sist. Velger dere bare en gate, skriver dere nummeret etterpå.
+
+Trykk på avtalen og **Regn ut reisetiden**, eller **Sett opp turen**. Tavla viser hvor lang tid det tar hjemmefra med bil, på sykkel eller til fots, og foreslår når dere må gå, med fem minutter ekstra. Tiden er uten kø. Buss er ikke med ennå.
+
+Søket går til Entur i Norge og [Transitous](https://transitous.org/sources) i andre land. Reisetiden kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html), med kart fra [OpenStreetMap](https://www.openstreetmap.org/copyright). Er noe feil på kartet, kan det [rettes der](https://www.openstreetmap.org/fixthemap). De får det dere skriver i adressefeltet, omtrent hvor dere bor, og adressen dere skal til, men ikke hva avtalen heter eller hvem den gjelder. Alt kan slås av under **Foreldre → Ut døra**.
+
+### Varsel på telefonen
 
 Slå på **Varsel på telefonen**, så får dem turen gjelder, og den som kjører, beskjed på sin egen telefon. Varselet har knappen **Vi har gått**. Har ingen av dem en telefon, går det til foreldrene. Hvem som har hvilken telefon, velges under **Foreldre → Familien**.
 

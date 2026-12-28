@@ -29,7 +29,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cook, doubles, feed, groceries, house, mail, pictures, recipes, school, stay, transport, trips, waste
+from . import cook, doubles, feed, groceries, house, mail, pictures, places, recipes, school, stay, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -67,6 +67,8 @@ class Hub:
         self._running: dict[str, asyncio.Task] = {}
         self._waste_next = 0.0
         self._mail_next = 0.0
+        self._found: dict[str, dict[str, Any]] = {}  # adresser fra søket, med hvor de er
+        self._routing, self._routed = asyncio.Lock(), 0.0
         self._told_leaving: dict[str, tuple[dict[str, Any], list[str]]] = {}
         media = dict(hass.config.media_dirs)
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
@@ -261,6 +263,51 @@ class Hub:
         old = next((s for s in self.board.stops if s["stop"] == stop), None)
         source = old["source"] if old else transport.source_for(self.hass.config.country)
         return transport.routes(transport.read_departures(source, await self._get(transport.departures(source, str(stop)[:200], 150), transport.HEADERS[source], "rutetabellen")))
+
+    # ---------- adresser og reisetid ----------
+    async def _place_search(self, text: Any) -> list[dict[str, Any]]:
+        if not self.board.drive["places"]:
+            return []
+        source, c = transport.source_for(self.hass.config.country), self.hass.config
+        request = places.search(source, text, c.latitude, c.longitude)
+
+        async def get() -> list[dict[str, Any]]:
+            return places.read_search(source, await self._get(request, transport.HEADERS[source], "adressesøket"))
+        found = await self._cached(f"sted-{str(request[2]).casefold()}", 3600, get)
+        for x in found:
+            self._found[places.key(x["text"])] = x
+        while len(self._found) > 300:
+            del self._found[next(iter(self._found))]
+        return [{k: x[k] for k in ("text", "name", "where", "street")} for x in found]
+
+    async def _travel(self, place: Any, mode: str) -> dict[str, Any]:
+        """Hvor lang tid turen tar hjemmefra. Spørres det om det samme igjen, brukes svaret fra sist."""
+        key, c = places.key(place), self.hass.config
+        if not self.board.drive["places"] or not key or mode not in places.MODES:
+            raise EngineError("ugyldig", "Adresseforslag og reisetid er slått av.")
+        if not (c.latitude or c.longitude):
+            raise EngineError("ukjent_hjem", "Home Assistant vet ikke hvor dere bor. Sett posisjonen under Innstillinger, System, Generelt.")
+        known = self.board.places.get(key)
+        if known is None or known.get("home") != [round(c.latitude, 3), round(c.longitude, 3)]:
+            hit = self._found.get(key)
+            for text in dict.fromkeys((str(place), str(place).split(",")[0])):  # «Idrettsparken, bane 2» finnes som «Idrettsparken»
+                if hit is None and (found := await self._place_search(text)):
+                    hit = self._found[places.key(found[0]["text"])]
+            if hit is None:
+                raise EngineError("ukjent_sted", "Fant ikke stedet. Skriv adressen, og velg et av forslagene.")
+            known = {"name": hit["text"], "lat": hit["lat"], "lon": hit["lon"], "home": [round(c.latitude, 3), round(c.longitude, 3)]}
+        if mode not in known:
+            async with self._routing:  # rutetjenesten vil ha høyst én spørring i sekundet
+                await asyncio.sleep(max(0.0, 1.1 - (time.monotonic() - self._routed)))
+                self._routed = time.monotonic()
+                known = {**known, mode: places.read_route(await self._get(places.route(mode, (c.latitude, c.longitude), known), transport.HEADERS[transport.TRANSITOUS], "rutetjenesten"))}
+            async with self._lock:
+                self.board.places.pop(key, None)
+                self.board.places[key] = known
+                while len(self.board.places) > places.MAX_PLACES:
+                    del self.board.places[next(iter(self.board.places))]
+                await self.save()
+        return {"mode": mode, "name": known["name"], **known[mode], "walk": places.leave_before(known[mode]["min"])}
 
     # ---------- avfall ----------
     def _waste_calendars(self) -> list[str]:
@@ -583,12 +630,12 @@ class Hub:
         people = []
         for p in self.board.people:
             home, place = self._where(p)
-            people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place, "away": {**stay.away(p, monday, 14), **stay.away(p, now.date(), 14)},
+            people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place, "away": {**stay.away(p, monday, 14), **stay.away(p, now.date(), 14), **stay.away_now(p, now)}, "supper": self._not_at_dinner(p, now.date()),
                            **({"calendars": p.get("calendars", []), "tracker": p.get("tracker"), "phone": p.get("phone"), "stay": p.get("stay"), "stays": stay.periods(p, now.date()) if p.get("stay") else [], "two_odd": stay.two_odd(p, now.date()), "auto_phone": [n.removeprefix("mobile_app_").replace("_", " ").capitalize() for n in self._phones_of({**p, "phone": None})]} if parent else {})})
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and bool(self._takers(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
+            "travel": {k: {"name": x["name"], **{m: x[m] for m in places.MODES if m in x}} for k, x in self.board.places.items()}, "places_on": self.board.drive["places"], "travel_mode": self.board.drive["mode"], "waste": pickups, "pickup": soon, "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and bool(self._takers(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -636,6 +683,10 @@ class Hub:
             return await self.delete_event(b.get("id"))
         if name in ("house/ready", "house/skip"):  # alle kan si fra. Belønningen må en voksen godkjenne uansett
             return await self._set_house(str(b.get("id")), name == "house/ready")
+        if name == "place/search":
+            return await self._place_search(b.get("text"))
+        if name == "place/travel":
+            return await self._travel(b.get("place"), str(b.get("mode") or self.board.drive["mode"]))
         if name == "recipe/fetch":
             return await self._recipe(b)
         async with self._lock:
@@ -942,9 +993,16 @@ class Hub:
         for kid in self.mgr.kids.values():
             kid.engine.ready = ready if self._kid_here(kid.key) else set()
 
+    def _not_at_dinner(self, person: dict[str, Any], today: date) -> list[str]:
+        """Dagene et barn med to hjem ikke er her når dere spiser."""
+        if not person.get("stay"):
+            return []
+        days = [today + timedelta(days=n) for n in range(-7, 21)]
+        return [d.isoformat() for d in days if not stay.here_at(person, d, clock.fromisoformat(self.board.dinner_time(d.isoformat(), self.usual_dinner())))]
+
     def _kid_here(self, key: str) -> bool:
         person = next((p for p in self.board.people if p.get("kid") == key), None)
-        return person is None or stay.here(person, dt_util.now().date())
+        return person is None or stay.here_at(person, (now := dt_util.now()).date(), now.time())
 
     def _takers(self, ident: str) -> list[tuple[Any, dict[str, Any]]]:
         """Barna som kan ta oppdraget i dag."""

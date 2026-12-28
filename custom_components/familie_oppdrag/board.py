@@ -106,6 +106,7 @@ class Board:
         self.remember: list[dict[str, Any]] = list(data.get("remember", []))
         self.messages: list[dict[str, Any]] = list(data.get("messages", []))
         self.countdowns: list[dict[str, Any]] = list(data.get("countdowns", []))
+        self.places: dict[str, dict[str, Any]] = dict(data.get("places", {}))  # steder familien har brukt, med reisetid
         self.count: dict[str, Any] = {"auto": True, "hidden": [], **data.get("count", {})}  # nedtelling til feriene av seg selv, og de som er tatt bort
         self.people: list[dict[str, Any]] = list(data.get("people", []))
         self.free: list[dict[str, Any]] = list(data.get("free", []))
@@ -137,7 +138,7 @@ class Board:
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -699,7 +700,7 @@ class Board:
         """Det som skal huskes en dag. Det som gjelder hver uke, hoppes over når personen har fri. 0 er mandag."""
         done = self.done.get(day.isoformat(), [])
         return [{"id": r["id"], "person": r["person"], "text": r["text"], "done": r["id"] in done} for r in self.remember
-                if r["date"] == day.isoformat() or (day.weekday() in r["days"] and not (r["person"] and (self.off(day, r["person"]) or stay.gone(self.people, [r["person"]], day))))]
+                if r["date"] == day.isoformat() or (day.weekday() in r["days"] and not (r["person"] and (self.off(day, r["person"]) or stay.gone(self.people, [r["person"]], day, time(7)))))]
 
     def add_countdown(self, name: Any, day: Any, today: date) -> str:
         """Gir dagen det telles ned til. Har dagen vært, som en fødselsdag med årstallet fra i år, er det neste gang som gjelder."""

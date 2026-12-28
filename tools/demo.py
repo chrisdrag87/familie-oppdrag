@@ -40,7 +40,7 @@ board = importlib.import_module("fo.board")
 sys.path.insert(0, str(Path(__file__).parent))
 import demo_board  # noqa: E402
 
-school, transport, waste, doubles, trips, recipes, house, mail, stay = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay"))
+school, transport, waste, doubles, trips, recipes, house, mail, stay, places = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay", "places"))
 language = importlib.import_module("fo.language")
 TRIPS = demo_board.departures
 
@@ -340,7 +340,7 @@ GATE = {"token": None, "until": 0.0, "fails": 0}
 
 
 def people() -> list[dict]:
-    return [{**p, "photo": p.get("photo"), "home": p["id"] not in demo_board.AWAY, "where": demo_board.AWAY.get(p["id"]), "away": {**stay.away(p, now().date() - timedelta(days=now().weekday()), 14), **stay.away(p, now().date(), 14)}, "stays": stay.periods(p, now().date()) if p.get("stay") else [], "two_odd": stay.two_odd(p, now().date())} for p in BOARD.people]
+    return [{**p, "photo": p.get("photo"), "home": p["id"] not in demo_board.AWAY, "where": demo_board.AWAY.get(p["id"]), "away": {**stay.away(p, now().date() - timedelta(days=now().weekday()), 14), **stay.away(p, now().date(), 14)}, "supper": [], "stays": stay.periods(p, now().date()) if p.get("stay") else [], "two_odd": stay.two_odd(p, now().date())} for p in BOARD.people]
 
 
 def person_phone(b) -> None:
@@ -499,7 +499,25 @@ BOARD.country = SET["country"]
 PARENT_BOARD.update({"calendars": choose, "calendar/new": new_calendar, "feed": lambda b: BOARD.set_feed(b), "guide": lambda b: BOARD.set_guide(b), "free/offer": lambda b: BOARD.answer_school(b["id"], b["yes"]), "free/check": lambda b: 0, "free/forget": lambda b: BOARD.forget_school(b["id"])})
 
 
+def place_search(b) -> list[dict]:
+    """Oppdiktede gater, så demoen ikke spør noen på nettet."""
+    text = places.turned(b.get("text") or "").casefold()
+    street, _, number = text.rpartition(" ") if text[-1:].isdigit() else (text, "", "")
+    names = W(["Fjordgata", "Fjellhaugveien", "Fjellveien", "Storgata", "Skolegata", "Nyveien", "Nybakken"]) if SET["country"] == "NO" else ["High Street", "Hill Road", "Station Road", "School Lane", "Park Avenue"]
+    hits = [n for n in names if street.strip() and any(w.startswith(street.strip()) for w in (n.casefold(), *n.casefold().split(" ")))]
+    return [{"text": f"{n} {number}, Fjellhaug" if number else f"{n}, Fjellhaug", "name": f"{n} {number}".strip(), "where": "Fjellhaug", "street": not number} for n in hits][:6]
+
+
+def place_travel(b) -> dict:
+    mode, k = b.get("mode") or BOARD.drive["mode"], places.key(b["place"])
+    km = 2 + sum(map(ord, k)) % 70 / 10
+    known = BOARD.places.setdefault(k, {"name": b["place"]})
+    known[mode] = {"min": round(km * {"bil": 1.7, "sykkel": 4, "gange": 12}[mode]) + 1, "km": round(km, 1)}
+    return {"mode": mode, "name": known["name"], **known[mode], "walk": places.leave_before(known[mode]["min"])}
+
+
 BOARD_CALLS = {
+    "place/search": place_search, "place/travel": place_travel,
     "remember": lambda b: BOARD.save_remember(b), "remember/delete": lambda b: BOARD.delete_remember(b["id"]), "remember/done": lambda b: BOARD.tick(b["date"], b["id"], b["done"]),
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
@@ -514,7 +532,7 @@ def board_state(week: str | None = None, **extra) -> dict:
     t = now()
     monday = date.fromisoformat(week) if week else t.date() - timedelta(days=t.weekday())
     return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": trips.add(BOARD, doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], demo_board.weather(t)["hours"]), "weather": demo_board.weather(t), "dinner_time": "17:00", "cook_on": BOARD.cook["on"], "cook_lead": BOARD.cook["lead"],
-            "mail": {"days": mail_days(monday, 14), "today": t.hour < mail.UNTIL and t.date().isoformat() in mail_days(t.date(), 1) and "post" not in BOARD.done.get(t.date().isoformat(), [])}, "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
+            "mail": {"days": mail_days(monday, 14), "today": t.hour < mail.UNTIL and t.date().isoformat() in mail_days(t.date(), 1) and "post" not in BOARD.done.get(t.date().isoformat(), [])}, "travel": {k: {"name": x["name"], **{m: x[m] for m in places.MODES if m in x}} for k, x in BOARD.places.items()}, "places_on": BOARD.drive["places"], "travel_mode": BOARD.drive["mode"], "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
             "house_all": [{**{k: r[k] for k in ("id", "name", "kind")}, "ready": r.get("ready")} for r in BOARD.house if r["kind"] not in house.OWN],
             "house": [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in BOARD.house if r.get("ready") and r["kind"] not in house.OWN],
             "waiting": len(waiting()), **BOARD.view(t), **BOARD.shop_view(BOARD.shopping), **extra}
@@ -607,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
                     res = PARENT_BOARD[name[7:]](body)
                     return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
-                return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str, list)) else 0))
+                return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str, list, dict)) else 0))
             except engine.EngineError as err:
                 return self.reply({"code": err.code, "message": err.message}, 400)
         child = self.path.startswith("/api/familie_oppdrag/barn/")

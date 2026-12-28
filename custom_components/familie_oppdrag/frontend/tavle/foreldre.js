@@ -260,10 +260,10 @@ gledeBoks()]);
   }
   function hjemArk(id) {
     function hent() { return folk().filter(function (x) { return x.id === id; })[0]; }
-    var p = hent(), s = p.stay || {}, pl = s.plan || {}, a = { kind: pl.kind || null, even: pl.even !== undefined ? pl.even : null, day: pl.day, until: pl.until || 6, extra: (pl.extra || []).slice() }, u = null;
+    var p = hent(), s = p.stay || {}, pl = s.plan || {}, a = { kind: pl.kind || null, even: pl.even !== undefined ? pl.even : null, day: pl.day, until: pl.until || 6, at: pl.at || 'skole', extra: (pl.extra || []).slice() }, u = null;
     function lagre() {  // hvert valg lagres, så datoene under alltid stemmer
       if (a.kind && a.even === null) { T.tegn(); return; }
-      send('stay', { id: id, kind: a.kind, even: a.even, day: a.day, until: a.until, extra: a.extra });
+      send('stay', { id: id, kind: a.kind, even: a.even, day: a.day, until: a.until, extra: a.extra, at: a.at });
     }
     function rad(verdi, valg, f) { return h('div', { 'class': 'valg' }, valg.map(function (x) { return h('button', { 'class': verdi === x[0] ? 'paa' : '', 'aria-pressed': String(verdi === x[0]), onclick: function () { f(x[0]); lagre(); }, text: x[1] }); })); }
     function dager(l) { return l.map(function (d) { return [d, T.stor(T.DAGER[(d + 1) % 7])]; }); }
@@ -278,6 +278,11 @@ gledeBoks()]);
               h('p', { 'class': 'ledetekst', text: 'Er barnet også her en fast dag hver uke?' }), h('div', { 'class': 'valg' }, dager([0, 1, 2, 3]).map(function (d) { var x = a.extra.indexOf(d[0]); return h('button', { 'class': x >= 0 ? 'paa' : '', 'aria-pressed': String(x >= 0), onclick: function () { if (x >= 0) { a.extra.splice(x, 1); } else { a.extra.push(d[0]); } lagre(); }, text: d[1] }); }))]);
         }
       }
+      if (a.kind && a.even !== null) {
+        delt = delt.concat([h('p', { 'class': 'ledetekst', text: 'Når på dagen bytter dere?' }), h('div', { 'class': 'valg' }, [h('button', { 'class': a.at === 'skole' ? 'paa' : '', 'aria-pressed': String(a.at === 'skole'), onclick: function () { a.at = 'skole'; lagre(); }, text: 'Via skolen' }),
+          h('button', { 'class': a.at !== 'skole' ? 'paa' : '', 'aria-pressed': String(a.at !== 'skole'), onclick: function () { if (a.at === 'skole') { a.at = '17:00'; } lagre(); }, text: 'Et klokkeslett' }), a.at === 'skole' ? null : klokkefelt(a.at, 'Når bytter dere?', function (v) { a.at = v; lagre(); })]),
+          a.at === 'skole' ? h('p', { 'class': 'svak', text: p.name + ' kommer hit etter skolen, og drar herfra til skolen.' }) : null]);
+      }
       if (p.stay && p.stays.length) { delt.push(h('div', { 'class': 'hjemneste' }, [h('b', { text: 'Da er ' + p.name + ' her' })].concat(p.stays.map(function (x) { return h('span', { text: periodeKort(x) }); })))); }
       if (p.stay && p.two_odd && a.kind) { delt.push(h('p', { 'class': 'nyrett', text: 'I år har kalenderen 53 uker. Uke 53 og uke 1 er begge oddetallsuker, så det blir to like uker etter hverandre. Har dere avtalt noe annet, legger dere inn et unntak.' })); }
       delt.push(h('p', { 'class': 'ledetekst', text: 'Unntak, for eksempel i ferien' }));
@@ -287,7 +292,7 @@ gledeBoks()]);
           h('div', { 'class': 'datoer' }, [datofelt(u, 'first', 'Fra og med'), datofelt(u, 'last', 'Til og med')]), h('div', { 'class': 'rad' }, [knapp('Legg inn', function () { send('stay/swap', { id: id, here: u.here, first: u.first, last: u.last }, 'Unntaket er lagt inn.').then(function (j) { if (j) { u = null; T.tegn(); } }); }, true), knapp('Avbryt', function () { u = null; T.tegn(); })])]);
       } else { delt.push(h('button', { 'class': 'lenke', onclick: function () { var i = T.iso(T.naa()); u = { here: true, first: i, last: i }; T.tegn(); var e = document.querySelector('.ark'); if (e) { e.scrollTop = 99999; } }, text: 'Legg inn et unntak' })); }
       return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Når er ' + p.name + ' her?' }), rad(a.kind, [[null, 'Hele tiden'], ['uker', 'Annenhver uke'], ['helger', 'Annenhver helg']], function (v) { if (v !== a.kind) { a.kind = v; a.day = v === 'helger' ? 4 : 6; } })].concat(delt).concat([
-        a.kind ? h('p', { 'class': 'svak', text: 'Når ' + p.name + ' ikke er her, viser ikke tavla skole, faste ting å huske eller når dere må gå. Oppdragene i huset går til de andre barna.' }) : null, h('div', { 'class': 'rad fast' }, [knapp('Lukk', T.lukk, true)])]));
+        a.kind ? h('p', { 'class': 'svak', text: 'Når ' + p.name + ' ikke er her, viser ikke tavla skole, faste ting å huske eller når dere må gå på faste treninger. Oppdragene i huset går til de andre barna. Forestillinger, avslutninger og andre avtaler står på tavla uansett.' }) : null, h('div', { 'class': 'rad fast' }, [knapp('Lukk', T.lukk, true)])]));
     });
   }
   // Én linje for hver person, så det er lett å se hvem som mangler
@@ -549,6 +554,8 @@ gledeBoks()]);
         linje('Varsel på telefonen', d.phone ? 'Til dem turen gjelder, og den som kjører' : null, d.phone || '', [['', 'Av'], ['snart', 'Når nedtellingen begynner'], ['naa', 'Når dere må gå'], ['begge', 'Begge deler']], function (v) { lagre('phone', v || null); }),
         linje('Varsel når ingen kjører', d.remind && !d.phones ? null : 'På telefonen kvelden før', d.remind ? d.time : '', [['', 'Av']].concat(tider.map(function (x) { return [x, 'Kl. ' + x]; })), function (v) { var n = kopi(d, 'remind', !!v); if (v) { n.time = v; } send('drive', n); }),
         d.remind && !d.phones ? h('p', { 'class': 'feiltekst', text: 'Ingen telefoner er valgt. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' }) : null,
+        linje('Adresseforslag og reisetid', d.places ? 'Fra Entur, Transitous og OpenStreetMap' : null, d.places ? '1' : '', [['', 'Av'], ['1', 'På']], function (v) { lagre('places', !!v); }),
+        d.places ? linje('Hvordan kommer dere dere fram?', null, d.mode, [['bil', 'Bil'], ['sykkel', 'Sykkel'], ['gange', 'Til fots']], function (v) { lagre('mode', v); }) : null,
         linje('Spør hvem som kjører barna', d.auto ? 'Når avtalen har en adresse og bare er for barna' : null, d.auto ? '1' : '', [['', 'Av'], ['1', 'På']], function (v) { lagre('auto', !!v); }),
         d.light || d.speaker ? h('div', { 'class': 'rad' }, [knapp('Prøv det nå', function () { send('drive/test', {}, 'Nå skal dere se eller høre det.'); })]) : null])];
   }
