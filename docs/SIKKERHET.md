@@ -71,6 +71,8 @@ Navn, hva avtalene heter, beskjeder, bilder og oppdrag blir aldri sendt til diss
 
 **Bilde av et oppdrag** tas bare når dere har bedt om det for det oppdraget. Det lagres hos dere, og vises bare for foreldrene, gjennom en adresse som er signert og går ut. Det slettes når dere har svart.
 
+**Ukeplaner** leses på telefonen din og lagres hos dere. De sendes aldri til noen tjeneste på internett, og slettes når uka er over. Alle som kan se tavla, kan se dem.
+
 ## PIN
 
 PIN-en lagres som en saltet scrypt-hash. Fem feil gir ti minutters pause. Siden låses igjen etter en stund uten bruk, og når Home Assistant starter på nytt.

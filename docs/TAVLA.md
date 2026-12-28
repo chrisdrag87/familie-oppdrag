@@ -111,6 +111,7 @@ Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken 
 | **Oppdrag** | Lag og endre oppdrag for hvert barn |
 | **Kalendere** | Velg kalendere, og få tavla i kalenderen på telefonen |
 | **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger. Feriene telles ned av seg selv, men kan fjernes én og én, eller slås av |
+| **Ukeplaner** | [Ukeplanen fra skolen](#ukeplaner), som PDF eller bilde |
 | **Husk og beskjeder** | Ting som skal være med, én gang eller hver uke, og beskjeder til familien |
 | **Buss, post og avfall** | Holdeplasser, dagene posten kommer, og tømmedager |
 | **Ut døra** | [Hvem som kjører, nedtellingen, reisetid og varsler](TURER.md) |
@@ -129,6 +130,21 @@ Ferier og fridager ligger under **Ferie og fri → Skole og barnehage**:
 - **Videregående:** hentes for fylket.
 
 Tavla husker hvor ruta kom fra, og ser etter ny én gang i uka. Sjekk alltid mot skolen. Planleggingsdager må ofte legges inn selv. Røde dager trenger dere aldri å legge inn.
+
+### Ukeplaner
+
+![Ukeplanen til Alex i stor visning på tavla, og siden der de voksne legger den inn](img/tavla-ukeplan.png)
+
+Får dere ukeplanen fra skolen som PDF eller på papir, kan barna ha den på tavla.
+
+1. Åpne tavla på telefonen, og gå til **Foreldre → Ukeplaner**.
+2. Trykk **Legg inn** ved barnet, og velg om planen gjelder denne uka, neste uke eller hver uke. **Hver uke** passer til en timeplan.
+3. Trykk **Velg PDF eller bilde**. Du kan også ta bilde av planen på papir. Det er plass til åtte sider.
+4. Trykk **Lagre**.
+
+Da får forsiden knappen **Ukeplan**. Den finnes også i kalenderen og på barnets side under **Oppdrag**. Trykk **+** og **−** for å gjøre planen større og mindre. Fra fredag ettermiddag åpnes planen for neste uke, hvis den er lagt inn.
+
+Planen forsvinner av seg selv når uka er over. PDF-en gjøres om til bilder på telefonen din, så den også kan vises på eldre nettbrett. Den lagres bare i Home Assistant hos dere. Har dere åpnet tavla for nettverket hjemme, kan alle der se planen, på samme måte som kalenderen.
 
 ### Buss, trikk, tog og båt
 

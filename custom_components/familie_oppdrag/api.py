@@ -262,6 +262,8 @@ class BoardView(HomeAssistantView):
                 return web.Response(body=raw, content_type="image/png", headers={"Cache-Control": "private, max-age=31536000", "X-Content-Type-Options": "nosniff"})
             if path.startswith("rettbilde/") and (raw := await hub.recipe_photo(path[10:])):
                 return web.Response(body=raw, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000", "X-Content-Type-Options": "nosniff"})
+            if path.startswith("plan/") and (raw := await hub.plan_page(path[5:])):
+                return web.Response(body=raw, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000", "X-Content-Type-Options": "nosniff"})
             if path.startswith("oppskrift/") and (recipe := hub.board.recipe_view(path[10:])):
                 return self.json(recipe)
             return self._no("ukjent", "Finnes ikke.", HTTPStatus.NOT_FOUND)

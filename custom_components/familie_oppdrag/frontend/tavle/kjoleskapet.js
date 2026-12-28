@@ -55,7 +55,7 @@ window.DRAKT = (function () {
       var bredde = !fast ? 0 : Math.max(90, Math.min(rettfoto ? 320 : 210, (doer - 46 - (buss ? (hoy < 700 ? 77 : 140) : 0) - (avfall ? (window.innerWidth < 1200 ? 90 : 68) : 0) - 142) * 1.660));
       if (fast) { fat.style.width = bredde + 'px'; } if (fast && rettfoto) { rettfoto.style.height = Math.round(bredde * .62) + 'px'; rettfoto.style.maxWidth = '100%'; }
       return h('div', { 'class': 'side kjol' + (st.dark ? ' kveld' : '') }, [
-        h('div', { 'class': 'frys' }, [h('div', { 'class': 'klokke', id: 'klokke' }, klokka(T, n)),
+        h('div', { 'class': 'frys' }, [h('div', { 'class': 'klokke', id: 'klokke' }, klokka(T, n)), window.PLAN.knapp(),
           h('div', { 'class': 'papir kdato' }, [h('b', { text: T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()] }), h('span', { text: 'Uke ' + T.ukenr(n) })]),
           v0 ? h('div', { 'class': 'papir kvaer' }, [sky, h('div', null, [h('b', { text: Math.round(v0.temperature) + '°' }), h('span', { text: T.stor(T.nedbor().replace(/^, /, '')) })])]) : null, h('i', { 'class': 'haandtak', 'aria-hidden': 'true' })]),
         h('div', { 'class': 'dor', style: fast ? 'height:' + doer + 'px' : '' }, [h('i', { 'class': 'haandtak', 'aria-hidden': 'true' }),

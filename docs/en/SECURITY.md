@@ -71,6 +71,8 @@ Names, event titles, messages, photos and chores are never sent to these service
 
 **A photo of a chore** is only taken when you have asked for it for that chore. It is stored in your home, and only shown to the parents, through an address that is signed and expires. It is deleted when you have answered.
 
+**Weekly plans** are read on your phone and stored in your home. They are never sent to any service on the internet, and are deleted when the week is over. Everyone who can see the board can see them.
+
 ## PIN
 
 The PIN is stored as a salted scrypt hash. Five wrong tries give a ten-minute pause. The page locks again after a while without use, and when Home Assistant restarts.

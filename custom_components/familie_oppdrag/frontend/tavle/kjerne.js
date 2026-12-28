@@ -360,8 +360,8 @@
     return h('div', { 'class': 'side' + (st.stops.length ? ' medbuss' : '') }, [
       h('div', { 'class': 'topp' }, [
         h('div', { 'class': 'bunnjust' }, [h('div', { 'class': 'klokke', id: 'klokke', raa: S.klokka(n) }),
-          h('div', { 'class': 'dato' }, [stor(DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + MND[n.getMonth()], h('small', { text: w ? Math.round(w.temperature) + '° ute' + (ned ? '. ' + ned.name + ' ' + omDager(ned.days) : '') : '' })])]),
-        h('div', { 'class': 'bytt' }, [['I dag', false], ['I morgen', true]].map(function (v) { return h('button', { 'class': v[1] === imorgen ? 'paa' : '', onclick: function () { dagvalg = v[1]; tegn(); }, text: v[0] }); }))
+          h('div', { 'class': 'dato' }, [h('span', { text: stor(DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + MND[n.getMonth()] }), h('span', { 'class': 'ukenr', text: 'Uke ' + ukenr(n) }), h('small', { text: w ? Math.round(w.temperature) + '° ute' + (ned ? '. ' + ned.name + ' ' + omDager(ned.days) : '') : '' })])]),
+        h('div', { 'class': 'oppvalg' }, [window.PLAN.knapp(), h('div', { 'class': 'bytt' }, [['I dag', false], ['I morgen', true]].map(function (v) { return h('button', { 'class': v[1] === imorgen ? 'paa' : '', onclick: function () { dagvalg = v[1]; tegn(); }, text: v[0] }); }))])
       ]),
       mobil() ? dagenSmal(dag, !imorgen) : dagen(dag, !imorgen),
       bussrad(mobil() ? 2 : 3),
@@ -1019,7 +1019,7 @@
       if (Date.now() > visNeste) { nesteBilde(); }
       return;
     }
-    if (!mobil() && (st.show.on || erNatt()) && !ark && !window.TURER.aktiv() && !window.OPPSKRIFT.aktiv() && !document.hidden && Date.now() - sist > st.show.after * 60000) { hvil(false); }
+    if (!mobil() && (st.show.on || erNatt()) && !ark && !window.TURER.aktiv() && !window.OPPSKRIFT.aktiv() && !window.PLAN.aktiv() && !document.hidden && Date.now() - sist > st.show.after * 60000) { hvil(false); }
   }, 2000);
 
   // ---------- beskjeder ----------
@@ -1113,7 +1113,7 @@
     valgtDag: function () { var n = naa(), m = dagvalg === null ? n.getHours() >= 20 : dagvalg; return { imorgen: m, dato: pluss(n, m ? 1 : 0), dag: iso(pluss(n, m ? 1 : 0)) }; },
     bytter: function () { var m = T.valgtDag().imorgen; return h('div', { 'class': 'bytt' }, [['I dag', false], ['I morgen', true]].map(function (v) { return h('button', { 'class': v[1] === m ? 'paa' : '', onclick: function () { dagvalg = v[1]; tegn(); }, text: v[0] }); })); },
     ukevalg: function () {
-      return h('div', { 'class': 'rad ukevalg' }, [h('button', { 'class': 'knapp', 'aria-label': 'Forrige uke', onclick: function () { T.bla(-1); }, text: '‹' }), h('button', { 'class': 'knapp', disabled: !uke, onclick: function () { T.bla(0); }, text: 'Denne uka' }),
+      return h('div', { 'class': 'rad ukevalg' }, [window.PLAN.knapp(null, true), h('button', { 'class': 'knapp', 'aria-label': 'Forrige uke', onclick: function () { T.bla(-1); }, text: '‹' }), h('button', { 'class': 'knapp', disabled: !uke, onclick: function () { T.bla(0); }, text: 'Denne uka' }),
         h('button', { 'class': 'knapp', 'aria-label': 'Neste uke', onclick: function () { T.bla(1); }, text: '›' }), h('button', { 'class': 'knapp sterk', onclick: function () { nyAvtale(uke ? iso(pluss(mandag(naa()), uke * 7)) : null); }, text: 'Ny avtale' })]);
     },
     /* Det som gjenstår av dagen, tidligst først */
@@ -1132,8 +1132,8 @@
   setInterval(function () { if (!ark && !document.hidden) { hent(); } }, 15000);
   setInterval(function () { if (fane === 'handle' && !ark && !document.hidden) { hent(); } }, 4000);  // flere handler gjerne samtidig
   // Barnesiden ligger i en ramme og låner tegningene herfra
-  window.TAVLE = { hode: function (id) { var k = st.kids.filter(function (x) { return x.id === id; })[0]; return k ? hode(barnPerson(k)) : null; }, bilde: gjorBilde, bytt: function () { barnet = null; tegn(); }, flere: function () { return st.kids.length > 1; }, rort: function () { sist = Date.now(); }, nytt: hent };
-  window.TURER.start(T); window.OPPSKRIFT.start(T);
+  window.TAVLE = { hode: function (id) { var k = st.kids.filter(function (x) { return x.id === id; })[0]; return k ? hode(barnPerson(k)) : null; }, bilde: gjorBilde, bytt: function () { barnet = null; tegn(); }, flere: function () { return st.kids.length > 1; }, rort: function () { sist = Date.now(); }, nytt: hent, plan: function (id) { var p = st.people.filter(function (x) { return x.kid === id; })[0]; return p && window.PLAN.har(p.id) ? function () { window.PLAN.vis(p.id); } : null; } };
+  window.TURER.start(T); window.OPPSKRIFT.start(T); window.PLAN.start(T);
   var start = /#(\w+)/.exec(location.hash);
   if (start && FANER.some(function (f) { return f[0] === start[1]; })) { fane = start[1]; }
   merk();

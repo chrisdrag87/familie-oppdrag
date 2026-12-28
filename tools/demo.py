@@ -350,6 +350,13 @@ def drop_event(b) -> None:
 
 
 PHOTOS: dict[str, bytes] = {}
+PLANS: dict[str, list[str]] = {}
+
+
+def save_plan(b) -> None:
+    for person in b["people"]:
+        PLANS[BOARD.save_plan(person, b.get("week"), len(b["pages"]), now().date())["id"]] = b["pages"]
+
 GATE = {"token": None, "until": 0.0, "fails": 0}
 
 
@@ -480,7 +487,7 @@ PARENT_BOARD = {
     "decide": decide, "bonus": lambda b: KIDS[b["kid"]][1].grant_bonus(now(), int(b["minutes"]), "", W("Mamma")) and None, "payout": lambda b: KIDS[b["kid"]][1].mark_payout(now(), W("Mamma")) and None,
     "task": lambda b: KIDS[b["kid"]][1].upsert_task(now(), b["task"], W("Mamma")) and None, "task/delete": lambda b: KIDS[b["kid"]][1].delete_task(now(), b["id"], W("Mamma")),
     **{n: (lambda b, n=n: BOARD.set_stay(n, b, now().date())) for n in ("stay", "stay/swap", "stay/swap/delete")}, "person": save_person, "person/phone": person_phone, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
-    "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
+    "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]), "plan": save_plan, "plan/delete": lambda b: BOARD.delete_plan(b["id"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date"), now().date()), "countdown/auto": lambda b: BOARD.set_count(b.get("on")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
     "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
     "shop/empty": lambda b: BOARD.shop_remove([x["id"] for x in BOARD.shopping]),
@@ -604,6 +611,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply((ROOT / "frontend/sprak" / Path(path).name).read_bytes())
         elif path == "/api/familie_oppdrag/barn/state":
             self.reply(snapshot(self.kid()))
+        elif path.endswith(("/tavle/pdf/pdf.js", "/tavle/pdf/worker.js")):
+            self.reply((ROOT / "frontend/tavle/pdf" / Path(path).name).read_bytes(), kind="text/javascript")
         elif "/tavle/" in path and not path.startswith("/api/") and (ROOT / "frontend/tavle" / Path(path).name).is_file():
             kind = {".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".jpg": "image/jpeg"}.get(Path(path).suffix, "text/plain")
             self.reply((ROOT / "frontend/tavle" / Path(path).name).read_bytes(), kind=kind)
@@ -616,6 +625,10 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(demo_board.picture(x), kind="image/svg+xml") if isinstance(x, int) else self.reply(base64.b64decode(x.split(",", 1)[1]), kind="image/jpeg")
         elif path.startswith("/api/familie_oppdrag/tavle/rettbilde/") and Path(path).name in BOARD.recipes:
             self.reply(demo_board.plate(int(BOARD.recipes[Path(path).name]["photo"] or 0)), kind="image/svg+xml")
+        elif path.startswith("/api/familie_oppdrag/tavle/plan/"):
+            ident, _, page = path.split("/tavle/plan/")[1].partition("/")
+            x = PLANS[ident][int(page)] if ident in PLANS else next(p["person"] for p in BOARD.plans if p["id"] == ident)
+            self.reply(base64.b64decode(x.split(",", 1)[1]), kind="image/jpeg") if ident in PLANS else self.reply(demo_board.week_plan(x, SET["lang"]), kind="image/svg+xml")
         elif path.startswith("/api/familie_oppdrag/tavle/oppskrift/") and (r := BOARD.recipe_view(Path(path).name)):
             self.reply(r)
         elif path.startswith("/api/familie_oppdrag/bevis/"):

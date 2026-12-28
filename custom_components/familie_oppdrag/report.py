@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .board import Board
 
-COUNTED = ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "places", "free", "shopping", "aisles", "schools", "red", "trips", "drivers")
+COUNTED = ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "places", "free", "shopping", "aisles", "schools", "red", "trips", "drivers", "plans")
 DRIVE = ("auto", "remind", "time", "lead", "phone", "places", "mode", "locate", "maps")
 DOMAINS = ("calendar", "todo", "weather", "avfall")
 

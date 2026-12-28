@@ -2,6 +2,12 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.2
+
+- **Ukeplanen fra skolen.** Legg inn ukeplanen som PDF eller bilde under **Foreldre → Ukeplaner**, for denne uka, neste uke eller hver uke. Barna åpner den med ett trykk på forsiden, i kalenderen eller på sin egen side. [Slik virker det](docs/TAVLA.md#ukeplaner)
+- **Ukenummeret** står nå på forsiden i alle utseendene. I kalenderen står det øverst, som før.
+- I Kjøleskapet lå «Heng opp en tegning» litt oppå tegningen på eldre iPader. Det er rettet.
+
 ## 0.8.1
 
 - Når dere har hentet en oppskrift og valgt dag på telefonen, kunne knappen **Legg den til søndag** ligge skjult bak knappene nederst. Nå blas det fram til den.

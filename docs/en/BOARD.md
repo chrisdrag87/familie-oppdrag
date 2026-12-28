@@ -111,6 +111,7 @@ The recipe and the photo are stored in your own Home Assistant, for your own use
 | **Chores** | Create and edit chores for each child |
 | **Calendars** | Choose calendars, and get the board in your phone's calendar |
 | **Holidays** | Get school holidays, fill in the nursery's days, add other days off, and make countdowns. Holidays count down automatically, but you can remove them one by one, or turn it off |
+| **Weekly plans** | [The weekly plan from school](#weekly-plans), as a PDF or a picture |
 | **Reminders** | Things to bring, once or every week, and messages to the family |
 | **Bus, post and bins** | Stops, the days post is delivered, and collection days |
 | **Time to leave** | Who is driving, and the countdown when you need to leave |
@@ -128,6 +129,21 @@ Holidays are under **Holidays → School and nursery**:
 - **School:** in Norway, and in the countries covered by the OpenHolidays API, you can get the school holidays for your area. If your country is not covered, this choice is hidden, and you add the days with **Add day off**.
 
 The board remembers where the dates came from, and looks for new ones once a week. Always check them against the school.
+
+### Weekly plans
+
+![Alex's weekly plan in a large view on the board, and the page where the adults add it](../img/en/tavla-ukeplan.png)
+
+If school sends a weekly plan as a PDF or on paper, the children can have it on the board.
+
+1. Open the board on your phone, and go to **Parents → Weekly plans**.
+2. Press **Add** next to the child, and choose whether the plan is for this week, next week or every week. **Every week** suits a timetable.
+3. Press **Choose a PDF or picture**. You can also take a picture of a plan on paper. There is room for eight pages.
+4. Press **Save**.
+
+The front page then gets a **Weekly plan** button. It is also in the calendar and on the child's page under **Chores**. Press **+** and **−** to make the plan larger and smaller. From Friday afternoon, next week's plan is opened if you have added it.
+
+The plan goes away by itself when the week is over. The PDF is turned into pictures on your phone, so older tablets can show it too. It is only stored in your own Home Assistant. If you have opened the board for your home network, everyone there can see the plan, just like the calendar.
 
 ### Bus, tram, train and ferry
 

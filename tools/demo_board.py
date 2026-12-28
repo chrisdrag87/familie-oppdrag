@@ -44,6 +44,8 @@ def fill(board, now: datetime) -> None:
     for kind, day, weeks in (("rest", 4, 2), ("mat", 4, 1), ("papir", 11, 4), ("plast", 9, 4)):
         board.save_waste_plan({"kind": kind, "first": (monday + timedelta(days=day)).isoformat(), "weeks": weeks})
     board.add_message(now, TEXTS[1], TEXTS[2], 3)
+    board.save_plan("alex", monday.isoformat(), 1, now.date())
+    board.save_plan("sam", monday.isoformat(), 1, now.date())
     for title, who, walk, bring, driver in TRIPS:
         board.trips[f"{title.casefold()}|{','.join(who)}"] = {"walk": walk, "bring": list(bring), "need": True, "usual": {"who": driver} if driver else None}
 
@@ -101,6 +103,36 @@ def picture(n: int) -> str:
     w, h = (900, 1200) if n == 3 else (1600, 1200)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="{w}" height="{h}" fill="{sky}"/><circle cx="{w * .7}" cy="{h * .3}" r="90" fill="{sun}"/>'
             f'<path d="M0 {h * .62}L{w * .22} {h * .36}L{w * .4} {h * .58}L{w * .62} {h * .33}L{w} {h * .64}V{h}H0z" fill="{far}"/><path d="M0 {h * .74}C{w * .3} {h * .6} {w * .6} {h * .86} {w} {h * .68}V{h}H0z" fill="{near}"/></svg>')
+
+PLAN = {
+    "nb": {"alex": ("Ukeplan 5B", "Uke 38", ("Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag"), (("Norsk", "Matte", "Engelsk", "Norsk", "Matte"), ("Norsk", "Matte", "Gym", "Naturfag", "Kunst"), ("Matte", "KRLE", "Gym", "Matte", "Kunst"), ("Samfunn", "Engelsk", "Norsk", "Musikk", "Klassens time")),
+                    "Lekser", ("Til tirsdag: Les side 24 til 27 høyt for en voksen.", "Til onsdag: Husk gymtøy. Øv på gangetabellen for 7.", "Til torsdag: Skriv fem setninger om noe du liker.", "Til fredag: Lever leksebok. Ta med en ting til kunst."), "Beskjeder", ("Torsdag går vi på tur til Blåbærtoppen. Ta med sekk, matpakke og varme klær.", "Foreldremøte onsdag kl. 18.")),
+           "sam": ("Ukeplan Maurtua", "Uke 38", ("Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag"), (("Lek ute", "Maling", "Turdag", "Musikk", "Lek ute"), ("Lesestund", "Gymsal", "Bål", "Lek ute", "Baking")), "Ta med", ("Onsdag: Sekk med matpakke, drikke og sitteunderlag.", "Fredag: Et bilde av noe dere gjorde i sommer."), "Beskjeder", ("Husk ekstra skift og regntøy.",))},
+    "en": {"alex": ("Weekly plan 5B", "Week 38", ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"), (("English", "Maths", "French", "English", "Maths"), ("English", "Maths", "PE", "Science", "Art"), ("Maths", "History", "PE", "Maths", "Art"), ("Geography", "French", "English", "Music", "Class time")),
+                    "Homework", ("For Tuesday: Read pages 24 to 27 aloud to an adult.", "For Wednesday: Bring your gym kit. Practise the 7 times table.", "For Thursday: Write five sentences about something you like.", "For Friday: Hand in your homework book. Bring one thing for art."), "Messages", ("On Thursday we are walking to Blueberry Hill. Bring a bag, lunch and warm clothes.", "Parents' evening on Wednesday at 6 pm.")),
+           "sam": ("Weekly plan, Ladybirds", "Week 38", ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"), (("Outdoor play", "Painting", "Day trip", "Music", "Outdoor play"), ("Story time", "Gym", "Campfire", "Outdoor play", "Baking")), "Bring", ("Wednesday: A bag with lunch, a drink and a seat pad.", "Friday: A picture of something you did this summer."), "Messages", ("Remember spare clothes and rain gear.",))},
+    "da": {"alex": ("Ugeplan 5B", "Uge 38", ("Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag"), (("Dansk", "Matematik", "Engelsk", "Dansk", "Matematik"), ("Dansk", "Matematik", "Idræt", "Natur/teknik", "Billedkunst"), ("Matematik", "Historie", "Idræt", "Matematik", "Billedkunst"), ("Kristendom", "Engelsk", "Dansk", "Musik", "Klassens tid")),
+                    "Lektier", ("Til tirsdag: Læs side 24 til 27 højt for en voksen.", "Til onsdag: Husk idrætstøj. Øv 7-tabellen.", "Til torsdag: Skriv fem sætninger om noget, du kan lide.", "Til fredag: Aflever lektiebogen. Tag en ting med til billedkunst."), "Beskeder", ("Torsdag går vi tur til Blåbærhuset. Tag taske, madpakke og varmt tøj med.", "Forældremøde onsdag kl. 18.")),
+           "sam": ("Ugeplan Mariehønen", "Uge 38", ("Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag"), (("Leg ude", "Maling", "Turdag", "Musik", "Leg ude"), ("Højtlæsning", "Gymnastiksal", "Bål", "Leg ude", "Bagning")), "Tag med", ("Onsdag: Taske med madpakke, drikkelse og siddeunderlag.", "Fredag: Et billede af noget, I lavede i sommer."), "Beskeder", ("Husk skiftetøj og regntøj.",))},
+}
+
+
+def week_plan(person: str, lang: str) -> str:
+    """En oppdiktet ukeplan i A4, slik skolen gjerne lager dem."""
+    title, week, days, rows, h1, work, h2, notes = PLAN.get(lang, PLAN["en"])[person]
+    out = [f'<text x="70" y="120" font-size="54" font-weight="700">{title}</text><text x="1170" y="120" font-size="40" text-anchor="end">{week}</text>']
+    for i, day in enumerate(days):
+        out.append(f'<rect x="{70 + i * 220}" y="165" width="220" height="62" fill="#2f6f8f"/><text x="{180 + i * 220}" y="206" font-size="27" font-weight="700" fill="#fff" text-anchor="middle">{day}</text>')
+        out += [f'<rect x="{70 + i * 220}" y="{227 + n * 84}" width="220" height="84" fill="{"#eef4f7" if n % 2 else "#fff"}" stroke="#9db4c0"/><text x="{180 + i * 220}" y="{279 + n * 84}" font-size="26" text-anchor="middle">{row[i]}</text>' for n, row in enumerate(rows)]
+    y = 227 + len(rows) * 84 + 90
+    for head, lines in ((h1, work), (h2, notes)):
+        out.append(f'<text x="70" y="{y}" font-size="36" font-weight="700" fill="#2f6f8f">{head}</text>')
+        for line in lines:
+            y += 58
+            out.append(f'<circle cx="82" cy="{y - 9}" r="6" fill="#2f6f8f"/><text x="104" y="{y}" font-size="27">{line}</text>')
+        y += 100
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1754" viewBox="0 0 1240 1754" font-family="Arial, sans-serif" fill="#1d2a30"><rect width="1240" height="1754" fill="#fff"/>{"".join(out)}</svg>'
+
 
 ENGLISH = {
     "Vannflaske": "Water bottle", "Leggskinn": "Shin pads", "Badetøy": "Swimwear", "Håndkle": "Towel", "Lys i gangen": "Hall light", "Kjøkkenet": "Kitchen",

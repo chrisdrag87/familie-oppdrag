@@ -18,7 +18,7 @@ from .engine import EngineError
 FOLDER = "familietavla"
 KINDS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_FILES, MAX_UPLOAD, MAX_READ = 1000, 3_000_000, 40_000_000
-SIZES = {"vis": 1920, "liten": 300, "rett": 1000}
+SIZES = {"vis": 1920, "liten": 300, "rett": 1000, "plan": 2200}
 
 
 def _ident(name: str) -> str:
@@ -66,6 +66,19 @@ def shrink(raw: bytes, size: str) -> bytes | None:
             return out.getvalue()
     except (UnidentifiedImageError, OSError, ValueError):
         return None
+
+
+def page(data: Any) -> bytes:
+    """En side av en ukeplan, slik nettleseren tegnet den eller slik den ble tatt bilde av."""
+    m = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)", str(data)[: MAX_UPLOAD * 2])
+    try:
+        raw = base64.b64decode(m.group(1), validate=True) if m else b""
+    except binascii.Error:
+        raw = b""
+    small = shrink(raw, "plan") if raw.startswith(b"\xff\xd8\xff") and len(raw) <= MAX_UPLOAD else None
+    if small is None:
+        raise EngineError("ugyldig_plan", "Klarte ikke å bruke ukeplanen. Prøv en annen fil.")
+    return small
 
 
 def save(root: str, data: Any) -> None:

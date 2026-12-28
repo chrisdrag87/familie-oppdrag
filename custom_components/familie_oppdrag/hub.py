@@ -30,7 +30,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
 from . import cook, doubles, feed, groceries, house, mail, pictures, places, recipes, school, stay, transport, trips, waste
-from .board import Board, clean, notes_of, read_event, who
+from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
@@ -78,6 +78,7 @@ class Hub:
         self._watching: Callable[[], None] | None = None  # det i huset det følges med på
         self._signed: dict[str, tuple[float, str]] = {}  # adressene til bildene av oppdrag
         self.proofs = hass.config.path(HISTORY_DIR, "bevis")
+        self._swept: date | None = None  # dagen utgåtte ukeplaner sist ble ryddet
         self._asked: dict[str, dict[str, Any]] = {}  # turene det er spurt om på telefonen
 
     # ---------- lagring ----------
@@ -1481,6 +1482,10 @@ class Hub:
         await self._tick_house(now)
         await self._tick_trips(now)
         await self._tick_cook(now)
+        if self._swept != now.date():  # planer som er gått ut, ryddes én gang om dagen
+            self._swept = now.date()
+            self.board.tidy_plans(self._swept)
+            await self.hass.async_add_executor_job(self._sweep_plans)
         if self.board.schools and time.monotonic() >= self._school_next:
             if self._school_next == 0.0:  # vent litt etter oppstart
                 self._school_next = time.monotonic() + 600
@@ -1632,6 +1637,14 @@ class Hub:
             await self.hass.async_add_executor_job(*((pictures.save, self.album, b.get("data")) if name == "picture" else (pictures.remove, self.album, str(b.get("id")))))
             self._cache.pop("bilder", None)
             return None
+        if name == "plan":
+            return await self._save_plan(b)
+        if name == "plan/delete":
+            async with self._lock:
+                board.delete_plan(b.get("id"))
+                await self.save()
+            await self.hass.async_add_executor_job(self._sweep_plans)
+            return None
         if name == "drive/locate":
             return await self._locate_test()
         if name == "drive/test":
@@ -1660,6 +1673,7 @@ class Hub:
                 board.delete_person(b.get("id"))
                 if person:
                     await self.hass.async_add_executor_job(self._write_photo, person["id"], None)
+                    await self.hass.async_add_executor_job(self._sweep_plans)
             elif name == "free":
                 board.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people"))
             elif name == "free/delete":
@@ -1726,6 +1740,38 @@ class Hub:
         self._forget_events()
         return result
 
+    # ---------- ukeplaner ----------
+    async def _save_plan(self, b: dict[str, Any]) -> int:
+        """Sidene er alt gjort om til bilder i nettleseren, så gamle nettbrett kan vise dem."""
+        raw, people = b.get("pages"), [str(i) for i in b.get("people") or []]
+        if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_PAGES:
+            raise EngineError("for_mange_sider", f"En ukeplan kan ha opptil {MAX_PAGES} sider.")
+        if not people:
+            raise EngineError("ukjent_person", "Velg hvem ukeplanen er til.")
+        pages = [await self.hass.async_add_executor_job(pictures.page, x) for x in raw]
+        async with self._lock:
+            for person in people:
+                plan = self.board.save_plan(person, b.get("week"), len(pages), dt_util.now().date())
+                for n, page in enumerate(pages):
+                    await self.hass.async_add_executor_job(self._write_photo, f"plan-{plan['id']}-{n}", page)
+            await self.save()
+        await self.hass.async_add_executor_job(self._sweep_plans)
+        return len(people)
+
+    def _sweep_plans(self) -> None:
+        """Bildene av planer som er byttet ut, slettet eller gått ut."""
+        known = {p["id"] for p in self.board.plans}
+        if os.path.isdir(self.photos):
+            for f in os.listdir(self.photos):
+                if (m := re.fullmatch(r"plan-([0-9a-f]{12})-\d\.jpg(?:\.ny)?", f)) and m.group(1) not in known:
+                    os.remove(os.path.join(self.photos, f))
+
+    async def plan_page(self, path: str) -> bytes | None:
+        ident, _, page = path.partition("/")
+        if not any(p["id"] == ident and page in map(str, range(p["pages"])) for p in self.board.plans):
+            return None
+        return await self._read_photo(f"plan-{ident}-{page}")
+
     async def _save_person(self, b: dict[str, Any]) -> None:
         old = next((p for p in self.board.people if p["id"] == b.get("id")), None)
         photo = b.get("photo")
@@ -1747,7 +1793,7 @@ class Hub:
             person.pop("photo", None)
 
     def _photo_path(self, name: str) -> str:
-        return os.path.join(self.photos, f"{name}.{'jpg' if name.startswith('rett-') else 'png'}")
+        return os.path.join(self.photos, f"{name}.{'jpg' if name.startswith(('rett-', 'plan-')) else 'png'}")
 
     def _write_photo(self, ident: str, raw: bytes | None) -> None:
         path = self._photo_path(ident)

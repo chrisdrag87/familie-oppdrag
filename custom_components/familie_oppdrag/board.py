@@ -16,6 +16,7 @@ MAX_NOTES = 8000
 MAX_ITEMS = 60
 MAX_RECIPES = 300
 MAX_PEOPLE = 12
+MAX_PLANS, MAX_PAGES = 60, 8
 THEMES = ("huset", "kjoleskapet", "fargene", "dognet", "linja")
 COLORS = ("#d6452f", "#1f78d1", "#1c8a55", "#8a4fc4", "#c2410c", "#0f7f8c", "#c0307a", "#4a5fc1", "#7a6a00", "#5f6b73")
 PLACES = {"barnehage": "Barnehage", "barneskole": "Skole", "ungdomsskole": "Skole", "videregaende": "Skole"}
@@ -135,10 +136,11 @@ class Board:
         self.marks: bool = bool(data.get("marks", True))  # julaften, nyttårsaften, morsdag og slikt
         self.cook: dict[str, Any] = {"on": False, "lead": 10, "sent": None, "again": None, **data.get("cook", {})}  # varsel til den som lager mat
         self.house: list[dict[str, Any]] = list(data.get("house", []))  # det huset følger med på
+        self.plans: list[dict[str, Any]] = list(data.get("plans", []))  # ukeplaner fra skolen. Sidene ligger som bilder ved siden av
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -520,6 +522,34 @@ class Board:
         for s in self.schools:
             s["people"] = [i for i in s["people"] if i != ident]
         trips.forget_person(self, str(ident))
+        self.plans = [p for p in self.plans if p["person"] != ident]
+
+    # ---------- ukeplaner ----------
+    def save_plan(self, person: Any, week: Any, pages: int, today: date) -> dict[str, Any]:
+        """Én plan for hvert barn og hver uke. Uten uke gjelder den hver uke, som en timeplan. En ny tar plassen til den gamle."""
+        if not any(p["id"] == person for p in self.people):
+            raise EngineError("ukjent_person", "Ukjent person.")
+        if not 1 <= pages <= MAX_PAGES:
+            raise EngineError("for_mange_sider", f"En ukeplan kan ha opptil {MAX_PAGES} sider.")
+        if week:
+            day = date.fromisoformat(as_day(week))
+            week = (day - timedelta(days=day.weekday())).isoformat()
+            if abs((day - today).days) > 60:
+                raise EngineError("ugyldig_dag", "Ukjent uke.")
+        self.plans = [p for p in self.plans if (p["person"], p["week"]) != (person, week or None)]
+        if len(self.plans) >= MAX_PLANS:
+            raise EngineError("fullt", f"Det er plass til {MAX_PLANS} ukeplaner. Slett en dere ikke bruker.")
+        plan = {"id": secrets.token_hex(6), "person": person, "week": week or None, "pages": pages}
+        self.plans.append(plan)
+        return plan
+
+    def delete_plan(self, ident: Any) -> None:
+        self.plans = [p for p in self.plans if p["id"] != ident]
+
+    def tidy_plans(self, today: date) -> None:
+        """Forrige ukes plan er ute av bruk når uka er over."""
+        monday = (today - timedelta(days=today.weekday())).isoformat()
+        self.plans = [p for p in self.plans if not p["week"] or p["week"] >= monday]
 
     # ---------- ferie og fri ----------
     def add_free(self, name: Any, first: Any, last: Any, people: Any = None, source: str = "egen") -> dict[str, Any] | None:
@@ -757,7 +787,9 @@ class Board:
         self.countdowns = [c for c in self.countdowns if c["date"] >= today.isoformat()]
         self.count["hidden"] = [k for k in self.count["hidden"] if k[:10] >= old]
         trips.prune(self, today)
+        self.tidy_plans(today)
         return {
+            "plans": sorted(self.plans, key=lambda p: p["week"] or "9"),
             **trips.view(self),
             "dinners": self.dinners, "dinner_at": self.dinner_at, "dinner_days": self.dinner_days,
             "dishes": [{**d, "minutes": self.dish_minutes(d["id"]), "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}

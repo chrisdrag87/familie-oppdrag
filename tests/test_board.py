@@ -559,3 +559,38 @@ def test_a_birthday_that_has_been_counts_to_the_next_one():
     assert [(c["name"], c["days"]) for c in b.next_up(today)][:2] == [("Fest", 0), ("Farmor", 1)]
     b.view(datetime(2026, 12, 29, 12, tzinfo=OSLO))
     assert [c["name"] for c in b.countdowns] == ["Emma fyller 5", "Farmor", "Skuddårsbarn"]
+
+
+def test_week_plans():
+    import base64
+    import io
+    b = board.Board({"people": [{"id": "a", "name": "Alex"}, {"id": "s", "name": "Sam"}]})
+    today = date(2026, 9, 17)
+    one = b.save_plan("a", "2026-09-17", 2, today)
+    assert one["week"] == "2026-09-14" and b.plans == [one]  # alltid mandagen
+    two = b.save_plan("a", "2026-09-14", 1, today)
+    assert b.plans == [two]  # en ny tar plassen til den gamle
+    always, coming = b.save_plan("a", None, 1, today), b.save_plan("a", "2026-09-21", 1, today)
+    b.save_plan("s", "2026-09-14", 1, today)
+    for bad in (("x", None, 1), ("a", None, 0), ("a", None, 9), ("a", "2027-09-14", 1), ("a", "tull", 1)):
+        with pytest.raises(EngineError):
+            b.save_plan(*bad, today)
+    assert len(b.plans) == 4
+    b.tidy_plans(date(2026, 9, 20))
+    assert len(b.plans) == 4  # gjelder ut søndagen
+    b.tidy_plans(date(2026, 9, 21))
+    assert b.plans == [always, coming]
+    assert [p["id"] for p in b.view(datetime(2026, 9, 21, 8, tzinfo=OSLO))["plans"]] == [coming["id"], always["id"]]
+    b.delete_plan(coming["id"])
+    b.delete_person("a")
+    assert b.plans == []
+
+    pictures = importlib.import_module("fo_board.pictures")
+    image = pytest.importorskip("PIL.Image")
+    raw = io.BytesIO()
+    image.new("RGB", (3000, 4000), "white").save(raw, "JPEG")
+    small = pictures.page("data:image/jpeg;base64," + base64.b64encode(raw.getvalue()).decode())
+    assert max(image.open(io.BytesIO(small)).size) == 2200
+    for bad in (None, "", "data:image/png;base64,AAAA", "data:image/jpeg;base64,AAAA", "data:image/jpeg;base64,/9j/4AAQ"):
+        with pytest.raises(EngineError):
+            pictures.page(bad)

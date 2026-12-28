@@ -496,7 +496,7 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
           pen() && !TAVLE ? h('button', { 'class': 'palett', 'aria-label': t_('Velg ditt utseende'), onclick: function () { modal = { look: true }; render(); } }, [ikon('palett')]) : null]),
         chips()
       ]),
-      h('div', { 'class': 'tabs' }, tabs),
+      h('div', { 'class': 'tabs' }, tabs.concat(TAVLE && TAVLE.plan && TAVLE.plan(state.child_id) ? [h('button', { 'class': 'tab planfane', onclick: TAVLE.plan(state.child_id) }, [h('span', { text: 'Ukeplan' })])] : [])),
       body
     ]));
     body.scrollTop = keep;

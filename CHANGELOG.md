@@ -2,6 +2,12 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.2
+
+- **The weekly plan from school.** Add it as a PDF or a picture under **Parents → Weekly plans**, for this week, next week or every week. The children open it with one tap on the front page, in the calendar or on their own page. [How it works](docs/en/BOARD.md#weekly-plans)
+- **The week number** is now on the front page in every look. It is still at the top of the calendar.
+- In The fridge, "Put up a drawing" sat partly on top of the drawing on older iPads. This is fixed.
+
 ## 0.8.1
 
 - After fetching a recipe and picking a day on a phone, the **Add it to Sunday** button could be hidden behind the buttons at the bottom. The page now scrolls to it.
