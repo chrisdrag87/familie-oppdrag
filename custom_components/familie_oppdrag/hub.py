@@ -461,9 +461,18 @@ class Hub:
         chosen = [p for p in self.board.people if p["id"] in self.board.drive["locate_who"]]
         if not chosen:
             raise EngineError("ingen_valgt", "Velg hvem det gjelder.")
-        e = next((e for e in sorted(await self._agenda(now.date()), key=lambda e: e["start"]) if e.get("place") and not (e.get("all_day") or e.get("free") or e.get("private") or e.get("school")) and datetime.fromisoformat(e["start"]) > now), None)
+        ahead = [e for e in sorted(await self._agenda(now.date()), key=lambda e: e["start"]) if e.get("place") and not (e.get("all_day") or e.get("free") or e.get("private") or e.get("school")) and datetime.fromisoformat(e["start"]) > now]
+        e, problem = None, EngineError("ingen_avtale", "Legg inn en avtale med adresse først.")
+        for x in ahead[:5]:  # «Hos Ella» finnes ikke på kartet. Da prøves den neste
+            try:
+                await self._spot(x["place"])
+            except EngineError as err:
+                problem = err
+                continue
+            e = x
+            break
         if e is None:
-            raise EngineError("ingen_avtale", "Legg inn en avtale med adresse først.")
+            raise problem
         for p in chosen:
             key = (trips.token(trips.occasion(e)), p["id"])
             old = self._located.get(key)
