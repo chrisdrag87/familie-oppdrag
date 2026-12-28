@@ -2,7 +2,7 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
-## Neste utgave
+## 0.8.1
 
 - Når dere har hentet en oppskrift og valgt dag på telefonen, kunne knappen **Legg den til søndag** ligge skjult bak knappene nederst. Nå blas det fram til den.
 - Byttet dere språk tilbake til norsk mens tavla sto åpen, ble ukedager og måneder stående på det forrige språket.

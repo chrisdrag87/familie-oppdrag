@@ -17,7 +17,7 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Versions, description: "Familie-oppdrag and Home Assistant.", placeholder: "Familie-oppdrag 0.8.0, Home Assistant 2026.12" }
+    attributes: { label: Versions, description: "Familie-oppdrag and Home Assistant.", placeholder: "Familie-oppdrag 0.8.1, Home Assistant 2026.12" }
     validations: { required: true }
   - type: input
     id: device

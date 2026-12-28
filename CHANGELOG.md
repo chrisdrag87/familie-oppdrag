@@ -2,7 +2,7 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
-## Next release
+## 0.8.1
 
 - After fetching a recipe and picking a day on a phone, the **Add it to Sunday** button could be hidden behind the buttons at the bottom. The page now scrolls to it.
 - If you switched back to Norwegian while the board was open, weekdays and months stayed in the previous language.
