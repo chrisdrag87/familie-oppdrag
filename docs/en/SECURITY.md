@@ -35,7 +35,7 @@ Turn it off if others than the family use the network, for example in shared hou
 - The board only answers to IP addresses, names on the home network (for example `homeassistant.local`) and the addresses Home Assistant is set up with. If you use another name, add it under **Settings → System → Network**.
 - If visitors come through a proxy that does not say who they are, a login is required.
 
-Parents with the PIN can choose which of the calendars in Home Assistant are shown. Calendars set to only show "Busy" are sent to the board without title, place and description. The browser never gets them.
+Parents with the PIN can choose which of the calendars in Home Assistant are shown. Calendars set to only show "Busy" are sent to the board without title, place and description. The browser never gets them. Who is busy is shown, also when the name is only in the title. Events you write on the board never end up in such a calendar.
 
 ## The phone subscription
 

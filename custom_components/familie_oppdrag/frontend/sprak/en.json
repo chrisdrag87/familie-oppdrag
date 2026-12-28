@@ -1072,6 +1072,8 @@
  "Åpne tavla i Home Assistant, og logg inn.": "Open the board in Home Assistant, and log in.",
  "Finnes ikke.": "Does not exist.",
  "Opptatt": "Busy",
+ "Kalenderen er satt til å vise bare «Opptatt». Det kan endres under Foreldre, Kalendere.": "The calendar is set to only show “Busy”. That can be changed under Parents, Calendars.",
+ "Kalenderne viser bare «Opptatt». Velg «Alt om avtalene» på en av dem under Foreldre, Kalendere.": "The calendars only show “Busy”. Choose “Everything about the events” on one of them under Parents, Calendars.",
  "Uten navn": "No title",
  "Familie-oppdrag er ikke satt opp.": "Familie-oppdrag is not set up.",
  "Frukt og grønt": "Fruit and veg",

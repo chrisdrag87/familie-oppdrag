@@ -714,7 +714,7 @@
     var naar = !flere ? [h('b', { text: dato(a) }), h('span', { text: e.all_day ? 'Hele dagen' : kl(e.start) + '–' + kl(e.end) })] :
       [h('b', { text: dato(a) + (e.all_day ? '' : ' kl. ' + kl(e.start)) }), h('span', { text: 'til og med' }), h('b', { text: dato(b) + (e.all_day ? '' : ' kl. ' + kl(e.end)) })];
     if (e.repeats) { naar.push(h('span', { text: 'Gjentas' })); }
-    var laast = e.school ? 'Skoletiden endres under Foreldre.' : e.free ? 'Fridager endres under Foreldre.' : !e.editable ? 'Denne må endres i kalenderen den kommer fra.' : null;
+    var laast = e.school ? 'Skoletiden endres under Foreldre.' : e.free ? 'Fridager endres under Foreldre.' : e.private ? 'Kalenderen er satt til å vise bare «Opptatt». Det kan endres under Foreldre, Kalendere.' : !e.editable ? 'Denne må endres i kalenderen den kommer fra.' : null;
     return bakgrunn([h('h2', { 'class': 'stor', text: e.title }),
       rad('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', naar),
       rad('M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 3.500a4 4 0 0 1 0 7M18 15.500c2.500.800 4 2.600 4 5.500', alle ? [h('b', { text: 'Hele familien' })] : [h('div', { 'class': 'vfolk' }, e.people.map(function (i) { var p = person(i); return p ? h('span', null, [hode(p), h('b', { raa: p.name })]) : null; }))]),

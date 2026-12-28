@@ -138,7 +138,7 @@ def add(board: Board, events: list[dict[str, Any]], hours: list[dict[str, Any]])
     wet = [datetime.fromisoformat(h["time"]) for h in hours if any(w in str(h.get("condition")) for w in WET)]
     out, windows = [], []
     for e in events:
-        if not _timed(e):
+        if not _timed(e) or e.get("private"):  # «Opptatt» er ikke noe å planlegge rundt
             out.append(e)
             continue
         known, own = board.trips.get(activity(e)) or {}, board.drivers.get(occasion(e))

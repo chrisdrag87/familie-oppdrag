@@ -63,8 +63,9 @@ window.TURER = (function () {
   }
   /* Radene kjernen setter inn når en avtale åpnes */
   function rader(e, rad) {
-    if (e.all_day || e.free || Date.parse(e.end) < T.naa().getTime()) { return []; }
-    return [e.school ? null : rad('M5 11l1.800-5h10.400L19 11M3 17v-3.500A2.500 2.500 0 0 1 5.500 11h13a2.500 2.500 0 0 1 2.500 2.500V17zM5 17v2M19 17v2M7 14h.01M17 14h.01', kjorer(e)), rad('M13 4h5v16h-5M10 12H3m0 0l3-3m-3 3l3 3', avreise(e))];
+    if (e.all_day || e.free || e.private || Date.parse(e.end) < T.naa().getTime()) { return []; }
+    var barn = e.people.some(function (i) { var p = T.person(i); return p && (p.kid || p.school); });  // en voksen trenger ikke noen til å kjøre seg
+    return [e.school || !barn && !tur(e).who ? null : rad('M5 11l1.800-5h10.400L19 11M3 17v-3.500A2.500 2.500 0 0 1 5.500 11h13a2.500 2.500 0 0 1 2.500 2.500V17zM5 17v2M19 17v2M7 14h.01M17 14h.01', kjorer(e)), rad('M13 4h5v16h-5M10 12H3m0 0l3-3m-3 3l3 3', avreise(e))];
   }
 
   // ---------- ut døra ----------

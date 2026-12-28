@@ -35,7 +35,7 @@ Slå det av hvis andre enn familien bruker nettverket, for eksempel i bofellessk
 - Tavla svarer bare på IP-adresser, navn på hjemmenettet (for eksempel `homeassistant.local`) og adressene Home Assistant er satt opp med. Bruker du et annet navn, legg det inn under **Innstillinger → System → Nettverk**.
 - Kommer besøkende gjennom en proxy som ikke forteller hvem de er, kreves innlogging.
 
-Foreldre med PIN kan velge hvilke av kalenderne i Home Assistant som vises. Kalendere som er satt til å bare vise «Opptatt», sendes til tavla uten tittel, sted og beskrivelse. Nettleseren får dem aldri.
+Foreldre med PIN kan velge hvilke av kalenderne i Home Assistant som vises. Kalendere som er satt til å bare vise «Opptatt», sendes til tavla uten tittel, sted og beskrivelse. Nettleseren får dem aldri. Hvem som er opptatt, vises, også når navnet bare står i tittelen. Avtaler dere skriver på tavla, havner aldri i en slik kalender.
 
 ## Abonnementet til telefonen
 

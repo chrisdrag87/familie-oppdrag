@@ -188,7 +188,7 @@ class Hub:
                 for e in events:
                     hidden = entity in private
                     title = "Opptatt" if hidden else (e.summary or "Uten navn").strip()
-                    people = owners if hidden else who(title, e.description, owners, self.board.people)
+                    people = who(e.summary or "", e.description, owners, self.board.people)  # hvem som er opptatt, vises. Hva det er, gjør det ikke
                     start, end = self._iso(e.start), self._iso(e.end)
                     same = out.get((title, start, end))
                     if same:  # samme avtale i flere kalendere vises én gang
@@ -197,7 +197,7 @@ class Hub:
                     out[(title, start, end)] = {
                         "id": SEP.join((entity, e.uid or "", e.recurrence_id or "")), "title": title, "start": start, "end": end, "all_day": e.all_day,
                         "people": list(people), "place": None if hidden else clean(e.location, 250) or None, "notes": None if hidden else notes_of(e.description) or None,
-                        "editable": bool(can and e.uid and not hidden), "repeats": bool(e.recurrence_id)}
+                        "editable": bool(can and e.uid and not hidden), **({"private": True} if hidden else {}), "repeats": bool(e.recurrence_id)}
             return list(out.values())
         return await self._cached(f"events-{first}-{days}", EVENTS_SECONDS, get)
 
@@ -296,10 +296,17 @@ class Hub:
         return await self._cached(f"events-avfall-{first}-{days}", EVENTS_SECONDS * 30, get)
 
     def _target(self, people: list[str]) -> str:
-        """Kalenderen en ny avtale havner i: personens egen når det bare gjelder én, ellers en felles."""
+        """Kalenderen en ny avtale havner i: personens egen når det bare gjelder én, ellers en felles.
+
+        Aldri en som bare viser «Opptatt». Der ville avtalen blitt borte for den som skrev den.
+        """
         usable = [e for e in self._entities(CONF_CALENDARS) if (c := self._calendar(e)) and (c.supported_features or 0) & CalendarEntityFeature.CREATE_EVENT]
         if not usable:
             raise EngineError("ingen_kalender", "Ingen av kalenderne kan ta imot nye avtaler. Velg en i innstillingene til Familie-oppdrag.")
+        hidden = set(self._entities(CONF_PRIVATE))
+        usable = [e for e in usable if e not in hidden]
+        if not usable:
+            raise EngineError("bare_opptatt", "Kalenderne viser bare «Opptatt». Velg «Alt om avtalene» på en av dem under Foreldre, Kalendere.")
         owners = {e: [p["id"] for p in self.board.people if e in p.get("calendars", [])] for e in usable}
         if len(people) == 1 and (own := next((e for e in usable if owners[e] == people), None)):
             return own

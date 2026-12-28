@@ -1040,6 +1040,8 @@
  "Åpne tavla i Home Assistant, og logg inn.": "Åbn tavlen i Home Assistant, og log ind.",
  "Finnes ikke.": "Findes ikke.",
  "Opptatt": "Optaget",
+ "Kalenderen er satt til å vise bare «Opptatt». Det kan endres under Foreldre, Kalendere.": "Kalenderen er sat til kun at vise »Optaget«. Det kan ændres under Forældre, Kalendere.",
+ "Kalenderne viser bare «Opptatt». Velg «Alt om avtalene» på en av dem under Foreldre, Kalendere.": "Kalenderne viser kun »Optaget«. Vælg »Alt om aftalerne« på en af dem under Forældre, Kalendere.",
  "Uten navn": "Uden navn",
  "Familie-oppdrag er ikke satt opp.": "Familie-oppdrag er ikke sat op.",
  "Frukt og grønt": "Frugt og grønt",
