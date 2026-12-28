@@ -421,6 +421,15 @@ class Hub:
         """Handlingene på handlelista. Alle er like enten lista ligger her eller i Home Assistant."""
         board, now = self.board, await self._shopping()
         item = next((x for x in now if x["id"] == b.get("id")), None)
+        if self.options.get(CONF_SHOPPING) in self.problems and name in ("add", "dinners", "left", "release"):  # uten lista vet vi ikke hva som står der
+            raise EngineError("ingen_liste", "Får ikke hentet handlelista. Prøv igjen om litt.")
+        if name == "left":
+            return board.shop_left(now, b.get("dishes"), dt_util.now().date().isoformat())
+        if name == "release":
+            plan, gone = board.shop_release(now, b.get("dishes"), b.get("ids"), dt_util.now().date().isoformat())
+            await self._shop_run(plan)
+            await self._shop_remove(gone)
+            return len(plan) + len(gone)
         if name in ("add", "dinners"):
             dish = str(b.get("for") or "")[:80]
             wanted = board.ingredients(b.get("from"), int(b.get("days") or 7)) if name == "dinners" else [
@@ -449,6 +458,7 @@ class Hub:
             if not title:
                 raise EngineError("mangler_navn", "Skriv hva varen heter.")
             await self._shop_run([("edit", item["id"], groceries.text(title, str(b.get("amount") or "").strip()[:20]))])
+            board.shop_renamed(item["name"], title)
             board.shop_place(title, b.get("section"))
         else:
             raise EngineError("ukjent_handling", "Ukjent handling.")

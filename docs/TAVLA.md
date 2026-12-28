@@ -91,6 +91,7 @@ Oppskriften huskes under **Rettene våre**. Neste gang trykker dere på en dag o
 
 - **Antall porsjoner:** mengdene og varene til handlelista regnes om. Står det mengder i selve framgangsmåten, gjelder de fortsatt det opprinnelige antallet, og det står det en beskjed om.
 - **Legg varene på lista:** bare det som mangler, legges til. Vann, salt og pepper tas ikke med. Vil dere aldri ha med en vare, kan den tas ut av retten.
+- **Bytter dere middag, eller tar den bort?** Står varene på handlelista, spør tavla om de skal bort også. Varer som bare var til den retten, er krysset av. Det dere hadde skrevet opp selv, eller som en annen middag trenger, er ikke krysset av. Trenger to middager løk, settes antallet ned. Ingenting forsvinner uten at dere trykker, og det som alt ligger i kurven, blir stående.
 - **Lag maten:** ett steg om gangen i stor skrift. Står det en tid i steget, kan den startes som en klokke med lyd. Skjermen går ikke til hvile så lenge.
 - **Virker med** Matprat, Godt, Meny og Oda, og med de fleste andre sider som legger ved oppskriften slik søkemotorene vil ha den.
 - **Virker ikke lenken?** Noen sider slipper bare inn vanlige nettlesere. Kopier teksten og lim den inn i stedet, med hver ingrediens på sin egen linje.

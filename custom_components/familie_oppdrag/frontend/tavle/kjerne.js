@@ -453,16 +453,17 @@
       if (!a.navn.trim()) { feilen.textContent = t_('Skriv hva retten heter.'); inp.focus(); return; }
       var varer = a.varer;
       if ((a.nyvare || '').trim()) { var k = a.rett || rett(a.navn); varer = (varer || (k ? k.items : [])).concat(splitt(a.nyvare).map(function (x) { return x.trim(); }).filter(Boolean)); }
-      if (d) { ark = null; lagreTid(a, a.dag); gjor('dinner', { date: a.dag, name: a.navn, cook: a.kokk, items: varer, minutes: a.min !== a.min0 ? a.min : null }, null, a); }
+      if (d) { var gammel = (st.dinners[a.dag] || {}).name; ark = null; lagreTid(a, a.dag); gjor('dinner', { date: a.dag, name: a.navn, cook: a.kokk, items: varer, minutes: a.min !== a.min0 ? a.min : null }, function (j) { ryddVarer([gammel], (j.dinners[a.dag] || {}).name); return ''; }, a); }
       else { ark = { type: 'retter' }; gjor('dish', { id: a.rett ? a.rett.id : null, name: a.navn, items: varer === null ? (a.rett ? a.rett.items : []) : varer }, null, a); }
     }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { lagre(); } });
     mal();
     return bakgrunn([h('h2', { 'class': 'stor', text: d ? 'Middag ' + DAGER[d.getDay()] + ' ' + d.getDate() + '. ' + MND[d.getMonth()] : a.rett ? 'Endre rett' : 'Ny rett' }), h('div', { 'class': 'felt' }, [inp]), feilen, a.rett && a.rett.recipe ? null : h('button', { 'class': 'opphent', onclick: function () { hentOppskrift(); } }, [h('b', { text: 'Hent oppskrift fra Matprat eller en annen side' }), h('span', { text: d ? 'Den blir middagen denne dagen, og huskes til neste gang.' : 'Ingredienser og framgangsmåte kommer med.' })]), felt,
       h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: 'Lagre' }), h('button', { 'class': 'knapp', onclick: d ? lukk : visRetter, text: 'Avbryt' }),
-        d && st.dinners[a.dag] ? h('button', { 'class': 'knapp', onclick: function () { ark = null; gjor('dinner', { date: a.dag, name: '' }); }, text: 'Fjern middagen' }) : null,
+        d && st.dinners[a.dag] ? h('button', { 'class': 'knapp', onclick: function () { fjernMiddag(a.dag); }, text: 'Fjern middagen' }) : null,
         a.rett ? h('button', { 'class': 'knapp', onclick: function () { ark = { type: 'retter' }; gjor('dish/delete', { id: a.rett.id }); }, text: 'Slett retten' }) : null])]);
   }
+  function fjernMiddag(dag) { var m = st.dinners[dag]; ark = null; delete st.dinners[dag]; tegn(); gjor('dinner', { date: dag, name: '' }, function () { ryddVarer([m && m.name]); return 'Middagen er tatt bort.'; }); }
   function visRetter() { ark = { type: 'retter' }; tegn(); }
   function endreRett(r) { ark = { type: 'middag', dag: null, rett: r || null, navn: r ? r.name : '', kokk: '', varer: null }; tegn(); if (!r) { fokus(); } }
   function retterArk() {
@@ -516,6 +517,34 @@
       k = (VARER || []).filter(function (x) { return x.icon === bildeTil(d.navn) && x.section; })[0];
       st.shopping.push({ id: '', ny: true, name: d.navn, amount: hele(d.mengde), done: false, section: k ? k.section : 'annet', icon: bildeTil(d.navn), 'for': til ? [til] : [] });
     });
+  }
+  // En middag er byttet eller tatt bort. Står varene til den på handlelista, kan de bli med ut. Ingenting tas uten at noen har valgt det
+  function ryddVarer(retter, ny) {
+    retter = retter.filter(function (r, i) { return r && r !== ny && retter.indexOf(r) === i && st.shopping.some(function (v) { return !v.done && v['for'].indexOf(r) >= 0; }); });
+    if (!retter.length) { return; }
+    var foer = ark;
+    call('shop/left', { dishes: retter }).then(function (j) {
+      var rader = j.added || [], r = ny && rett(ny), med = false, mangler = r ? r.items.filter(function (t) { return !paaLista(delt(t).navn); }) : [];
+      if (ark !== foer || !rader.some(function (x) { return x.chosen; })) { return; }
+      function valgte() { return rader.filter(function (x) { return x.chosen; }); }
+      function ferdig() {
+        var v = valgte(), ut = v.filter(function (x) { return x.to === null; }); lukk();
+        ut.forEach(function (x) { fjernVare(x.id); }); v.forEach(function (x) { st.shopping.forEach(function (s) { if (s.id === x.id) { s.amount = x.to; } }); }); if (med) { visNye(mangler, ny); } tegn();
+        gjor('shop/release', { dishes: retter, ids: v.map(function (x) { return x.id; }) }, med ? null : 'Handlelista er rettet.');
+        if (med) { gjor('shop/add', { items: r.items, 'for': ny, fill: true }, 'Handlelista er rettet.'); }
+      }
+      T.visArk(function () {
+        var n = valgte().length;
+        return bakgrunn([h('h2', { 'class': 'stor', text: 'Skal varene bort fra handlelista også?' }), h('p', { 'class': 'svak', text: retter.length === 1 ? 'De ble lagt dit til ' + retter[0] + '.' : 'De ble lagt dit til ' + ogListe(retter) + '.' }),
+          h('div', { 'class': 'rydd' }, rader.map(function (x) {
+            var hvorfor = x.others.length ? 'Trengs også til ' + ogListe(x.others) : x.own ? 'Sto på lista fra før' : '';
+            return h('button', { 'class': 'ryddrad' + (x.chosen ? ' gjort' + (x.to === null ? ' ut' : '') : ''), role: 'checkbox', 'aria-checked': String(x.chosen), onclick: function () { x.chosen = !x.chosen; tegn(); } }, [h('span', { 'class': 'vbilde', 'aria-hidden': 'true', text: x.icon }),
+              h('span', { 'class': 'vnavn' }, [h('b', { text: x.name }), hvorfor ? h('small', { text: hvorfor }) : null]), x.amount || x.to ? h('span', { 'class': 'vmengde', text: x.to !== null && x.chosen ? (x.amount || '1') + ' → ' + (x.to || '1') : x.amount }) : null, h('i', { 'class': 'hake', 'aria-hidden': 'true' })]);
+          })),
+          mangler.length ? h('button', { 'class': 'bryter' + (med ? ' paa' : ''), role: 'switch', 'aria-checked': String(med), onclick: function () { med = !med; tegn(); } }, [h('span', { text: 'Legg varene til ' + ny + ' på lista' }), h('i')]) : null,
+          h('div', { 'class': 'rad fast' }, [h('button', { 'class': 'knapp sterk', disabled: !n && !med, onclick: ferdig, text: !n || valgte().some(function (x) { return x.to !== null; }) ? 'Rett handlelista' : n === 1 ? 'Ta bort 1 vare' : 'Ta bort ' + n + ' varer' }), h('button', { 'class': 'knapp', onclick: lukk, text: 'La alt stå' })])]);
+      });
+    }, function () {});
   }
   function fjernVare(id) { st.shopping = st.shopping.filter(function (x) { return x.id !== id; }); }
   function chip(v) { return h('button', { 'class': 'vchip', onclick: function () { visNye([v.name]); st.often = st.often.filter(function (x) { return x.name !== v.name; }); tegn(); gjor('shop/add', { name: v.name }); } }, [h('span', { 'aria-hidden': 'true', text: v.icon }), v.name]); }
@@ -931,7 +960,7 @@
     hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
-    st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
+    st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, fjernMiddag: fjernMiddag, ryddVarer: ryddVarer, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
     uke: function () { return uke; }, bla: function (n) { uke = n === 0 ? 0 : uke + n; tegn(); hent(); },
     esc: function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); },
     svg: function (s) { var e = h('div', { 'class': 'tegning' }); e.innerHTML = s; return e; },

@@ -91,6 +91,7 @@ The recipe is remembered under **Our dishes**. Next time, tap a day and choose i
 
 - **Servings:** the amounts and the items for the shopping list are recalculated. If there are amounts in the method itself, they are still for the original number, and a note says so.
 - **Add to shopping list:** only what is missing is added. Water, salt and pepper are left out. If you never want an item, remove it from the dish.
+- **Changing or removing a dinner?** If its items are on the shopping list, the board asks whether to remove them too. Items that were only for that dish are ticked. Anything you wrote yourself, or that another dinner needs, is not. If two dinners need onions, the number goes down instead. Nothing disappears unless you press the button, and items already in the basket stay.
 - **Start cooking:** one step at a time in large text. If a step mentions a time, you can start it as a timer with sound. The screen stays on meanwhile.
 - **Works with** most recipe sites, since they include the recipe in the form search engines ask for.
 - **The link doesn't work?** Some sites only let ordinary browsers in. Copy the text and paste it instead, with each ingredient on its own line.

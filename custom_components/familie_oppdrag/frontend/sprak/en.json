@@ -1296,5 +1296,16 @@
  "Heng opp et bilde": "Put up a picture",
  "Regn fra kl. {0}": "Rain from {0}:00",
  "Snø fra kl. {0}": "Snow from {0}:00",
- "Dere må logge inn i Home Assistant igjen.": "You need to log in to Home Assistant again."
+ "Dere må logge inn i Home Assistant igjen.": "You need to log in to Home Assistant again.",
+ "Skal varene bort fra handlelista også?": "Remove the items from the shopping list too?",
+ "De ble lagt dit til {0}.": "They were added for {0}.",
+ "Trengs også til {0}": "Also needed for {0}",
+ "Sto på lista fra før": "Was already on the list",
+ "Legg varene til {0} på lista": "Add the items for {0} to the list",
+ "Ta bort 1 vare": "Remove 1 item",
+ "Ta bort {0} varer": "Remove {0} items",
+ "La alt stå": "Leave them all",
+ "Handlelista er rettet.": "The shopping list is updated.",
+ "Får ikke hentet handlelista. Prøv igjen om litt.": "Could not fetch the shopping list. Try again in a moment.",
+ "Rett handlelista": "Update the list"
 }

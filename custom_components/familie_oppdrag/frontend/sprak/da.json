@@ -1242,5 +1242,16 @@
  "Heng opp et bilde": "Hæng et billede op",
  "Regn fra kl. {0}": "Regn fra kl. {0}",
  "Snø fra kl. {0}": "Sne fra kl. {0}",
- "Dere må logge inn i Home Assistant igjen.": "I skal logge ind i Home Assistant igen."
+ "Dere må logge inn i Home Assistant igjen.": "I skal logge ind i Home Assistant igen.",
+ "Skal varene bort fra handlelista også?": "Skal varerne også væk fra indkøbslisten?",
+ "De ble lagt dit til {0}.": "De blev lagt der til {0}.",
+ "Trengs også til {0}": "Skal også bruges til {0}",
+ "Sto på lista fra før": "Stod på listen i forvejen",
+ "Legg varene til {0} på lista": "Læg varerne til {0} på listen",
+ "Ta bort 1 vare": "Fjern 1 vare",
+ "Ta bort {0} varer": "Fjern {0} varer",
+ "La alt stå": "Lad det hele stå",
+ "Handlelista er rettet.": "Indkøbslisten er rettet.",
+ "Får ikke hentet handlelista. Prøv igjen om litt.": "Kan ikke hente indkøbslisten. Prøv igen om lidt.",
+ "Rett handlelista": "Ret indkøbslisten"
 }

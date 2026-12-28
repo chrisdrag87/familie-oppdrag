@@ -282,6 +282,14 @@ def shop(name: str):
             plan = BOARD.shop_plan(now_, wanted, fill=name == "dinners" or bool(b.get("fill")))
             BOARD.shop_apply(plan)
             return sum(p[0] in ("add", "done") for p in plan)
+        if name in ("left", "release"):
+            day = now().date().isoformat()
+            if name == "left":
+                return BOARD.shop_left(now_, b.get("dishes"), day)
+            plan, gone = BOARD.shop_release(now_, b.get("dishes"), b.get("ids"), day)
+            BOARD.shop_apply(plan)
+            BOARD.shop_remove(gone)
+            return len(plan) + len(gone)
         if name == "clear":
             BOARD.shop_remove([x["id"] for x in now_ if x["done"]])
         elif name == "order":
@@ -480,7 +488,7 @@ BOARD_CALLS = {
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
     "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
     "dinner": dinner, "dish/minutes": lambda b: BOARD.set_minutes(b["id"], b.get("minutes")), "dinner/time": lambda b: BOARD.set_dinner_time(b["date"], b.get("at"), bool(b.get("weekly")), "17:00"), "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
-    **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
+    **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order", "left", "release")},
 }
 
 
@@ -581,7 +589,7 @@ class Handler(BaseHTTPRequestHandler):
                     res = PARENT_BOARD[name[7:]](body)
                     return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "marks": BOARD.marks, "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
-                return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str)) else 0))
+                return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str, list)) else 0))
             except engine.EngineError as err:
                 return self.reply({"code": err.code, "message": err.message}, 400)
         child = self.path.startswith("/api/familie_oppdrag/barn/")

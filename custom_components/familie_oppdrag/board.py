@@ -111,6 +111,7 @@ class Board:
         self.done: dict[str, list[str]] = dict(data.get("done", {}))
         self.shopping: list[dict[str, Any]] = list(data.get("shopping", []))  # brukes når familien ikke har valgt en liste i Home Assistant
         self.shop_for: dict[str, list[str]] = dict(data.get("shop_for", {}))  # hvilke retter varene er til
+        self.shop_from: dict[str, dict[str, list[str]]] = dict(data.get("shop_from", {}))  # hvor mye hver rett la til. "" er det familien skrev selv
         self.shop_sections: dict[str, str] = dict(data.get("shop_sections", {}))
         self.bought: dict[str, int] = dict(data.get("bought", {}))
         self.aisles: list[str] = list(data.get("aisles", []))
@@ -134,7 +135,7 @@ class Board:
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -188,6 +189,9 @@ class Board:
         if dish is None:
             dish = {"id": secrets.token_hex(4)}
             self.dishes[dish["id"]] = dish
+        if (old := dish.get("name")) and old != name:  # varene på handlelista følger med til det nye navnet
+            self.shop_for = {k: [name if x == old else x for x in v] for k, v in self.shop_for.items()}
+            self.shop_from = {k: {name if x == old else x: a for x, a in v.items()} for k, v in self.shop_from.items()}
         dish["name"] = name
         for dinner in self.dinners.values():  # får retten nytt navn, følger ukemenyen med
             if dinner["dish"] == dish["id"]:
@@ -247,18 +251,18 @@ class Board:
         factor = self._factor(recipe, recipe["want"])
         return {**recipe, "id": dish["id"], "name": dish["name"], "lines": [{**x, "text": recipes.scale(x["text"], factor)} for x in recipe["lines"]]}
 
-    def ingredients(self, first: Any, days: int) -> list[tuple[str, str]]:
-        """Varene middagene trenger, hver med navnet på retten."""
+    def ingredients(self, first: Any, days: int) -> list[tuple[str, str, int]]:
+        """Varene middagene trenger, hver med navnet på retten og hvilken dag det er."""
         start, out = date.fromisoformat(as_day(first)), []
         for n in range(max(1, min(days, 14))):
             dinner = self.dinners.get((start + timedelta(days=n)).isoformat()) or {}
             dish = self.dishes.get(dinner.get("dish", ""), {})
-            out += [(item, dish["name"]) for item in dish.get("items", [])]
+            out += [(item, dish["name"], n) for item in dish.get("items", [])]
         return out
 
     # ---------- handleliste ----------
     # Lista ligger enten her eller i en liste i Home Assistant. Reglene er de samme: planen lages her, og den som eier lista, utfører den.
-    def shop_plan(self, now: list[dict[str, Any]], wanted: list[tuple[str, str]], fill: bool = False) -> list[tuple[str, Any, str]]:
+    def shop_plan(self, now: list[dict[str, Any]], wanted: list[tuple[Any, ...]], fill: bool = False) -> list[tuple[str, Any, str]]:
         """Hva som må gjøres for å få varene på lista. Står varen der, økes mengden. Med fill legges bare det som mangler til."""
         have: dict[str, tuple[Any, str, bool]] = {}
         for x in now:
@@ -267,7 +271,9 @@ class Board:
                 have[groceries.key(name)] = (x["id"], amount, x["done"])
         new: dict[str, tuple[str, str]] = {}
         plan: list[tuple[str, Any, str]] = []
-        for raw, dish in wanted:
+        self.shop_tidy(now)
+        given: dict[str, dict[tuple[Any, ...], str]] = {}  # det hver rett legger til nå, samlet for hver gang den skal lages
+        for raw, dish, *day in wanted:
             for part in groceries.split(clean(raw, 300)):
                 name, amount = groceries.parse(part)
                 k = groceries.key(name)
@@ -275,6 +281,11 @@ class Board:
                     continue
                 if dish:
                     self.shop_for[k] = sorted({*self.shop_for.get(k, []), dish})[:4]
+                gave = given.setdefault(k, {})
+                if k not in new and k in have and not have[k][2] and not self.shop_from.get(k) and self.shop_for.get(k, []) in ([], [dish]):
+                    self.shop_from[k] = {"": [have[k][1]]}  # sto der før noen rett trengte den
+                if k in new or k not in have or have[k][2] or (not fill and amount) or not dish:
+                    gave[(dish, *day)] = groceries.add_amount(gave[(dish, *day)], amount) if (dish, *day) in gave else amount
                 if k in new:
                     new[k] = (new[k][0], groceries.add_amount(new[k][1], amount))
                 elif k not in have:
@@ -283,10 +294,99 @@ class Board:
                     plan.append(("edit", have[k][0], groceries.text(name, groceries.whole(amount))))
                     plan.append(("done", have[k][0], ""))
                     have[k] = (have[k][0], amount, False)
+                    self.shop_from.pop(k, None)
                 elif not fill and amount:
                     have[k] = (have[k][0], groceries.add_amount(have[k][1], amount), False)
                     plan.append(("edit", have[k][0], groceries.text(name, groceries.whole(have[k][1]))))
+        for k, gave in given.items():
+            for (dish, *_), amount in gave.items():
+                self.shop_from.setdefault(k, {}).setdefault(dish, []).append(amount)
         return plan + [("add", None, groceries.text(n, groceries.whole(a))) for n, a in new.values()]
+
+    def shop_tidy(self, now: list[dict[str, Any]]) -> None:
+        """Glem hvor varene kom fra når de ikke står på lista lenger."""
+        names = {groceries.key(groceries.parse(x["name"])[0]) for x in now}
+        self.shop_for = {k: v for k, v in self.shop_for.items() if k in names}
+        self.shop_from = {k: v for k, v in self.shop_from.items() if k in names}
+
+    def shop_renamed(self, old: str, new: str) -> None:
+        a, b = (groceries.key(groceries.parse(x)[0]) for x in (old, new))
+        if a != b:
+            for kept in (self.shop_for, self.shop_from):
+                if a in kept:
+                    kept.setdefault(b, kept.pop(a))  # type: ignore[attr-defined]
+
+    def _shop_left(self, now: list[dict[str, Any]], dishes: list[str], today: str) -> list[dict[str, Any]]:
+        """Varene som kom på lista for retter som ikke skal lages likevel. Det andre retter trenger, eller som sto der fra før, er ikke valgt."""
+        times: dict[str, int] = {}
+        needs: dict[str, dict[str, list[str]]] = {}
+        last = (date.fromisoformat(today) + timedelta(days=14)).isoformat()
+        for day, dinner in sorted(self.dinners.items()):
+            if today <= day <= last:
+                name = dinner["name"]
+                times[name] = times.get(name, 0) + 1
+                for item in self.dishes.get(dinner["dish"], {}).get("items", []):
+                    for part in groceries.split(item):
+                        what, much = groceries.parse(part)
+                        needs.setdefault(groceries.key(what), {}).setdefault(name, []).append(much)
+        rows = []
+        for x in now:
+            name, amount = groceries.parse(x["name"])
+            k = groceries.key(name)
+            known, came = self.shop_for.get(k, []), self.shop_from.get(k, {})
+            mine = [d for d in dishes if d in known or d in came]
+            if x["done"] or not mine:
+                continue
+            after = {d: a[:times.get(d, 0)] if d in dishes else a for d, a in came.items()}
+            after = {d: a for d, a in after.items() if a}
+            others = list(dict.fromkeys(d for d in (*known, *came, *needs.get(k, {})) if d and (d not in dishes or times.get(d))))
+            total, left = (self._shop_total(c) for c in (came, after))
+            if (after == came or left == amount) and all(times.get(d) for d in mine):
+                continue  # retten skal fortsatt lages en annen dag
+            row = {"id": x["id"], "name": name, "amount": amount, "icon": groceries.place(name)[1], "for": mine, "others": others, "own": "" in came, "to": None, "chosen": False, "key": k, "after": after}
+            if not others and not row["own"]:
+                row["chosen"] = True
+            elif after and total == amount and left != amount and all(d in after for d in others):  # mengden kan settes ned til det de andre trenger
+                row.update(to=left, chosen=True)
+            elif not after and not row["own"] and all(d in needs.get(k, {}) for d in others):  # retten som kom i stedet, trenger det samme, men kanskje en annen mengde
+                wish = {d: needs[k][d] for d in others}
+                much = self._shop_total(wish)
+                if much and amount and "+" not in much and much != amount and re.sub(r"[\d,]+", "", much) == re.sub(r"[\d,]+", "", amount):
+                    row.update(to=much, chosen=True, after=wish)
+            rows.append(row)
+        return rows
+
+    @staticmethod
+    def _shop_total(came: dict[str, list[str]]) -> str:
+        amounts = [a for given in came.values() for a in given]
+        total = amounts[0] if amounts else ""
+        for a in amounts[1:]:
+            total = groceries.add_amount(total, a)
+        return groceries.whole(total)
+
+    def shop_left(self, now: list[dict[str, Any]], dishes: Any, today: str) -> list[dict[str, Any]]:
+        rows = self._shop_left(now, [clean(d) for d in dishes[:14]] if isinstance(dishes, list) else [], today)
+        return [{k: v for k, v in r.items() if k not in ("key", "after")} for r in rows]
+
+    def shop_release(self, now: list[dict[str, Any]], dishes: Any, idents: Any, today: str) -> tuple[list[tuple[str, Any, str]], list[Any]]:
+        """Ta bort varene familien valgte, og sett ned mengden der andre retter trenger resten. Det som blir stående, hører ikke til retten lenger."""
+        plan: list[tuple[str, Any, str]] = []
+        gone: list[Any] = []
+        dishes = [clean(d) for d in dishes[:14]] if isinstance(dishes, list) else []
+        for r in self._shop_left(now, dishes, today):
+            k = r["key"]
+            if r["id"] in (idents or []) and r["to"] is None:
+                gone.append(r["id"])
+                self.shop_for.pop(k, None)
+                self.shop_from.pop(k, None)
+                continue
+            if r["id"] in (idents or []):
+                plan.append(("edit", r["id"], groceries.text(r["name"], r["to"])))
+                self.shop_from[k] = r["after"]
+            else:
+                self.shop_from[k] = {"": [r["amount"]]}
+            self.shop_for[k] = r["others"][:4]
+        return plan, gone
 
     def shop_apply(self, plan: list[tuple[str, Any, str]]) -> None:
         """Utfør planen på tavlas egen liste."""
@@ -331,9 +431,8 @@ class Board:
             name, amount = groceries.parse(x["name"])
             section, icon = groceries.place(name)
             section = self.shop_sections.get(groceries.key(name), section)
-            items.append({"id": x["id"], "name": name, "amount": amount, "done": x["done"], "section": section, "icon": icon, "for": self.shop_for.get(groceries.key(name), [])})
+            items.append({"id": x["id"], "name": name, "amount": amount, "done": x["done"], "section": section, "icon": icon, "for": [] if x["done"] else self.shop_for.get(groceries.key(name), [])})
         names = {groceries.key(x["name"]) for x in items if not x["done"]}
-        self.shop_for = {k: v for k, v in self.shop_for.items() if k in names}
         often = [n for n in sorted(self.bought, key=lambda n: -self.bought[n]) if groceries.key(n) not in names][:18]
         order = self.aisles or list(groceries.SECTIONS)
         return {"shopping": items, "aisles": [{"id": s, "name": groceries.SECTIONS[s][0], "icon": groceries.SECTIONS[s][1]} for s in order],
