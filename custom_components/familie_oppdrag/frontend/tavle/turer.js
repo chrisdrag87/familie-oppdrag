@@ -26,7 +26,7 @@ window.TURER = (function () {
   }
   var annen = null;
   function kjorer(e) {
-    var t = tur(e), skriv = annen === e.id;
+    var t = tur(e), skriv = annen === e.id, fast = !!t.always && t.always.who === t.who && (t.who !== 'other' || t.always.name === t.name);
     function knapp(who, tekst, prikk) {
       return h('button', { 'class': t.who === who ? 'paa' : '', 'aria-pressed': String(t.who === who), onclick: function () { annen = null; sett(e, { who: t.who === who ? null : who }); } }, prikk ? [h('span', { 'class': 'prikk', style: 'background:' + prikk }), tekst] : [tekst]);
     }
@@ -38,28 +38,57 @@ window.TURER = (function () {
       knapp('self', 'Går selv'), knapp('none', 'Trengs ikke')])),
       skriv ? h('div', { 'class': 'felt' }, [inp, h('button', { 'class': 'knapp sterk', onclick: lagre, text: 'Lagre' })]) : null,
       t.clash ? h('p', { 'class': 'feiltekst', text: t.name + ' skal også på ' + t.clash[0] + '.' }) : null,
-      !t.who ? null : t.usual ? h('button', { 'class': 'lenke', onclick: function () { sett(e, { who: null, always: true }); }, text: 'Kjører hver gang. Ikke fast lenger' }) :
-        h('button', { 'class': 'lenke', onclick: function () { sett(e, { who: t.who, name: t.name, always: true }); }, text: 'Bruk det samme hver gang' })];
+      !t.who ? null : h('button', { 'class': 'bryter' + (fast ? ' paa' : ''), role: 'switch', 'aria-checked': String(fast), onclick: function () { if (fast) { var w = t.who, n = t.name; t.always = null; sett(e, { who: null, always: true }); sett(e, { who: w, name: n }); } else { t.always = { who: t.who, name: t.name }; sett(e, { who: t.who, name: t.name, always: true }); } } }, [h('span', { text: 'Det samme hver gang' }), h('i')])];
   }
   function avreise(e) {
     var t = tur(e), l = t.bring.map(function (x) { return x.text; });
     return [t.leave ? h('b', { text: 'Dere må gå kl. ' + T.kl(t.leave) }) : h('b', { text: 'Når må dere gå?' }), l.length ? h('span', { text: 'Med: ' + l.join(', ') }) : null,
-      h('button', { 'class': 'lenke', onclick: function () { endre(e); }, text: t.leave || l.length ? 'Endre avreisen' : 'Velg tid og hva som skal være med' })];
+      h('button', { 'class': 'lenke', onclick: function () { settOpp(e); }, text: t.leave || l.length ? 'Endre turen' : 'Sett opp turen' })];
   }
-  function endre(e) {
-    var t = tur(e), a = { walk: t.walk, bring: t.bring.filter(function (x) { return !e.school || !husket(x.id); }).map(function (x) { return x.text; }), need: undefined };
+  /* Alt om turen på ett sted: når dere må gå, hvem som kjører til vanlig, og hva som skal med */
+  function settOpp(e, nar) {
+    var t = tur(e), fast = t.always, fersk = !satt(e), a = { walk: fersk ? 15 : t.walk, bring: t.bring.filter(function (x) { return !e.school || !husket(x.id); }).map(function (x) { return x.text; }), who: fast ? fast.who : null, navn: fast && fast.name || '', ny: '' };
     function husket(i) { return T.st().remember.some(function (r) { return r.id === i; }); }
+    function klokka(n) { return T.kl(new Date(Date.parse(e.start) - n * 60000)); }
+    function lagre(tom) {
+      var kjorer = a.who === 'other' ? { who: 'other', name: a.navn.trim() } : a.who ? { who: a.who } : null;
+      if (!tom && a.who === 'other' && !a.navn.trim()) { T.si('Skriv et navn.', true); return; }
+      T.lukk(); T.gjor('trip', med(id(e), tom ? { walk: null, bring: [], usual: null, need: null } : { walk: a.walk, bring: a.bring, usual: kjorer }), tom ? 'Turen er fjernet.' : 'Lagret for hver gang.');
+    }
     T.visArk(function () {
-      var inp = h('input', { type: 'text', maxlength: 60, placeholder: 'For eksempel: Vannflaske', 'aria-label': 'Hva skal være med på turen?' });
-      function legg() { inp.value.split(',').forEach(function (x) { x = x.trim(); if (x && a.bring.indexOf(x) < 0 && a.bring.length < 12) { a.bring.push(x); } }); inp.value = ''; }
-      inp.addEventListener('keydown', function (x) { if (x.key === 'Enter') { legg(); T.tegn(); var i = document.querySelector('.ark input'); if (i) { i.focus(); } } });
-      return T.bakgrunn([h('h2', { 'class': 'stor', text: e.title }), h('p', { 'class': 'svak', text: 'Dette gjelder hver gang. Tavla teller ned når dere må gå.' }),
-        h('p', { 'class': 'ledetekst', text: 'Hvor lenge før må dere gå hjemmefra?' }), h('div', { 'class': 'valg' }, [[null, 'Ikke si fra']].concat([0, 5, 10, 15, 20, 30, 45, 60, 90].map(function (n) { return [n, n ? n + ' min' : 'Når det begynner']; })).map(function (x) {
-          return h('button', { 'class': a.walk === x[0] ? 'paa' : '', 'aria-pressed': String(a.walk === x[0]), onclick: function () { a.walk = x[0]; T.tegn(); }, text: x[1] }); })),
-        h('p', { 'class': 'ledetekst', text: 'Hva skal være med på turen?' }), a.bring.length ? h('div', { 'class': 'valg' }, a.bring.map(function (x, i) { return h('button', { 'aria-label': 'Fjern ' + x, onclick: function () { a.bring.splice(i, 1); T.tegn(); } }, [x, h('span', { 'class': 'kryss', raa: '×' })]); })) : null,
-        h('div', { 'class': 'felt' }, [inp, h('button', { 'class': 'knapp', onclick: function () { legg(); T.tegn(); }, text: 'Legg til' })]), e.school ? h('p', { 'class': 'svak', style: 'margin-top:8px', text: 'Det som står på huskelista for dagen, kommer med av seg selv.' }) : null,
-        h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: function () { legg(); T.lukk(); T.gjor('trip', med(id(e), { walk: a.walk, bring: a.bring }), 'Lagret for hver gang.'); }, text: 'Lagre' }), h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Avbryt' })])]);
+      var inp = h('input', { type: 'text', maxlength: 60, placeholder: 'For eksempel: Vannflaske', 'aria-label': 'Hva skal være med på turen?', value: a.ny }), navn = h('input', { type: 'text', maxlength: 40, placeholder: 'For eksempel: Bestemor', 'aria-label': 'Hvem kjører?', value: a.navn }), tider = [0, 5, 10, 15, 20, 30, 45, 60, 90];
+      if (a.walk !== null && tider.indexOf(a.walk) < 0) { tider.push(a.walk); tider.sort(function (x, y) { return x - y; }); }
+      inp.addEventListener('input', function () { a.ny = inp.value; }); navn.addEventListener('input', function () { a.navn = navn.value; });
+      function legg() { a.ny.split(',').forEach(function (x) { x = x.trim(); if (x && a.bring.indexOf(x) < 0 && a.bring.length < 12) { a.bring.push(x); } }); a.ny = ''; }
+      inp.addEventListener('keydown', function (x) { if (x.key === 'Enter') { legg(); T.tegn(); var i = document.querySelector('.ark .turting input'); if (i) { i.focus(); } } });
+      function valgt(who, tekst, farge) { return h('button', { 'class': a.who === who ? 'paa' : '', 'aria-pressed': String(a.who === who), onclick: function () { a.who = who; T.tegn(); if (who === 'other') { var i = document.querySelector('.ark .turnavn input'); if (i) { i.focus(); } } } }, farge ? [h('span', { 'class': 'prikk', style: 'background:' + farge }), tekst] : [tekst]); }
+      return T.bakgrunn([h('h2', { 'class': 'stor', text: e.title }), h('p', { 'class': 'svak', text: nar || T.stor(T.DAGER[new Date(e.start).getDay()]) + ' kl. ' + T.kl(e.start) }),
+        h('p', { 'class': 'ledetekst', text: 'Når må dere gå?' }), h('div', { 'class': 'valg turtid' }, tider.map(function (n) {
+          return h('button', { 'class': 'tknapp' + (a.walk === n ? ' paa' : ''), 'aria-pressed': String(a.walk === n), onclick: function () { a.walk = n; T.tegn(); } }, [h('b', { raa: klokka(n) }), h('small', { text: n ? n + ' min før' : 'Ved start' })]); }).concat([
+          h('button', { 'class': 'tknapp' + (a.walk === null ? ' paa' : ''), 'aria-pressed': String(a.walk === null), onclick: function () { a.walk = null; T.tegn(); } }, [h('b', { text: 'Av' }), h('small', { text: 'Ikke tell ned' })])])),
+        e.school ? null : h('p', { 'class': 'ledetekst', text: 'Hvem kjører til vanlig?' }), e.school ? null : h('div', { 'class': 'valg' }, [valgt(null, 'Varierer')].concat(voksne().map(function (p) { return valgt(p.id, p.name, p.color); }), [valgt('other', 'Noen andre'), valgt('self', 'Går selv')])),
+        !e.school && a.who === 'other' ? h('div', { 'class': 'felt turnavn' }, [navn]) : null,
+        h('p', { 'class': 'ledetekst', text: 'Hva skal være med på turen?' }), a.bring.length ? h('div', { 'class': 'valg' }, a.bring.map(function (x, i) { return h('button', { 'aria-label': 'Fjern ' + x, onclick: function () { a.bring.splice(i, 1); T.tegn(); } }, [h('span', { raa: x }), h('span', { 'class': 'kryss', raa: '×' })]); })) : null,
+        h('div', { 'class': 'felt turting' }, [inp, h('button', { 'class': 'knapp', onclick: function () { legg(); T.tegn(); }, text: 'Legg til' })]), e.school ? h('p', { 'class': 'svak', style: 'margin-top:8px', text: 'Det som står på huskelista for dagen, kommer med av seg selv.' }) : null,
+        h('div', { 'class': 'rad fast' }, [h('button', { 'class': 'knapp sterk', onclick: function () { legg(); lagre(false); }, text: 'Lagre' }), h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Avbryt' }), fersk ? null : h('button', { 'class': 'knapp', onclick: function () { lagre(true); }, text: 'Fjern turen' })])]);
     });
+  }
+  function satt(e) { var t = e.trip; return !!t && !!(t.leave || t.always || t.who || t.need || t.bring.length && !e.school); }
+  /* Aktivitetene de neste to ukene, én gang hver: den neste avtalen står for alle */
+  function alle() {
+    var n = T.naa().getTime(), sett = {}, ut = [];
+    T.st().events.slice().sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); }).forEach(function (e) {
+      if (e.all_day || e.free || e.private || Date.parse(e.start) < n || e.id.indexOf('sfo-') === 0) { return; }
+      var k = e.title.trim().toLowerCase() + '|' + e.people.slice().sort().join(), x = sett[k];
+      if (!x) { x = sett[k] = { e: e, dager: [], tider: [], flere: !!(e.school || e.repeats) }; ut.push(x); }
+      var d = (new Date(e.start).getDay() + 6) % 7, kl = T.kl(e.start); if (x.dager.indexOf(d) < 0) { x.dager.push(d); } if (x.tider.indexOf(kl) < 0) { x.tider.push(kl); }
+    });
+    ut.forEach(function (x) {
+      var d = x.dager.sort(function (a, b) { return a - b; }), en = x.tider.length === 1 ? ' kl. ' + x.tider[0] : '';
+      x.satt = satt(x.e);
+      x.nar = !x.flere ? T.stor(T.DAGER[new Date(x.e.start).getDay()]) + ' ' + new Date(x.e.start).getDate() + '. ' + T.MND[new Date(x.e.start).getMonth()] + ' kl. ' + T.kl(x.e.start) : (d.join() === '0,1,2,3,4' ? 'Hverdager' : d.length === 1 ? 'Hver ' + T.DAGER[(d[0] + 1) % 7] : T.stor(d.map(function (i) { return T.DAGER[(i + 1) % 7]; }).join(', '))) + en;
+    });
+    return ut;
   }
   /* Radene kjernen setter inn når en avtale åpnes */
   function rader(e, rad) {
@@ -110,5 +139,5 @@ window.TURER = (function () {
   }
   function bilIkon() { var s = h('span', { 'class': 'utbil' }); s.innerHTML = BIL; return s; }
 
-  return { start: function (t) { T = t; h = T.h; setInterval(mal, 1000); }, mal: function () { if (T) { mal(); } }, aktiv: function () { return !!(T && T.st() && aktive().length); }, merke: merke, rader: rader, BIL: BIL };
+  return { start: function (t) { T = t; h = T.h; setInterval(mal, 1000); }, mal: function () { if (T) { mal(); } }, aktiv: function () { return !!(T && T.st() && aktive().length); }, merke: merke, rader: rader, alle: alle, settOpp: settOpp, BIL: BIL };
 })();

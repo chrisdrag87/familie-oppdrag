@@ -137,16 +137,16 @@ Search for the stop, choose the lines you care about, and enter how long it take
 
 Tap an event, and choose who is driving. A small car on the event shows the driver. If the car is red with a question mark, nobody has said yes.
 
-- **Every week:** choose the driver, and tap **Do the same every time**. You can still pick someone else for a single day.
+- **Every week:** choose the driver, and turn on **The same every time**. You can still pick someone else for a single day.
 - **Someone else:** write a name, for example Grandma. Choose **Goes alone** or **Not needed** when nobody has to drive.
-- **Get asked:** turn on **Ask when the children are going somewhere** under **Parents → Time to leave**. It applies to events that are only for the children and have an address.
+- **Get asked:** turn on **Ask who is driving the children** under **Parents → Time to leave**. It applies to events that are only for the children and have an address.
 - **The evening before:** the parents get a notification for each trip without a driver, with the button **I'll drive**. They are also told when someone has to be in two places at once.
 
 ### When you need to leave
 
-Tap an event, and choose how long before you need to leave and what to bring. It is remembered for every time, also for school. For school, the day's reminders are added by themselves.
+Open **Parents → Time to leave**. Your trips are there, with when to leave, who is driving and what to bring. Tap a trip to change it, or **New trip** to choose school or an event. Everything is set in one place and applies every time. For school, the day's reminders are added by themselves. You can also tap the event on the board, and then **Set up the trip**.
 
-Twenty minutes before, the countdown appears on the board. When ten minutes are left, it fills the wall tablet, with everything to bring. Tap things as you pack them, and **We have left** when you go. Under **Parents → Time to leave** you can change how early it starts, make a light flash, and have a speaker say it.
+Twenty minutes before, the countdown appears on the board. When ten minutes are left, it fills the wall tablet, with everything to bring. Tap things as you pack them, and **We have left** when you go. Under **How the board tells you** on the same page you can change how early it starts, make a light flash, and have a speaker say it.
 
 The speaker needs a voice in Home Assistant, such as Piper or Google Translate.
 

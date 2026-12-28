@@ -136,18 +136,18 @@ Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere g
 
 ![Valg av sjåfør, og nedtellingen når det er på tide å gå](img/tavla-ut-dora.png)
 
-Trykk på en avtale, og velg hvem som kjører. En liten bil på avtalen viser sjåføren. Er bilen rød med et spørsmålstegn, har ingen sagt ja.
+Trykk på en avtale på tavla, og velg hvem som kjører. En liten bil på avtalen viser sjåføren. Er bilen rød med et spørsmålstegn, har ingen sagt ja.
 
-- **Hver uke:** velg sjåføren, og trykk **Bruk det samme hver gang**. Dere kan fortsatt velge en annen for én dag.
+- **Hver uke:** velg sjåføren, og slå på **Det samme hver gang**. Dere kan fortsatt velge en annen for én dag.
 - **Noen andre:** skriv et navn, for eksempel Bestemor. Velg **Går selv** eller **Trengs ikke** når ingen må kjøre.
-- **Få spørsmål:** slå på **Spør når barna skal et annet sted** under **Foreldre → Ut døra**. Det gjelder avtaler som bare er for barna, og som har en adresse.
+- **Få spørsmål:** slå på **Spør hvem som kjører barna** under **Foreldre → Ut døra**. Det gjelder avtaler som bare er for barna, og som har en adresse.
 - **Kvelden før:** foreldrene får et varsel for hver tur uten sjåfør, med knappen **Jeg kjører**. De får også beskjed når noen må være to steder samtidig.
 
 ### Når dere må gå
 
-Trykk på en avtale, og velg hvor lenge før dere må gå og hva som skal være med. Det huskes til hver gang, også for skolen. For skolen kommer huskelista for dagen med av seg selv.
+Åpne **Foreldre → Ut døra**. Der står turene deres, med når dere må gå, hvem som kjører og hva som skal være med. Trykk på en tur for å endre den, eller på **Ny tur** for å velge skolen eller en avtale. Alt settes på samme sted, og gjelder hver gang. For skolen kommer huskelista for dagen med av seg selv. Dere kan også trykke på avtalen på tavla, og så **Sett opp turen**.
 
-Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen, fyller den nettbrettet på veggen, med alt som skal være med. Trykk på tingene etter hvert som de er pakket, og på **Vi har gått** når dere går. Under **Foreldre → Ut døra** kan dere endre hvor tidlig den begynner, la et lys blinke og få en høyttaler til å si fra.
+Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen, fyller den nettbrettet på veggen, med alt som skal være med. Trykk på tingene etter hvert som de er pakket, og på **Vi har gått** når dere går. Under **Slik sier tavla fra** på samme side kan dere endre hvor tidlig den begynner, la et lys blinke og få en høyttaler til å si fra.
 
 Høyttaleren trenger en stemme i Home Assistant, for eksempel Piper eller Google Translate.
 

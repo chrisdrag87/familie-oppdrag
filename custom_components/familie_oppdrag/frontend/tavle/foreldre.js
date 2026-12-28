@@ -441,26 +441,40 @@ gledeBoks()]);
   }
 
   // ---------- hvem kjører, og ut døra ----------
+  // Først turene, som alle kan endres rett fra lista. Så hvordan tavla sier fra, med ett valg på hver linje
+  var velgTur = false;
   function turerDel() {
-    var d = data.drive, folkUte = st.events.filter(function (e) { return e.trip && !e.all_day && Date.parse(e.start) > T.naa().getTime() && (e.trip.need || e.trip.leave) && !(e.school && !e.trip.leave); }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).slice(0, 8);
+    var d = data.drive, l = window.TURER.alle(), satt = l.filter(function (x) { return x.satt; }), andre = l.filter(function (x) { return !x.satt; }).map(function (x, i) { x.nr = i + (x.e.school ? 0 : x.e.people.some(function (p) { p = T.person(p); return p && (p.kid || p.school); }) ? 100 : 200); return x; }).sort(function (a, b) { return a.nr - b.nr; }), tider = ['18:00', '19:00', '20:00', '21:00'], leder = [5, 10, 15, 20, 30, 45, 60];
     function lagre(n, v) { send('drive', kopi(d, n, v)); }
-    function velger(n, liste, ingen) {
-      var s = h('select', { 'aria-label': ingen, 'class': 'velg' }, [h('option', { value: '', text: ingen })].concat(liste.map(function (x) { return h('option', { value: x.id, raa: x.name }); }))); s.value = d[n] || '';
-      s.addEventListener('change', function () { lagre(n, s.value || null); }); return s;
+    if (tider.indexOf(d.time) < 0) { tider.push(d.time); tider.sort(); } if (leder.indexOf(d.lead) < 0) { leder.push(d.lead); leder.sort(function (a, b) { return a - b; }); }
+    function linje(tekst, under, verdi, valg, f) {
+      var s = h('select', { 'class': 'velg', 'aria-label': tekst }, valg.map(function (x) { var o = {}; o.value = String(x[0]); o[x[2] ? 'raa' : 'text'] = x[1]; return h('option', o); })); s.value = String(verdi);
+      s.addEventListener('change', function () { f(s.value); });
+      return h('div', { 'class': 'valglinje' }, [h('span', { 'class': 'hva1' }, [h('b', { text: tekst }), under ? h('span', { text: under }) : null]), s]);
     }
-    return [boks('Hvem kjører?', [h('p', { text: 'Trykk på en avtale på tavla, og velg hvem som kjører. Bilen med et rødt spørsmålstegn betyr at ingen har sagt ja.' }),
-      bryter({ p: d.auto }, 'p', 'Spør når barna skal et annet sted', function () { lagre('auto', !d.auto); }), h('p', { 'class': 'svak', text: 'Gjelder avtaler som bare er for barna, og som har en adresse.' }),
-      bryter({ p: d.remind }, 'p', 'Varsel kvelden før når noen mangler skyss', function () { lagre('remind', !d.remind); }),
-      d.remind ? chips(d.time, ['18:00', '19:00', '20:00', '21:00'].map(function (x) { return [x, 'Kl. ' + x]; }), function (v) { lagre('time', v); }) : null,
-      d.remind ? h('p', { 'class': 'svak', style: 'margin-top:8px', text: d.phones ? 'Varselet har en knapp for «Jeg kjører». Det sier også fra når noen må være to steder samtidig.' : 'Ingen telefoner er valgt. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' }) : null]),
-    boks('Når dere må gå', [h('p', { text: 'Trykk på en avtale, og velg hvor lenge før dere må gå og hva som skal være med. Det gjelder også skolen. Så teller tavla ned.' }), h('p', { 'class': 'ledetekst', text: 'Hvor tidlig skal tavla begynne å telle ned?' }), chips(d.lead, [10, 15, 20, 30, 45, 60].map(function (x) { return [x, x + ' min']; }), function (v) { lagre('lead', v); }),
-      h('p', { 'class': 'ledetekst', text: 'Blink med et lys fem minutter før, og når dere må gå' }), velger('light', d.lights, 'Ikke noe lys'),
-      h('p', { 'class': 'ledetekst', text: 'Si det på en høyttaler' }), velger('speaker', d.speakers, 'Ingen høyttaler'), d.speaker && !d.voice ? h('p', { 'class': 'feiltekst', text: 'Home Assistant har ingen stemme ennå. Legg til en med tekst til tale, for eksempel Google Translate eller Piper.' }) : null,
-      d.light || d.speaker ? h('div', { 'class': 'rad' }, [knapp('Prøv det nå', function () { send('drive/test', {}, 'Nå skal dere se eller høre det.'); })]) : null]),
-    folkUte.length ? boks('De neste turene', folkUte.map(function (e) {
-      var t = e.trip, a = new Date(e.start), nar = T.stor(T.DAGER[a.getDay()]) + ' kl. ' + T.kl(e.start);
-      return h('button', { 'class': 'post1', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: e.title }), h('span', { text: nar }), t.leave ? h('span', { text: 'Dere må gå kl. ' + T.kl(t.leave) }) : null]), T.bil(e)]);
-    })) : null];
+    function ting(liste) { return liste.map(function (x) { return [x.id, x.name, true]; }); }
+    function tur(x) {
+      var e = x.e, t = e.trip || { bring: [] }, deler = [];
+      if (x.satt) {
+        if (t.leave) { deler.push(h('span', { 'class': 'tbrikke gaa', text: x.flere && x.nar === 'Hverdager' ? 'Gå ' + t.walk + ' min før' : 'Gå kl. ' + T.kl(t.leave) })); }
+        if (t.who === 'self') { deler.push(h('span', { 'class': 'tbrikke', text: 'Går selv' })); } else if (t.who && t.who !== 'none') { deler.push(h('span', { 'class': 'tbrikke', text: t.name + ' kjører' })); } else if (t.need) { deler.push(h('span', { 'class': 'tbrikke mangler', text: 'Ingen kjører ennå' })); }
+        if (t.bring.length) { deler.push(h('span', { 'class': 'tbrikke', text: 'Med: ' + t.bring.map(function (b) { return b.text; }).join(', ') })); }
+      }
+      return h('button', { 'class': 'post1 turrad', onclick: function () { velgTur = false; window.TURER.settOpp(e, x.nar); } }, [h('span', { 'class': 'turhoder' + (e.people.length > 1 ? ' flere' : '') }, e.people.slice(0, 3).map(function (i) { var p = T.person(i); return p ? T.hode(p) : null; })),
+        h('span', { 'class': 'hva1' }, [h('b', { text: e.title }), h('span', { text: x.nar }), deler.length ? h('span', { 'class': 'tbrikker' }, deler) : null]), h('span', { 'class': 'turpil', 'aria-hidden': 'true', raa: x.satt ? '›' : '+' })]);
+    }
+    var apen = velgTur || !satt.length;
+    return [boks('Turene deres', [satt.length ? null : h('p', { text: andre.length ? 'Hva skal tavla hjelpe dere med å rekke? Velg skolen eller en avtale.' : 'Legg inn skoletiden under Familien, eller en avtale i kalenderen. Så kan dere sette opp turen her.' })].concat(satt.map(tur)),
+      satt.length && andre.length ? knapp(velgTur ? 'Lukk' : 'Ny tur', function () { velgTur = !velgTur; T.tegn(); }) : null),
+      apen && andre.length ? boks(satt.length ? 'Velg skolen eller en avtale' : '', andre.slice(0, 12).map(tur)) : null,
+      boks('Slik sier tavla fra', [linje('Nedtelling på tavla', null, d.lead, leder.map(function (x) { return [x, x + ' min før']; }), function (v) { lagre('lead', +v); }),
+        linje('Et lys blinker', d.light ? 'Fem minutter før, og når dere må gå' : null, d.light || '', [['', 'Av']].concat(ting(d.lights)), function (v) { lagre('light', v || null); }),
+        linje('En høyttaler sier fra', d.speaker ? 'Fem minutter før, og når dere må gå' : null, d.speaker || '', [['', 'Av']].concat(ting(d.speakers)), function (v) { lagre('speaker', v || null); }),
+        d.speaker && !d.voice ? h('p', { 'class': 'feiltekst', text: 'Home Assistant har ingen stemme ennå. Legg til en med tekst til tale, for eksempel Google Translate eller Piper.' }) : null,
+        linje('Varsel når ingen kjører', d.remind && !d.phones ? null : 'På telefonen kvelden før', d.remind ? d.time : '', [['', 'Av']].concat(tider.map(function (x) { return [x, 'Kl. ' + x]; })), function (v) { var n = kopi(d, 'remind', !!v); if (v) { n.time = v; } send('drive', n); }),
+        d.remind && !d.phones ? h('p', { 'class': 'feiltekst', text: 'Ingen telefoner er valgt. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' }) : null,
+        linje('Spør hvem som kjører barna', d.auto ? 'Når avtalen har en adresse og bare er for barna' : null, d.auto ? '1' : '', [['', 'Av'], ['1', 'På']], function (v) { lagre('auto', !!v); }),
+        d.light || d.speaker ? h('div', { 'class': 'rad' }, [knapp('Prøv det nå', function () { send('drive/test', {}, 'Nå skal dere se eller høre det.'); })]) : null])];
   }
 
   // ---------- utseende ----------

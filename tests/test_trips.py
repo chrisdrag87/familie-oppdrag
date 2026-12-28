@@ -140,3 +140,18 @@ def test_name_is_not_said_twice():
     assert trips.headline("Alex: Håndball", "Alex") == "Alex: Håndball"
     assert trips.headline("Håndball", "Alex") == "Alex: Håndball"
     assert trips.headline("Håndball", "") == "Håndball"
+
+
+def test_everything_about_a_trip_in_one_go():
+    b, e, later = family(), event("Fotball", ["a"], 18), event("Fotball", ["a"], 18, day=DAY + timedelta(days=7))
+    trips.set_driver(b, {**e, "who": "m"})
+    trips.save(b, {**e, "walk": 15, "bring": ["Sko"], "usual": {"who": "p"}})
+    assert [x["trip"]["who"] for x in trips.add(b, [e, later], [])] == ["p", "p"] and trips.add(b, [e], [])[0]["trip"]["always"] == {"who": "p"}
+    trips.set_driver(b, {**later, "who": "m"})  # bare den ene gangen
+    trips.save(b, {**e, "walk": 20, "bring": ["Sko"], "usual": {"who": "p"}})
+    assert [x["trip"]["who"] for x in trips.add(b, [e, later], [])] == ["p", "m"]
+    with pytest.raises(EngineError):
+        trips.save(b, {**e, "walk": 20, "bring": [], "usual": {"who": "other"}})
+    assert b.trips
+    trips.save(b, {**e, "walk": None, "bring": [], "usual": None, "need": None})
+    assert not b.trips and not b.drivers and "trip" not in trips.add(b, [later], [])[0]

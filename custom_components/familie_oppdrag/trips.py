@@ -68,28 +68,41 @@ def save(board: Board, body: dict[str, Any]) -> None:
     walk = body.get("walk")
     item["walk"] = None if walk is None else _minutes(walk, MAX_WALK)
     item["bring"] = list(dict.fromkeys(x for x in (clean(i, 60) for i in (body.get("bring") or [])[:MAX_BRING]) if x))
+    chosen = body["usual"] if isinstance(body.get("usual"), dict) else {}
+    usual = _driver(board, chosen.get("who"), chosen.get("name"))
     old = board.trips.pop(key, {})
-    item["need"] = bool(body["need"]) if body.get("need") is not None else old.get("need")
+    item["need"] = (None if body["need"] is None else bool(body["need"])) if "need" in body else old.get("need")
+    if "need" in body and item["walk"] is None and not item["bring"] and not body.get("usual"):  # turen tas bort, med alle som har sagt ja
+        board.drivers = {k: v for k, v in board.drivers.items() if k.rsplit("@", 1)[0] != key}
     item["usual"] = old.get("usual")
+    if "usual" in body:  # alt om turen lagres i ett
+        item["usual"] = usual
+        if item["usual"] != old.get("usual"):
+            board.drivers.pop(occasion(body), None)
     if item["walk"] is not None or item["bring"] or item["need"] is not None or item["usual"]:
         board.trips[key] = item
     while len(board.trips) > MAX_KNOWN:
         del board.trips[next(iter(board.trips))]
 
 
-def set_driver(board: Board, body: dict[str, Any]) -> None:
-    """«who» er en i familien, «self» når barnet går selv, «other» med navn, «none» når ingen trenger å kjøre, eller tomt når det er åpent igjen."""
+def _driver(board: Board, who: Any, name: Any) -> dict[str, Any] | None:
     from .board import clean
-    _check(body)
-    who, name, driver = body.get("who"), clean(body.get("name"), 40), None
+    name = clean(name, 40)
     if any(p["id"] == who for p in board.people) or who in ("self", "none"):
-        driver = {"who": who}
-    elif who == "other":
+        return {"who": who}
+    if who == "other":
         if not name:
             raise EngineError("mangler_navn", "Skriv et navn.")
-        driver = {"who": "other", "name": name}
-    elif who:
+        return {"who": "other", "name": name}
+    if who:
         raise EngineError("ukjent_person", "Ukjent person.")
+    return None
+
+
+def set_driver(board: Board, body: dict[str, Any]) -> None:
+    """«who» er en i familien, «self» når barnet går selv, «other» med navn, «none» når ingen trenger å kjøre, eller tomt når det er åpent igjen."""
+    _check(body)
+    driver = _driver(board, body.get("who"), body.get("name"))
     key, at = activity(body), occasion(body)
     known = board.trips.get(key) or {"walk": None, "bring": [], "need": None, "usual": None}
     if body.get("always"):
@@ -150,7 +163,8 @@ def add(board: Board, events: list[dict[str, Any]], hours: list[dict[str, Any]])
             need = bool(board.drive["auto"] and e.get("place") and not e.get("school") and e.get("people") and set(e["people"]) <= kids)
         need = bool(need or who in names or who == "other") and who != "none"
         walk = known.get("walk")
-        trip: dict[str, Any] = {"need": need, "who": who, "name": names.get(who) or driver.get("name"), "usual": bool(known.get("usual")), "walk": walk}
+        usual = known.get("usual") if (known.get("usual") or {}).get("who") in (*names, "self", "other", "none") else None
+        trip: dict[str, Any] = {"need": need, "who": who, "name": names.get(who) or driver.get("name"), "usual": bool(usual), "always": usual, "walk": walk}
         done = board.done.get(start.date().isoformat(), [])
         bring = [{"id": token(activity(e) + "+" + x), "text": x} for x in known.get("bring") or []]
         trip["bring"] = [{**b, "done": b["id"] in done} for b in bring]
