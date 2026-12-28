@@ -244,19 +244,31 @@ PARENT_CALLS = {
 BOARD = board.Board()
 demo_board.fill(BOARD, NOW)
 RECIPES = demo_board.RECIPES.get(SET["lang"], demo_board.RECIPES["en"])
+SAMPLE = False  # sist hentede lenke ga eksempelet
 
 
 def recipe(b) -> str:
-    """Tekst leses på ordentlig. Bak en lenke ligger alltid den samme oppskriften, for demoen er ikke på nettet."""
+    """Tekst leses på ordentlig. Demoen er ikke på nettet, så bare lenkene i LINKS gir den riktige oppskriften. Resten gir et eksempel, og siden rundt sier fra."""
+    global SAMPLE
     text, n = str(b.get("text") or ""), b.get("n")
     url = recipes.link(text)
+    known = next((x for x in demo_board.LINKS if url and x["match"] in url), None)
+    if "n" not in b:
+        SAMPLE = bool(url and not known)
+    if known:
+        found = recipes.from_text(known["text"])
+        dish = BOARD.add_recipe({**found, "url": url, "site": recipes.site(url), "minutes": known["minutes"]}, b.get("date"), b.get("id"))
+        BOARD.recipes[dish["id"]]["photo"] = str(known["plate"])
+        return dish["id"]
     found = recipes.from_text(RECIPES[1] if url else text)
     if not found or not found["lines"]:
         raise engine.EngineError("ingen_oppskrift", "Fant ingen ingredienser i teksten. Sett hver ingrediens på sin egen linje.")
     if url:
         shown = recipes.site(url).split(".")[-2:-1] in (["example"], ["eksempel"])  # ellers ville demoen sagt at en ekte side hadde denne oppskriften
-        found.update(minutes=25, **({"url": url, "site": recipes.site(url)} if shown else {"name": "Demo: " + found["name"]}))
+        found.update(minutes=25, **({"url": url, "site": recipes.site(url)} if shown else {"name": W("Eksempel") + ": " + found["name"]}))
         n = 1
+        if not shown and (same := BOARD._dish(found["name"])):  # samme eksempel én gang, ikke «(2)» og «(3)»
+            b = {**b, "id": b.get("id") or same["id"]}
     dish = BOARD.add_recipe({**found, "name": found["name"] or W("Oppskrift")}, b.get("date"), b.get("id"))
     BOARD.recipes[dish["id"]].update(photo=str(n) if n is not None else None, **({"minutes": 60} if n == 0 else {}))
     return dish["id"]

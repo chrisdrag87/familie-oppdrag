@@ -248,8 +248,54 @@ Kom tomaterne i, og lad saucen simre i 10 minutter.
 Vend pasta og basilikum i, og riv parmesan over.""")}
 
 
+# To ekte oppskrifter, så det går an å prøve å lime inn en lenke. Varene er de samme som på siden, stegene er skrevet kort av oss.
+LINKS = ({"match": "matprat.no/oppskrifter/familien/spagetti-bolognese", "minutes": 40, "plate": 2, "text": """Spagetti Bolognese
+4 porsjoner
+Ingredienser
+400 g karbonadedeig
+2 ss margarin eller olje til steking
+1 stk. finhakket gulrot
+1 stk. finhakket løk
+2 stk. finhakket stilkselleri (stangselleri)
+2 ss tomatpuré
+1 boks hermetiske tomater
+2 dl kjøttbuljong (utblandet)
+1 ts salt
+0,5 ts pepper
+0,25 ts malt muskat
+0,5 ts sukker
+400 g fullkornspagetti
+Slik gjør du
+Brun kjøttet i to omganger.
+Bland inn grønnsakene, tomatene og buljongen.
+La sausen småkoke i 15 minutter, og smak til.
+Kok pastaen, og server."""},
+         {"match": "meny.no/oppskrifter/fisk/laks-i-form", "minutes": 15, "plate": 3, "text": """Laks i form
+4 porsjoner
+Ingredienser
+750 g laksefilet
+fiskekrydder
+400 g grønnsaker
+1 pose urtesaus til fisk
+600 g poteter
+litt sitronsaft
+Slik gjør du
+Varm ovnen til 200 grader, og kok potetene.
+Krydre laksen, og legg den i en form.
+Ha over grønnsaker og saus.
+Stek i 20 minutter, og server med sitron."""})
+
+
 def plate(n: int) -> str:
     """Et tegnet bilde av maten."""
+    if n == 2:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710"><rect width="1000" height="710" fill="#8fbf9f"/><circle cx="500" cy="355" r="255" fill="#fffdf6"/><circle cx="500" cy="355" r="200" fill="#efe6d2"/>'
+                '<g stroke="#eec35a" stroke-width="26" fill="none" stroke-linecap="round"><path d="M340 380c10-150 310-160 322-10 4 130-300 140-300 20 0-100 236-110 240-4"/><path d="M350 420c60 90 240 90 300-10M380 300c50-70 190-80 250-6"/></g>'
+                '<path d="M405 350c-10-70 50-96 96-86 60-20 110 30 100 84 16 60-50 92-100 78-60 14-104-30-96-76z" fill="#a5432a"/><g fill="#c65a38"><circle cx="455" cy="325" r="17"/><circle cx="520" cy="305" r="15"/><circle cx="560" cy="355" r="18"/><circle cx="490" cy="375" r="19"/><circle cx="530" cy="400" r="12"/></g><path d="M480 330c10-46 56-46 66-28-10 28-38 42-66 28zM522 342c36-24 66 0 62 18-28 12-52 6-62-18z" fill="#4c9a57"/></svg>')
+    if n == 3:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710"><rect width="1000" height="710" fill="#f2c879"/><rect x="190" y="170" width="620" height="380" rx="80" fill="#2f6f83"/><rect x="222" y="202" width="556" height="316" rx="56" fill="#f7f1df"/>'
+                '<g fill="#5fa65a"><circle cx="280" cy="260" r="26"/><circle cx="318" cy="244" r="24"/><circle cx="300" cy="284" r="24"/><circle cx="700" cy="456" r="26"/><circle cx="736" cy="438" r="22"/><circle cx="716" cy="478" r="22"/></g><g fill="#f08a3c"><circle cx="720" cy="262" r="24"/><circle cx="672" cy="246" r="20"/><circle cx="286" cy="464" r="24"/><circle cx="336" cy="482" r="20"/></g>'
+                '<g><path d="M330 330c60-60 300-70 370-6 14 50-20 100-70 104-90 10-200 10-270-14-34-20-44-56-30-84z" fill="#f4886a"/><path d="M400 312q30 50 0 104M470 300q32 56 0 126M545 298q32 56 0 128M620 306q26 50 0 114" stroke="#fbc0aa" stroke-width="12" fill="none" stroke-linecap="round"/></g><g><circle cx="520" cy="350" r="46" fill="#ffd94a"/><circle cx="520" cy="350" r="36" fill="#fff0a3"/><path d="M520 316v68M486 350h68M496 326l48 48M544 326l-48 48" stroke="#ffd94a" stroke-width="6"/></g></svg>')
     food = ('<rect x="230" y="190" width="540" height="330" rx="60" fill="#c9693c"/><rect x="262" y="222" width="476" height="266" rx="40" fill="#f3cf7a"/><path d="M290 300q60-50 120 0t120 0 120 0 70 0M290 380q60-50 120 0t120 0 120 0 70 0M300 448q60-40 120 0t120 0 120 0" stroke="#d99a3d" stroke-width="16" fill="none" stroke-linecap="round"/><g fill="#5d9e54"><circle cx="360" cy="342" r="10"/><circle cx="520" cy="420" r="10"/><circle cx="640" cy="340" r="10"/><circle cx="470" cy="262" r="10"/></g>' if n == 0 else
             '<circle cx="500" cy="355" r="250" fill="#fffdf6"/><circle cx="500" cy="355" r="190" fill="#efe6d2"/><path d="M370 360c20-130 240-130 262-6 18 110-250 120-240 18 10-80 190-84 196-2 4 62-140 62-140 6" stroke="#edc65b" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M420 330q80-70 170 6-20 80-100 70-80-10-70-76z" fill="#c8402b"/><path d="M480 320c10-50 60-50 70-30-10 30-40 44-70 30zM520 350c40-30 76 0 70 20-30 14-60 6-70-20z" fill="#3f8a4c"/>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710"><rect width="1000" height="710" fill="{"#7fb6b0" if n == 0 else "#e9b872"}"/>{food}</svg>'
@@ -259,7 +305,7 @@ HOUSE = [("sensor.vaskemaskin_effekt", "Vaskemaskin effekt", "2", "W", "power"),
 WASHING = ("Vaskemaskinen", "Henge opp klesvasken", "Heng det pent, så slipper vi å stryke.")
 LUNCHBOX = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520"><rect width="800" height="520" fill="#d9c7a3"/><path d="M0 360h800v160H0z" fill="#b99b6b"/><rect x="190" y="170" width="420" height="240" rx="34" fill="#2f7f8f"/><rect x="214" y="194" width="372" height="192" rx="22" fill="#e9f3f2"/><path d="M400 194v192M214 290h186" stroke="#c4d6d6" stroke-width="8"/>'
             '<path d="M640 120l60 40-40 190-66-14z" fill="#7fb7d8"/><rect x="644" y="96" width="52" height="34" rx="8" transform="rotate(12 670 113)" fill="#e8674b"/></svg>')
-ENGLISH.update({"Vaskemaskin effekt": "Washing machine power", "Oppvaskmaskin": "Dishwasher", "Tørketrommel effekt": "Tumble dryer power", "Stua effekt": "Living room power", "Kattedoen full": "Litter box full", "Vi får gjester": "Guests are coming",
+ENGLISH.update({"Eksempel": "Example", "Vaskemaskin effekt": "Washing machine power", "Oppvaskmaskin": "Dishwasher", "Tørketrommel effekt": "Tumble dryer power", "Stua effekt": "Living room power", "Kattedoen full": "Litter box full", "Vi får gjester": "Guests are coming",
                 "Vaskemaskinen": "The washing machine", "Oppvaskmaskinen": "The dishwasher", "Henge opp klesvasken": "Hang up the washing", "Heng det pent, så slipper vi å stryke.": "Hang it neatly and we won't have to iron."})
-DANISH.update({"Vaskemaskin effekt": "Vaskemaskine effekt", "Oppvaskmaskin": "Opvaskemaskine", "Tørketrommel effekt": "Tørretumbler effekt", "Stua effekt": "Stuen effekt", "Kattedoen full": "Kattebakken er fuld", "Vi får gjester": "Vi får gæster",
+DANISH.update({"Eksempel": "Eksempel", "Vaskemaskin effekt": "Vaskemaskine effekt", "Oppvaskmaskin": "Opvaskemaskine", "Tørketrommel effekt": "Tørretumbler effekt", "Stua effekt": "Stuen effekt", "Kattedoen full": "Kattebakken er fuld", "Vi får gjester": "Vi får gæster",
                "Vaskemaskinen": "Vaskemaskinen", "Oppvaskmaskinen": "Opvaskemaskinen", "Henge opp klesvasken": "Hænge vasketøj op", "Heng det pent, så slipper vi å stryke.": "Hæng det pænt, så slipper vi for at stryge."})

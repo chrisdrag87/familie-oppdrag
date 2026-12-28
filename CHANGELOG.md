@@ -2,6 +2,11 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## Next release
+
+- After fetching a recipe and picking a day on a phone, the **Add it to Sunday** button could be hidden behind the buttons at the bottom. The page now scrolls to it.
+- If you switched back to Norwegian while the board was open, weekdays and months stayed in the previous language.
+
 ## 0.8.0
 
 The biggest release so far. The board now helps you get there on time: who is driving, when to leave, and how long the trip takes. Recipes go straight onto the dinner, and chores appear by themselves when the machine is done.

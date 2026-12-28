@@ -100,10 +100,17 @@ window.OPPSKRIFT = (function () {
     }
     return h('div', { 'class': 'opnaar' }, [h('h2', { text: 'Når skal dere ha den?' }), h('div', { 'class': 'valg' }, d.map(function (dag, nr) {
       var m = st.dinners[dag], paa = vil(dag);
-      return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { valg.dager[dag] = !paa; T.tegn(); } },
+      return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { valg.dager[dag] = !paa; T.tegn(); synlig(); } },
         [h('span', { text: nr === 0 ? 'I dag' : nr === 1 ? 'I morgen' : T.stor(T.DAGER[T.fraIso(dag).getDay()]) }), ligger(dag) ? h('small', { text: 'Lagt inn' }) : m ? h('small', { raa: m.name }) : null]);
     })), nye.length || bort.length ? h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: tekst }), bytter.length ? h('span', { 'class': 'svak', text: 'Det dere hadde fra før, byttes ut.' }) : null])
       : h('p', { 'class': 'svak', text: d.some(ligger) ? 'Trykk på en dag for å legge den til eller ta den bort.' : 'Trykk på en eller flere dager. Retten ligger også under Rettene våre.' })]);
+  }
+  // På en telefon kan knappen som lagrer, havne bak knappene nederst. Da blas det akkurat så langt at den vises
+  function synlig() {
+    var ark = document.querySelector('.ark.oppskrift'), k = ark && ark.querySelector('.opnaar .sterk'), bunn = ark && ark.querySelector('.rad.fast'), over;
+    if (!k || !bunn) { return; }
+    over = k.getBoundingClientRect().bottom + 14 - bunn.getBoundingClientRect().top;
+    if (over > 0) { ark.scrollTop += over; }
   }
   function nummer(l) { var n = 0; return grupper(l, function (s) { n += 1; return h('p', { 'class': 'optrinn' }, [h('b', { raa: String(n) }), h('span', { raa: s.text })]); }); }
 

@@ -71,7 +71,7 @@ window.FOSprak = window.FOSprak || (function () {
     });
     monstre.sort(function (a, b) { return b.n - a.n; });
     if (!document.querySelector('home-assistant')) { document.documentElement.classList[S.h12 ? 'add' : 'remove']('h12'); document.documentElement.lang = S.lang; }
-    if (d && S.ved) { S.ved(d); }
+    if (S.ved) { S.ved(d); }
   };
   /* Oversett det som alt er tegnet, for foreldresiden som skrives som HTML */
   S.tre = function (rot) {

@@ -2,6 +2,11 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## Neste utgave
+
+- Når dere har hentet en oppskrift og valgt dag på telefonen, kunne knappen **Legg den til søndag** ligge skjult bak knappene nederst. Nå blas det fram til den.
+- Byttet dere språk tilbake til norsk mens tavla sto åpen, ble ukedager og måneder stående på det forrige språket.
+
 ## 0.8.0
 
 Den største utgaven så langt. Tavla hjelper dere nå med å rekke ting: hvem som kjører, når dere må gå, og hvor lang tid turen tar. Oppskrifter havner rett på middagen, og oppdrag dukker opp av seg selv når maskinen er ferdig.

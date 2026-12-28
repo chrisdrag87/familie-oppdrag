@@ -24,7 +24,9 @@
   }
 
   // Dager og måneder brukes også til regning og tolking, så de byttes når språket er lastet
-  S.ved = function (d) { [[DAGER, d._dager], [MND, d._mnd], [KORT, d._kort]].forEach(function (x) { if (x[1]) { x[1].forEach(function (o, i) { x[0][i] = o; }); } }); };
+  // Byttes språket mens tavla står åpen, følger dagene og månedene med, også tilbake til norsk
+  var NORSK = { _dager: DAGER.slice(), _mnd: MND.slice(), _kort: KORT.slice() };
+  S.ved = function (d) { [[DAGER, '_dager'], [MND, '_mnd'], [KORT, '_kort']].forEach(function (x) { ((d && d[x[1]]) || NORSK[x[1]]).forEach(function (o, i) { x[0][i] = o; }); }); };
 
   // ---------- tid ----------
   function naa() { return new Date(Date.now() + off); }
