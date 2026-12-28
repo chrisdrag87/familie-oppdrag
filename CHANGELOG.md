@@ -6,6 +6,8 @@
 
 - After fetching a recipe and picking a day on a phone, the **Add it to Sunday** button could be hidden behind the buttons at the bottom. The page now scrolls to it.
 - If you switched back to Norwegian while the board was open, weekdays and months stayed in the previous language.
+- The front page now fits on one tablet screen without scrolling, in every look for a family of four. Before, the last messages were hidden behind the tabs in The house, The day and The line.
+- The **Add** button under **Remember and messages** no longer sticks out of its card on phones.
 
 ## 0.8.0
 

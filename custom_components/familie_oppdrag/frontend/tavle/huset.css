@@ -49,3 +49,5 @@ text { font-family: Fredoka, Arial, sans-serif; }
 .busskort.tett { padding: 7px 18px; } .busskort.tett .avg { min-height: 47px; } .middagen.stor > span { font-weight: 400; }
 @media (max-width: 1100px) and (min-width: 961px) { .lapp.busskort { padding-left: 14px; padding-right: 14px; } .busskort .linje1 { margin-right: 8px; } .busskort .om { margin-left: 6px; } .busskort small { font-size: 14px; } }
 .middagen .opfoto { margin-right: 0; border-radius: 16px; }
+.ellers { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--strek); } .ellers .gledeover { margin-top: 6px; }
+.huset.trang .lapp { padding-top: 12px; padding-bottom: 8px; } .huset.trang .lapp .huskes { min-height: 36px; } .huset.trang .lapp .huskes .hodet { width: 30px; height: 30px; } .huset.trang .info { min-height: 36px; font-size: 16px; line-height: 1.15; }

@@ -325,6 +325,28 @@
     var boks = rot.querySelector('.krull') || rot.querySelector('.side'), l = [].slice.call(rot.querySelectorAll('.info.ekstra')), o = rot.querySelector('.gledeover'); if (o) { l.push(o); }
     while (l.length && boks.scrollHeight > boks.clientHeight + 4) { o = l.pop(); o.parentNode.removeChild(o); }
   }
+  // En tavle på veggen skal få plass uten å bla. Først flyttes beskjeder til det store kortet i Huset hvis det er ledig der, så blir radene litt tettere
+  var trangt = 0;
+  function passSiden() {
+    var side = rot.querySelector('.side'), kort = side.querySelector('.lapp.bred'), husk = side.querySelector('.huskelapp'), under = null, l, x;
+    function full() { return side.scrollHeight > side.clientHeight + 4; }
+    side.className += ' skjulrull';
+    if (kort && husk && window.innerWidth > 960) {
+      l = [].slice.call(husk.querySelectorAll('.info:not(.ekstra)'));
+      if (full()) { passGleder(); }
+      while (l.length && full()) {
+        x = l.pop();
+        if (!under) { under = h('div', { 'class': 'ellers' }); kort.appendChild(under); }
+        under.insertBefore(x, under.firstChild);
+        if (under.getBoundingClientRect().bottom > side.getBoundingClientRect().bottom - 14) { husk.insertBefore(x, husk.querySelector('.klare')); break; }
+      }
+      if (under && !under.firstChild) { kort.removeChild(under); }
+    }
+    passGleder(); passKlare();
+    if (full()) { side.className += ' trang'; passKlare(); }
+    if (full() && kort && !trangt && window.innerWidth > 960) { trangt = side.scrollHeight - side.clientHeight; tegn(); trangt = 0; return true; }  // til slutt blir huset litt lavere
+    return false;
+  }
   function somInfo(x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; }
   function beskjed(b, klasse) { var trykk = b.m || b.hus || b.post; return h(trykk ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : b.post ? postHentet : b.hus ? function () { bytt('oppdrag'); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (trykk ? ' trykkbar' : '') + (b.hus ? ' hus1' : '') + (b.post ? ' medpost' : '') }, (b.post ? [brev()] : (b.dunker || []).map(dunk)).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
 
@@ -1067,7 +1089,7 @@
         return h('button', { role: 'tab', 'aria-selected': String(fane === f[0]), 'class': fane === f[0] ? 'paa' : '', onclick: function () { bytt(f[0]); } }, [D.ikoner ? fikon(f[0]) : null, h('span', { 'class': 'fnavn', text: f[0] === 'handle' && mobil() ? 'Handle' : f[1] }), tall ? h('span', { 'class': 'antall', text: String(tall) }) : null]);
       }))]));
     if (sammeFane && /^side( |$)/.test(side.className)) { side.scrollTop = rull; }
-    passGleder(); passKlare();
+    if (fane === 'idag' && !mobil()) { if (passSiden()) { return; } } else { passGleder(); passKlare(); }
     var delen = rot.querySelector('.innhold'); if (sammeFane && delen && delt && delen.getAttribute('data-del') === delt[0]) { delen.scrollTop = delt[1]; }
     if (ark) { rot.appendChild(arket()); if (ark === forrigeArk) { var na = rot.querySelector('.ark'); if (na) { na.scrollTop = arkrull; } } }
     forrigeArk = ark;
@@ -1077,7 +1099,7 @@
   // Det draktene bygger med
   T = {
     hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, viktigst: viktigst, gleder: gleder, borte: borte, reise: reise, regnReise: regnReise, reisevalg: reisevalg, reiseTekst: reiseTekst, omDager: omDager, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
-    t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
+    t: t_, trangt: function () { return trangt; }, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, fjernMiddag: fjernMiddag, ryddVarer: ryddVarer, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
     uke: function () { return uke; }, bla: function (n) { uke = n === 0 ? 0 : uke + n; tegn(); hent(); },

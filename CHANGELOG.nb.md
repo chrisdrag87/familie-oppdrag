@@ -6,6 +6,8 @@
 
 - Når dere har hentet en oppskrift og valgt dag på telefonen, kunne knappen **Legg den til søndag** ligge skjult bak knappene nederst. Nå blas det fram til den.
 - Byttet dere språk tilbake til norsk mens tavla sto åpen, ble ukedager og måneder stående på det forrige språket.
+- Forsiden får plass på ett nettbrett uten å bla, i alle utseendene når dere er fire i familien. Før lå de nederste beskjedene gjemt under fanene i Huset, Døgnet og Tidslinja.
+- Knappen **Legg til** under **Husk og beskjeder** stikker ikke lenger utenfor kortet på telefonen.
 
 ## 0.8.0
 

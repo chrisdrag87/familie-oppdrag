@@ -28,7 +28,7 @@ window.DRAKT = (function () {
     function tre(X, Y, k, gran) { if (!gran && s === 0) { return '<g transform="translate(' + X + ' ' + Y + ') scale(' + k + ')" stroke="' + bland('#7a5a44', '#1c2340', natt * .6) + '" fill="none" stroke-linecap="round"><path d="M0 2V-46" stroke-width="8"/><path d="M0 -26L-20 -52M0 -34L20 -62M0 -44L-10 -78M0 -44L9 -84M-12 -42L-26 -44M12 -51L27 -54" stroke-width="4.500"/></g>'; } return '<g transform="translate(' + X + ' ' + Y + ') scale(' + k + ')"><rect x="-4" y="-22" width="8" height="24" fill="' + bland('#7a5a44', '#1c2340', natt * .6) + '"/>' + (gran ? '<path d="M0 -96l26 42H14l20 34h-68l20-34h-12z" fill="' + bland(s === 0 ? '#5f8576' : '#3b7560', '#14213a', natt * .6) + '"/>' : '<ellipse cx="0" cy="-54" rx="27" ry="36" fill="' + f[3] + '"/>') + '</g>'; }
     // Huset vokser med familien: to eller flere vinduer i bredden, dør nederst i midten og et loftsvindu når det trengs
     var ant = st.people.length, kol = ant <= 4 ? 2 : Math.ceil(ant / 2), plass = kol === 2 ? 4 : 2 * kol - 1, loft = ant > plass, rader = kol === 2 ? Math.max(1, Math.ceil(ant / 2)) : 2;
-    var luft = smal ? 12 : 20, bred = smal ? w - 26 : w * .5, doer = kol === 2 ? (smal ? 64 : 92) : 0, K = smal ? 1 : Math.max(1, Math.min(1.34, (H - 158) / (rader * 106 + (loft ? 30 : 0)))), vw = Math.floor(Math.min(smal ? 74 : 104 * K, (bred - doer - luft * (kol + 1)) / kol)), vh = Math.min(smal ? 58 : 70 * K, vw * .8), rh = vh + (smal ? 30 : 36);
+    var luft = smal ? 12 : 20, bred = smal ? w - 26 : w * .5, doer = kol === 2 ? (smal ? 64 : 92) : 0, K = smal ? 1 : T.trangt() && !loft ? Math.max(.6, Math.min(1.34, (H - 158 - rader * 36) / (rader * 70))) : Math.max(1, Math.min(1.34, (H - 158) / (rader * 106 + (loft ? 30 : 0)))), vw = Math.floor(Math.min(smal ? 74 : 104 * K, (bred - doer - luft * (kol + 1)) / kol)), vh = Math.min(smal ? 58 : 70 * K, vw * .8), rh = vh + (smal ? 30 : 36);
     var B = vw * kol + luft * (kol === 2 ? 2 : kol + 1) + doer, hx = smal ? w - B - 14 : w * (kol === 2 ? .47 : .425), tak = g + 14 - rader * rh - 22;
     function vindu(nr) {  // hvor person nummer nr bor
       if (loft && nr === ant - 1) { var L = smal ? 42 : 50; return { x: hx + B / 2 - L / 2, y: tak - L - (smal ? 16 : 18), w: L, h: L, loft: true }; }
@@ -81,6 +81,7 @@ window.DRAKT = (function () {
     idag: function (T) {
       var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false && !T.borte(p, v.dag); }).length;
       var H = smal ? 420 + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));
+      if (T.trangt()) { H = Math.max(280, H - T.trangt() - 2); }
       var s = scene(T, w, H, v), v0 = st.weather.now, m = st.dinners[v.dag], husk = T.husk(v), ned = T.viktigst();
       // Plassen under huset deles: bussen tar det den trenger, og middagen får resten
       var plass = hoy - H - 76 - (hoy >= 850 ? 28 : 14), buss = T.busskort(plass, bredt ? 0 : smal ? 4 : 3);
