@@ -517,3 +517,16 @@ def test_dinner_can_move_for_a_day_or_a_weekday():
     b.set_dinner("2026-12-28", "Taco")
     b.set_dinner("2026-12-28", "")
     assert at("2026-12-28") == "18:30"  # tiden står selv om retten byttes
+
+
+def test_the_same_vegetable_on_the_right_shelf():
+    g = importlib.import_module("fo_board.groceries")
+    for section, names in {
+        "frukt": "løk, rød paprika, grønn squash, tomat, frisk basilikum, frisk chili, hvitløk, aubergine, spring onions, stangselleri",
+        "torr": "hermetiske tomater, chiliflakes, chiliflak, grønnsakskraft, kyllingbuljong, arborioris, tørket oregano, tørkede tomater, soltørkede tomater, hvitløkspulver, malt pepper, revet muskatnøtt, strøkavring, "
+                "hakkede tomater, tørr makaroni, vegetable stock, chopped tomatoes, dried thyme, olivenolje, tomatpuré, mais på boks, havreflak",
+        "frys": "frosne erter, frossen torskefilet, frozen spinach, vaniljeis", "kjol": "kremost naturell, revet ost, ricotta, egg, 2 eggeplommer",
+        "kjott": "kylling lårfilet, torskefilet, kjøttdeig, laksefilet, ground beef", "hus": "vaskemiddel, bakepapir", "annet": "skruer",
+    }.items():
+        for n in names.split(", "):
+            assert g.place(n)[0] == section, (n, g.place(n))

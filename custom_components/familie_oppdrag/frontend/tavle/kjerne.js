@@ -39,13 +39,21 @@
   function mobil() { return window.innerWidth <= 760; }
 
   // ---------- samtale med Home Assistant ----------
-  function call(path, body, nokkel) {
+  function call(path, body, nokkel, forsok) {
     var opt = { headers: {}, cache: 'no-store' }, ha = null;
     if (nokkel) { opt.headers['X-Tavle'] = nokkel; }
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     try { ha = inHA && window.top.document.querySelector('home-assistant').hass; } catch (e) { ha = null; }
     return (ha && ha.fetchWithAuth ? ha.fetchWithAuth(API + path, opt) : fetch(API + path, opt)).then(function (r) {
-      return r.json().then(function (j) { return S.klar(j, ''); }).then(function (j) { if (!r.ok) { var e = new Error(j.message || 'Noe gikk galt.'); e.kode = j.code; throw e; } return j; });
+      return r.text().then(function (t) {  // mens Home Assistant starter, svarer den med ren tekst
+        var j; try { j = JSON.parse(t); } catch (x) {
+          if (body && r.status === 404 && (forsok || 0) < 20) {  // ikke tatt imot ennå: send det samme en gang til, så ingenting går tapt
+            si('Home Assistant starter. Prøver igjen straks.', true);
+            return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return call(path, body, nokkel, (forsok || 0) + 1); }).then(function (j2) { if (feil) { si(''); } return { ferdig: j2 }; });
+          }
+          var e = new Error(r.status === 401 || r.status === 403 ? 'Dere må logge inn i Home Assistant igjen.' : r.status === 404 || r.status >= 500 ? 'Home Assistant starter. Prøver igjen straks.' : 'Noe gikk galt.'); e.kode = 'ikke_klar'; throw e; }
+        return S.klar(j, '');
+      }).then(function (j) { if (j && j.ferdig) { return j.ferdig; } if (!r.ok) { var e = new Error(j.message || 'Noe gikk galt.'); e.kode = j.code; throw e; } return j; });
     });
   }
   function ta(j) {
@@ -513,6 +521,12 @@
   function chip(v) { return h('button', { 'class': 'vchip', onclick: function () { visNye([v.name]); st.often = st.often.filter(function (x) { return x.name !== v.name; }); tegn(); gjor('shop/add', { name: v.name }); } }, [h('span', { 'aria-hidden': 'true', text: v.icon }), v.name]); }
 
   function fokusVare() { var i = rot.querySelector('.skriv input'); if (i && !mobil()) { i.focus(); } }
+  // Hver avdeling havner i den korteste spalten, så hele bredden brukes og rekkefølgen i butikken holder seg fra venstre
+  function spalter(l) {
+    var w = window.innerWidth, k = [], i; for (i = Math.min(l.length, w <= 760 ? 1 : w <= 960 ? 2 : w < 1500 ? 3 : 4); i > 0; i -= 1) { k.push({ n: 0, el: h('div', { 'class': 'aspalte' }) }); }
+    l.forEach(function (x) { var s = k.reduce(function (a, b) { return b.n < a.n ? b : a; }); s.el.appendChild(x.el); s.n += x.n + 1.1; });
+    return h('div', { 'class': 'avdelinger' }, k.map(function (x) { return x.el; }));
+  }
   function handleSide() {
     hentVarer();
     var inp = h('input', { type: 'text', maxlength: 200, placeholder: 'For eksempel: 2 l melk, brød, egg', 'aria-label': 'Ny vare', enterkeyhint: 'done', autocomplete: 'off' }), forslag = h('div', { 'class': 'forslag' });
@@ -535,9 +549,9 @@
       h('div', { 'class': 'topp' }, [h('div', null, [h('h1', { 'class': 'tittel', text: 'Handleliste' }), h('div', { 'class': 'svak', text: igjen.length ? ent(igjen.length, 'vare', 'varer') + ' igjen' + (kurv.length ? ', ' + kurv.length + ' i kurven' : '') : kurv.length ? 'Alt er i kurven' : 'Lista er tom' })]),
         h('div', { 'class': 'rad' }, [igjen.length ? h('button', { 'class': 'knapp', onclick: function () { ark = { type: 'avdelinger', rekke: st.aisles.map(function (a) { return a.id; }) }; tegn(); }, text: mobil() ? 'Rekkefølge' : 'Rekkefølge i butikken' }) : null, kurv.length ? h('button', { 'class': 'knapp sterk', onclick: function () { st.shopping = st.shopping.filter(function (x) { return !x.done; }); tegn(); gjor('shop/clear', {}); }, text: 'Ferdig handlet' }) : null])]),
       h('div', { 'class': 'skriv' }, [inp, h('button', { 'class': 'knapp sterk', onclick: function () { legg(); }, text: 'Legg til' })]), forslag,
-      avd.length || kurv.length ? h('div', { 'class': 'avdelinger' }, avd.map(function (x) {
-        return h('section', { 'class': 'avd' }, [h('h2', null, [h('span', { 'aria-hidden': 'true', text: x.a.icon }), x.a.name])].concat(x.v.map(vareRad)));
-      }).concat(kurv.length ? [h('section', { 'class': 'avd kurv' }, [h('h2', { text: 'I kurven' })].concat(kurv.map(vareRad)))] : [])) :
+      avd.length || kurv.length ? spalter(avd.map(function (x) {
+        return { n: x.v.length, el: h('section', { 'class': 'avd' }, [h('h2', null, [h('span', { 'aria-hidden': 'true', text: x.a.icon }), x.a.name])].concat(x.v.map(vareRad))) };
+      }).concat(kurv.length ? [{ n: kurv.length * .8, el: h('section', { 'class': 'avd kurv' }, [h('h2', { text: 'I kurven' })].concat(kurv.map(vareRad))) }] : [])) :
         h('div', { 'class': 'tomliste' }, [h('span', { 'aria-hidden': 'true', text: '🧺' }), h('b', { text: 'Alt er handlet' }), h('p', { text: 'Skriv en vare, trykk på noe dere kjøper ofte, eller hent varene fra ukas middager.' }), h('button', { 'class': 'knapp sterk', onclick: varerTilLista, text: 'Hent fra ukas middager' })])
     ]);
   }

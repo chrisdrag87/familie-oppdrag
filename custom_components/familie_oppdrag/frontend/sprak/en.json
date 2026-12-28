@@ -1295,5 +1295,6 @@
  "Heng opp en tegning": "Put up a drawing",
  "Heng opp et bilde": "Put up a picture",
  "Regn fra kl. {0}": "Rain from {0}:00",
- "Snø fra kl. {0}": "Snow from {0}:00"
+ "Snø fra kl. {0}": "Snow from {0}:00",
+ "Dere må logge inn i Home Assistant igjen.": "You need to log in to Home Assistant again."
 }

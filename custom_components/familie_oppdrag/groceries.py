@@ -16,20 +16,23 @@ _WORDS = {
     "frukt": "eple 🍎, pære 🍐, banan 🍌, appelsin 🍊, klementin 🍊, mandarin 🍊, sitron 🍋, lime 🍋, drue 🍇, jordbær 🍓, blåbær 🍇, bringebær 🍓, melon 🍉, vannmelon 🍉, ananas 🍍, mango 🥭, kiwi 🥝, "
              "fersken 🍑, nektarin 🍑, plomme 🍑, avokado 🥑, tomat 🍅, agurk 🥒, salat 🥬, isbergsalat 🥬, ruccola 🥬, spinat 🥬, paprika 🌶️, chili 🌶️, løk, rødløk, purre, vårløk 🌿, hvitløk, ingefær, "
              "gulrot 🥕, gulrøtter 🥕, potet 🥔, søtpotet 🍠, brokkoli 🥦, blomkål 🥦, kål 🥬, rødkål 🥬, squash 🥒, aubergine 🍆, sopp 🍄, sjampinjong 🍄, mais 🌽, kålrot, sellerirot, sukkerert, reddik, "
-             "basilikum 🌿, persille 🌿, koriander 🌿, gressløk 🌿, dill 🌿, timian 🌿, mynte 🌿, frukt 🍎, grønnsak 🥕, grønnsaker 🥕, bær 🍓, grønnkål 🥬",
+             "basilikum 🌿, persille 🌿, koriander 🌿, gressløk 🌿, dill 🌿, timian 🌿, mynte 🌿, frukt 🍎, grønnsak 🥕, grønnsaker 🥕, bær 🍓, grønnkål 🥬, fennikel 🌿, asparges 🌿, stangselleri 🥬, pastinakk 🥕, rødbete, sjalottløk, pak choi 🥬, bønnespirer 🌿, sitrongress 🌿, granateple 🍎, rosmarin 🌿, salvie 🌿, ramsløk 🌿, aspargesbønner 🌿",
     "brod": "brød 🍞, loff 🍞, kneipp 🍞, rundstykke 🥖, baguette 🥖, bagett 🥖, bolle 🥐, bagel 🥯, croissant 🥐, lompe, lefse, tacolefse 🌮, tortilla 🌮, pitabrød, hamburgerbrød 🍔, pølsebrød 🌭, pizzabunn 🍕, "
-            "polarbrød 🍞, knekkebrød 🍞, flatbrød, kake 🍰, wienerbrød 🥐, naan",
+            "polarbrød 🍞, knekkebrød 🍞, focaccia 🍞, ciabatta 🍞, flatbrød, kake 🍰, wienerbrød 🥐, naan",
     "kjott": "kjøttdeig 🥩, karbonadedeig 🥩, kjøtt 🥩, biff 🥩, entrecote 🥩, koteletter 🍖, kotelett 🍖, ribbe 🍖, pinnekjøtt 🍖, kylling 🍗, kyllingfilet 🍗, kyllinglår 🍗, kalkun 🍗, filet 🥩, bacon 🥓, skinke 🥓, "
              "pølse 🌭, pølser 🌭, grillpølse 🌭, wienerpølse 🌭, salami 🍖, servelat 🍖, spekeskinke 🥓, kjøttkake 🍖, kjøttbolle 🍖, hamburger 🍔, burger 🍔, laks 🐟, ørret 🐟, torsk 🐟, sei 🐟, fisk 🐟, fiskekake 🐟, "
-             "fiskebolle 🐟, fiskegrateng 🐟, fiskepudding 🐟, reker 🍤, reke 🍤, scampi 🍤, røkelaks 🐟, leverpostei, pålegg 🥓, lam 🍖, svin 🍖, indrefilet 🥩",
+             "fiskebolle 🐟, fiskegrateng 🐟, fiskepudding 🐟, reker 🍤, reke 🍤, scampi 🍤, røkelaks 🐟, leverpostei, pålegg 🥓, lam 🍖, svin 🍖, indrefilet 🥩, chorizo 🌭, parmaskinke 🥓, spekeskinke 🥓, høyrygg 🥩, reinskav 🥩, elg 🥩, and 🍗, kveite 🐟, hyse 🐟, blåskjell 🦪, falukorv 🌭, kjøtt av svin 🍖",
     "kjol": "melk 🥛, lettmelk 🥛, helmelk 🥛, skummetmelk 🥛, havremelk 🥛, kulturmelk 🥛, fløte 🥛, kremfløte 🥛, matfløte 🥛, rømme 🥛, crème fraîche 🥛, creme fraiche 🥛, yoghurt 🥛, skyr 🥛, kesam 🥛, "
             "cottage cheese 🧀, smør, margarin, ost 🧀, gulost 🧀, norvegia 🧀, jarlsberg 🧀, brunost 🧀, hvitost 🧀, revet ost 🧀, parmesan 🧀, mozzarella 🧀, feta 🧀, fetaost 🧀, kremost 🧀, philadelphia 🧀, egg 🥚, "
-            "gjær, juice 🍊, appelsinjuice 🍊, eplejuice 🍎, smoothie 🍓, hummus, tzatziki, vaniljesaus 🥛, sjokolademelk 🥛",
+            "gjær, juice 🍊, appelsinjuice 🍊, eplejuice 🍎, smoothie 🍓, hummus, tzatziki, vaniljesaus 🥛, sjokolademelk 🥛, ricotta 🧀, mascarpone 🧀, halloumi 🧀, geitost 🧀, kefir 🥛, eggeplomme 🥚, eggehvite 🥚, burrata 🧀",
     "torr": "ris 🍚, basmatiris 🍚, jasminris 🍚, sushiris 🍚, risengrynsris 🍚, grøtris 🍚, pasta 🍝, spagetti 🍝, spaghetti 🍝, makaroni 🍝, lasagneplater 🍝, lasagneplate 🍝, nudler 🍜, mel 🌾, hvetemel 🌾, havregryn 🌾, sukker 🍚, melis 🍚, bakepulver, natron, "
             "vaniljesukker, salt 🧂, pepper 🧂, krydder 🧂, tacokrydder 🌮, kanel, kardemomme, olje, olivenolje, rapsolje, eddik, soyasaus 🍶, saus, brun saus, bearnaise, tomatsaus 🍅, pastasaus 🍝, tacosaus 🌮, salsa 🌮, "
             "ketchup 🍅, sennep, majones, dressing, hakkede tomater 🥫, tomatpuré 🥫, tomatpure 🥫, tomatsuppe 🥣, suppe 🥣, buljong 🥣, bønner 🥫, kikerter 🥫, linser 🥫, ertestuing 🥫, tunfisk 🥫, makrell i tomat 🥫, "
             "kokosmelk 🥥, syltetøy 🍓, honning 🍯, nugatti 🍫, peanøttsmør 🥜, prim, kaviar, frokostblanding 🥣, cornflakes 🥣, müsli 🥣, taco 🌮, tacoskjell 🌮, kaffe ☕, te 🍵, kakao ☕, rosiner 🍇, nøtter 🥜, mandler 🥜, "
-            "sukrin, kokesjokolade 🍫, gelé, pannekakerøre 🥞, vaffelrøre 🥞, potetmos 🥔, tyttebærsyltetøy 🍓",
+            "sukrin, kokesjokolade 🍫, gelé, pannekakerøre 🥞, vaffelrøre 🥞, potetmos 🥔, tyttebærsyltetøy 🍓, arborioris 🍚, risottoris 🍚, bulgur 🌾, couscous 🌾, quinoa 🌾, byggryn 🌾, polenta 🌽, maisenna 🌽, maizena 🌽, potetmel 🥔, strøkavring 🍞, griljermel 🍞, brødsmuler 🍞, panko 🍞, "
+            "tagliatelle 🍝, penne 🍝, fusilli 🍝, linguine 🍝, tortellini 🍝, gnocchi 🍝, pesto 🌿, ajvar 🌶️, kapers 🫒, oliven 🫒, sriracha 🌶️, sambal oelek 🌶️, fiskesaus 🍶, østerssaus 🍶, hoisinsaus 🍶, worcestershiresaus 🍶, sesamolje 🫒, kokosolje 🥥, balsamico 🍶, tahini, "
+            "kokoskrem 🥥, karripasta 🌶️, currypaste 🌶️, chilisaus 🌶️, oregano 🧂, karri 🧂, spisskummen 🧂, gurkemeie 🧂, muskat 🧂, muskatnøtt 🧂, nellik 🧂, kajennepepper 🧂, cayennepepper 🧂, safran 🧂, garam masala 🧂, laurbærblad 🌿, estragon 🧂, "
+            "stjerneanis 🧂, vaniljestang 🧂, sesamfrø 🌾, chiafrø 🌾, linfrø 🌾, solsikkekjerner 🌾, gresskarkjerner 🌾, valnøtter 🥜, cashewnøtter 🥜, pinjekjerner 🥜, sirup 🍯, lønnesirup 🥞, gelatin, artisjokkhjerter 🥫, mandelflak 🥜",
     "frys": "is 🍦, vaniljeis 🍦, sjokoladeis 🍦, fløteis 🍦, saftis 🍦, iskrem 🍦, pinneis 🍦, frossenpizza 🍕, pizza 🍕, grandiosa 🍕, fiskepinner 🐟, fiskepinne 🐟, pommes frites 🍟, frosne bær 🍓, frosne grønnsaker 🥦, wok 🥦, nuggets 🍗, erter, isbiter ❄️, frossen",
     "drikke": "brus 🥤, 7up 🥤, cola 🥤, pepsi 🥤, solo 🥤, fanta 🥤, sprite 🥤, farris 💧, mineralvann 💧, vann 💧, saft 🥤, øl 🍺, vin 🍷, cider 🍺, energidrikk 🥤, iste 🍵, drikke 🥤, tonic 🥤",
     "snacks": "potetgull 🥔, chips 🥔, sjokolade 🍫, melkesjokolade 🍫, godteri 🍬, smågodt 🍬, seigmenn 🍬, lakris 🍬, tyggis 🍬, popkorn 🍿, popcorn 🍿, kjeks 🍪, peanøtter 🥜, dip, ostepop 🍿, kvikk lunsj 🍫, julegodt 🍬, lørdagsgodt 🍬",
@@ -44,7 +47,7 @@ _ENGLISH = {
     "frukt": "apple 🍎, apples 🍎, pear 🍐, banana 🍌, orange 🍊, clementine 🍊, mandarin 🍊, lemon 🍋, lime 🍋, grapes 🍇, strawberries 🍓, blueberries 🍇, raspberries 🍓, watermelon 🍉, pineapple 🍍, mango 🥭, kiwi 🥝, peach 🍑, "
              "plum 🍑, avocado 🥑, tomato 🍅, tomatoes 🍅, cucumber 🥒, lettuce 🥬, salad 🥬, spinach 🥬, bell pepper 🌶️, peppers 🌶️, onion, red onion, garlic, ginger, carrot 🥕, carrots 🥕, potato 🥔, potatoes 🥔, sweet potato 🍠, "
              "broccoli 🥦, cauliflower 🥦, cabbage 🥬, kale 🥬, courgette 🥒, zucchini 🥒, aubergine 🍆, eggplant 🍆, mushrooms 🍄, mushroom 🍄, sweetcorn 🌽, corn 🌽, celery 🥬, radish, basil 🌿, parsley 🌿, coriander 🌿, cilantro 🌿, "
-             "mint 🌿, fruit 🍎, vegetables 🥕, berries 🍓",
+             "mint 🌿, fruit 🍎, vegetables 🥕, berries 🍓, asparagus 🌿, fennel 🌿, leek 🌿, leeks 🌿, spring onions 🌿, shallots, beetroot, rosemary 🌿, thyme 🌿, dill 🌿, chives 🌿, chilli 🌶️",
     "brod": "bread 🍞, toast 🍞, rolls 🥖, bread rolls 🥖, buns 🥐, burger buns 🍔, hot dog buns 🌭, bagels 🥯, croissants 🥐, tortillas 🌮, wraps 🌮, pitta bread, pita bread, naan bread, pizza base 🍕, crispbread 🍞, cake 🍰, muffins 🥐, crumpets 🥐",
     "kjott": "mince 🥩, beef mince 🥩, ground beef 🥩, minced meat 🥩, beef 🥩, steak 🥩, pork 🍖, pork chops 🍖, lamb 🍖, chicken 🍗, chicken breast 🍗, chicken thighs 🍗, turkey 🍗, bacon 🥓, ham 🥓, sausages 🌭, sausage 🌭, hot dogs 🌭, "
              "meatballs 🍖, burgers 🍔, meat 🥩, salami 🍖, salmon 🐟, cod 🐟, trout 🐟, fish 🐟, fishcakes 🐟, prawns 🍤, shrimp 🍤, smoked salmon 🐟",
@@ -53,7 +56,8 @@ _ENGLISH = {
     "torr": "rice 🍚, pasta 🍝, spaghetti 🍝, macaroni 🍝, lasagne sheets 🍝, noodles 🍜, flour 🌾, oats 🌾, porridge oats 🌾, sugar 🍚, icing sugar 🍚, baking powder, yeast, vanilla, salt 🧂, black pepper 🧂, spices 🧂, taco seasoning 🌮, cinnamon, "
             "oil, olive oil, vinegar, soy sauce 🍶, sauce, pasta sauce 🍝, tomato sauce 🍅, salsa 🌮, ketchup 🍅, mustard, mayonnaise, mayo, dressing, chopped tomatoes 🥫, tomato paste 🥫, tomato puree 🥫, soup 🥣, stock cubes 🥣, beans 🥫, "
             "baked beans 🥫, chickpeas 🥫, lentils 🥫, tuna 🥫, coconut milk 🥥, jam 🍓, honey 🍯, peanut butter 🥜, chocolate spread 🍫, cereal 🥣, cornflakes 🥣, muesli 🥣, granola 🥣, taco shells 🌮, coffee ☕, tea 🍵, cocoa ☕, raisins 🍇, "
-            "nuts 🥜, almonds 🥜, maple syrup 🥞",
+            "nuts 🥜, almonds 🥜, maple syrup 🥞, arborio rice 🍚, bulgur 🌾, couscous 🌾, quinoa 🌾, cornflour 🌽, cornstarch 🌽, breadcrumbs 🍞, pesto 🌿, capers 🫒, olives 🫒, fish sauce 🍶, oyster sauce 🍶, sesame oil 🫒, curry powder 🧂, "
+            "oregano 🧂, cumin 🧂, turmeric 🧂, paprika 🧂, nutmeg 🧂, cayenne pepper 🧂, bay leaves 🌿, sesame seeds 🌾, walnuts 🥜, curry paste 🌶️",
     "frys": "ice cream 🍦, ice lollies 🍦, popsicles 🍦, frozen pizza 🍕, pizza 🍕, fish fingers 🐟, fish sticks 🐟, french fries 🍟, oven chips 🍟, frozen berries 🍓, frozen vegetables 🥦, chicken nuggets 🍗, peas, frozen peas, ice cubes ❄️, frozen",
     "drikke": "lemonade 🥤, soda 🥤, soft drinks 🥤, water 💧, sparkling water 💧, squash drink 🥤, beer 🍺, wine 🍷, iced tea 🍵, drinks 🥤",
     "snacks": "crisps 🥔, potato chips 🥔, chocolate 🍫, sweets 🍬, candy 🍬, chewing gum 🍬, popcorn 🍿, biscuits 🍪, cookies 🍪, crackers 🍪, peanuts 🥜",
@@ -161,6 +165,21 @@ def add_amount(a: str, b: str) -> str:
     return a if not b else b if not a else a if a == b else f"{a} + {b}"[:30]
 
 
+# Det samme grønne kan stå i flere hyller. Hermetisk, tørket, malt og kokt til kraft er tørrvarer, og frossent ligger i frysen
+_PREPARED = tuple((re.compile(rx), where) for rx, where in (
+    (r"\b(hermeti\w*|hakke(de|te) tomat\w*|flådde? tomat\w*|flåede tomat\w*|canned|tinned|chopped tomatoes|(på|i) (boks|dåse))\b", ("torr", "🥫")),
+    (r"(kraft|buljong|bouillon|fond)(terning\w*|pulver)?$|\b(stock|broth)( cubes?)?$", ("torr", "🥣")),
+    (r"\b(fros(sen|set|ne|te)|frozen|dybfros(sen|ne))\b", ("frys", "❄️")),
+    (r"\b(soltørk\w*|sun.?dried)\b", ("torr", "🍅")),
+    (r"flak$|flakes$|\b(tørk(et|ede)|tørr(et|ede)|dried|malt|kvernet|stødt|støtt)\b|(løks?|chili|paprika|ingefær|løg|garlic|onion|ginger)[ -]?(pulver|powder)$", ("torr", "🧂"))))
+
+
+def _prepared(name: str) -> tuple[str, str] | None:
+    if re.search(r"havreflak|kornflak|\bcorn ?flakes", name):
+        return ("torr", "🥣")
+    return next((where for rx, where in _PREPARED if rx.search(name)), None)
+
+
 _FORMS = [(word, tuple(word + end for end in _ENDINGS), where) for word, where in KNOWN.items()]
 
 
@@ -170,7 +189,9 @@ def place(name: str) -> tuple[str, str]:
     n = key(name)
     if n in KNOWN:
         return KNOWN[n]
-    best, rank = ("annet", SECTIONS["annet"][1]), (0, 0)
+    best, rank = _prepared(n) or ("annet", SECTIONS["annet"][1]), (0, 0)
+    if best[0] != "annet":
+        return best
     spaced = f" {n} "
     for word, forms, where in _FORMS:
         if any(n == w or n.endswith(" " + w) or (len(word) > 3 and n.endswith(w)) for w in forms):
