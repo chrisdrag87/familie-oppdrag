@@ -343,6 +343,10 @@ def people() -> list[dict]:
     return [{**p, "photo": p.get("photo"), "home": p["id"] not in demo_board.AWAY, "where": demo_board.AWAY.get(p["id"])} for p in BOARD.people]
 
 
+def person_phone(b) -> None:
+    next(p for p in BOARD.people if p["id"] == b["id"])["phone"] = b.get("phone")
+
+
 def save_person(b) -> None:
     person = BOARD.save_person(b)
     photo = b.get("photo")
@@ -461,9 +465,9 @@ PARENT_BOARD = {
     "waste/plan/delete": lambda b: BOARD.delete_waste_plan(b["id"]), "waste/color": lambda b: BOARD.waste_color(b["kind"], b["color"]),
     "decide": decide, "bonus": lambda b: KIDS[b["kid"]][1].grant_bonus(now(), int(b["minutes"]), "", W("Mamma")) and None, "payout": lambda b: KIDS[b["kid"]][1].mark_payout(now(), W("Mamma")) and None,
     "task": lambda b: KIDS[b["kid"]][1].upsert_task(now(), b["task"], W("Mamma")) and None, "task/delete": lambda b: KIDS[b["kid"]][1].delete_task(now(), b["id"], W("Mamma")),
-    "person": save_person, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
+    "person": save_person, "person/phone": person_phone, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
-    "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date")), "countdown/auto": lambda b: BOARD.set_count(b.get("on")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
+    "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date"), now().date()), "countdown/auto": lambda b: BOARD.set_count(b.get("on")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
     "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
     "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "marks": lambda b: setattr(BOARD, "marks", bool(b["on"])), "cook": lambda b: BOARD.cook.update(on=b["on"], lead=b["lead"]), "cook/try": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
 }

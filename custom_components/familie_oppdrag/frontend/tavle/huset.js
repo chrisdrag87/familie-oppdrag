@@ -80,7 +80,7 @@ window.DRAKT = (function () {
     idag: function (T) {
       var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false; }).length;
       var H = smal ? 420 + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));
-      var s = scene(T, w, H, v), v0 = st.weather.now, m = st.dinners[v.dag], husk = T.husk(v), ned = st.countdowns[0];
+      var s = scene(T, w, H, v), v0 = st.weather.now, m = st.dinners[v.dag], husk = T.husk(v), ned = T.viktigst();
       // Plassen under huset deles: bussen tar det den trenger, og middagen får resten
       var plass = hoy - H - 76 - (hoy >= 850 ? 28 : 14), buss = T.busskort(plass, bredt ? 0 : smal ? 4 : 3);
       var mh = bredt ? plass - (buss ? buss.hoyde + 12 : 0) : buss ? 0 : 200, stor = mh >= 215, dm = T.iso(T.pluss(v.dato, 1)), mn = st.dinners[dm], bilde = Math.max(100, Math.min(250, mh - 130 - (mh > 330 && mn ? 34 : 0)));
@@ -95,7 +95,7 @@ window.DRAKT = (function () {
           h('section', { 'class': 'lapp bred' }, [h('h2', { text: v.imorgen ? 'I morgen' : vis.length ? 'Dette skjer videre' : T.avtaler(v.dag).length ? 'Ferdig for i dag' : 'I dag' })].concat(vis.length ? vis.map(hendelse) : [h('p', { text: v.imorgen || !T.avtaler(v.dag).length ? 'Ingen avtaler. Kos dere!' : 'Ingen flere avtaler. Kos dere!' })]).concat(liste.length > vis.length ? [h('button', { 'class': 'lenke', onclick: function () { T.bytt('kalender'); }, text: 'Og ' + (liste.length - vis.length) + ' til' })] : []).concat(visMorgen.length ? [h('h2', { 'class': 'neste', text: 'I morgen' })].concat(visMorgen.map(hendelse)) : [])),
           h('div', { 'class': 'midten' + (buss ? ' delt' : '') }, [h('button', { 'class': 'lapp middagen' + (stor ? ' stor' : ''), onclick: function () { T.velgMiddag(v.dag); } }, [h('h2', { text: 'Middag kl. ' + T.middagTid(v.dag) }), middagsbilde(), h('b', { text: m ? m.name : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' }), T.startTid(v.dag) ? h('span', { 'class': 'mstart', text: T.startTid(v.dag) }) : null, mh > 330 && mn ? h('span', { 'class': 'mneste', text: (v.imorgen ? 'Dagen etter: ' : 'I morgen: ') + mn.name }) : null]), buss]),
 
-          h('section', { 'class': 'lapp huskelapp' }, [T.huskeTopp(v)].concat(T.huskeRader(v)).concat(husk.liste.length || st.house.length || T.infoer(ned).length ? [] : [h('p', { 'class': 'besk', text: 'Ingenting ennå. Trykk + for å legge til.' })]).concat(T.infoer(ned).map(T.info)).concat([T.klare()]))
+          h('section', { 'class': 'lapp huskelapp' }, [T.huskeTopp(v)].concat(T.huskeRader(v)).concat(husk.liste.length || st.house.length || T.infoer(ned).length ? [] : [h('p', { 'class': 'besk', text: 'Ingenting ennå. Trykk + for å legge til.' })]).concat(T.infoer(ned).reduce(function (l, x) { return l.concat(x.forst ? [h('p', { 'class': 'gledeover', text: 'Vi gleder oss til' })] : []).concat([T.info(x)]); }, [])).concat([T.klare()]))
         ])]);
     },
     kalender: function (T) {

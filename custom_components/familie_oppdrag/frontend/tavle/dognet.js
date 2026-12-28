@@ -44,8 +44,8 @@ window.DRAKT = (function () {
   return {
     ikoner: true,
     idag: function (T) {
-      var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), m = st.dinners[v.dag], husk = T.husk(v), l = T.videre(v.dag, !v.imorgen), besk = T.beskjeder(), ned = st.countdowns[0], buss = T.bussrad(2), plass = !buss || window.innerHeight > 850 || T.mobil() ? 5 : T.hentes().length ? 2 : 3;
-      if (ned) { besk.push({ fet: ned.name, tekst: 'om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager') }); }
+      var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), m = st.dinners[v.dag], husk = T.husk(v), l = T.videre(v.dag, !v.imorgen), besk = T.beskjeder(), ned = T.viktigst(), buss = T.bussrad(2), plass = !buss || window.innerHeight > 850 || T.mobil() ? 5 : T.hentes().length ? 2 : 3;
+      T.gleder().filter(function (x) { return x === ned || besk.length < 2; }).forEach(function (x) { besk.push({ fet: x.name, tekst: T.omDager(x.days) }); });
       return h('div', { 'class': 'side dognet' }, [
         h('div', { 'class': 'skiva' + (st.people.length > 5 ? ' mange' : '') }, [T.svg(skive(T, v.dag, true, !v.imorgen)), h('div', { 'class': 'midt' }, [h('div', { 'class': 'klokke', id: 'klokke', raa: T.klokka(n) }), h('div', { text: v.imorgen ? 'viser i morgen' : T.DAGER[n.getDay()] }), h('div', { text: v.imorgen ? T.DAGER[v.dato.getDay()] : n.getDate() + '. ' + T.MND[n.getMonth()] })])]),
         h('div', { 'class': 'ved' }, [

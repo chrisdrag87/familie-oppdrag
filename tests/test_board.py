@@ -535,7 +535,7 @@ def test_the_same_vegetable_on_the_right_shelf():
 def test_a_holiday_can_leave_the_countdown():
     days = [{"id": str(n), "name": name, "first": a, "last": b, "people": []} for n, (name, a, b) in enumerate((("Vinterferie", "2027-02-22", "2027-02-26"), ("Vinterferie", "2027-02-22", "2027-02-26"), ("Påskeferie", "2027-03-22", "2027-03-29")))]
     b, today = board.Board({"free": days}), date(2026, 12, 28)
-    b.add_countdown("Tur", "2027-01-10")
+    b.add_countdown("Tur", "2027-01-10", today)
     names = lambda: [c["name"] for c in b.next_up(today)]  # noqa: E731
     assert names() == ["Tur", "Vinterferie", "Påskeferie"]
     b.delete_countdown(b.next_up(today)[1]["id"])
@@ -548,3 +548,14 @@ def test_a_holiday_can_leave_the_countdown():
     b.set_count()
     b.delete_countdown(b.next_up(today)[0]["id"])
     assert names() == ["Vinterferie", "Påskeferie"]
+
+
+def test_a_birthday_that_has_been_counts_to_the_next_one():
+    b, today = board.Board(), date(2026, 12, 28)
+    assert b.add_countdown("Emma fyller 5", "2026-05-03", today) == "2027-05-03"
+    assert b.add_countdown("Farmor", "1955-12-29", today) == "2026-12-29"
+    assert b.add_countdown("Skuddårsbarn", "2024-02-29", today) == "2027-02-28"
+    assert b.add_countdown("Fest", "2026-12-28", today) == "2026-12-28"
+    assert [(c["name"], c["days"]) for c in b.next_up(today)][:2] == [("Fest", 0), ("Farmor", 1)]
+    b.view(datetime(2026, 12, 29, 12, tzinfo=OSLO))
+    assert [c["name"] for c in b.countdowns] == ["Emma fyller 5", "Farmor", "Skuddårsbarn"]

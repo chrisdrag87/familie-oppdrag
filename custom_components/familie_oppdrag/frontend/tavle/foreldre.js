@@ -217,13 +217,13 @@ gledeBoks()]);
   function gledeBoks() {
     var l = st.countdowns, vis = alleNed ? l : l.slice(0, 4), c = data.count;
     return boks('Vi gleder oss til', [bryter({ on: c.auto }, 'on', 'Tell ned til feriene av seg selv', function () { send('countdown/auto', { on: !c.auto }); })].concat(vis.map(function (x) {
-      return h('div', { 'class': 'post1' }, [h('span', { 'class': 'hva1' }, [h('b', { text: x.name }), h('span', { text: T.datoTekst(x.date) + ', om ' + x.days + (x.days === 1 ? ' dag' : ' dager') })]), knapp('Fjern', function () { send('countdown/delete', { id: x.id }, x.free ? 'Nedtellingen er fjernet. Fridagene står fortsatt.' : 'Nedtellingen er fjernet.'); })]);
+      return h('div', { 'class': 'post1' }, [h('span', { 'class': 'hva1' }, [h('b', { text: x.name }), h('span', { text: T.datoTekst(x.date) + ', ' + T.omDager(x.days) })]), knapp('Fjern', function () { send('countdown/delete', { id: x.id }, x.free ? 'Nedtellingen er fjernet. Fridagene står fortsatt.' : 'Nedtellingen er fjernet.'); })]);
     }), l.length > vis.length ? h('button', { 'class': 'lenke', onclick: function () { alleNed = true; T.tegn(); }, text: 'Vis alle ' + l.length }) : null, !l.length ? h('p', { 'class': 'svak', text: 'Ingen nedtellinger.' }) : null,
       c.auto && c.hidden ? h('button', { 'class': 'lenke', onclick: function () { send('countdown/auto', {}, 'Feriene er tilbake.'); }, text: c.hidden === 1 ? 'Hent tilbake ferien dere fjernet' : 'Hent tilbake de ' + c.hidden + ' feriene dere fjernet' }) : null), knapp('Ny nedtelling', gledeArk));
   }
   function gledeArk() {
     var a = { name: '', date: '' };
-    T.visArk(function lag() { return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Ny nedtelling' }), felt(a, 'name', 'For eksempel: Alex fyller år'), h('div', { 'class': 'datoer' }, [datofelt(a, 'date', 'Når?')]), h('div', { 'class': 'rad' }, [knapp('Lagre', function () { if (!a.name.trim() || !a.date) { T.si('Skriv hva det er, og velg en dag.', true); return; } T.lukk(); send('countdown', a, a.name + ' er lagt til.', lag); }, true), knapp('Avbryt', T.lukk)])]); });
+    T.visArk(function lag() { return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Ny nedtelling' }), felt(a, 'name', 'For eksempel: Alex fyller år'), h('div', { 'class': 'datoer' }, [datofelt(a, 'date', 'Når?')]), h('p', { 'class': 'svak', text: 'Har dagen vært i år, teller tavla ned til neste år.' }), h('div', { 'class': 'rad' }, [knapp('Lagre', function () { if (!a.name.trim() || !a.date) { T.si('Skriv hva det er, og velg en dag.', true); return; } T.lukk(); send('countdown', a, function (j) { return a.name + ' er lagt til, ' + T.datoTekst(j.result) + '.'; }, lag); }, true), knapp('Avbryt', T.lukk)])]); });
   }
 
   function kokkBoks() {
@@ -231,7 +231,7 @@ gledeBoks()]);
     return boks('Den som lager mat', [bryter({ on: c.on }, 'on', 'Varsel når det er på tide å begynne', function () { send('cook', { on: !c.on, lead: c.lead }); }),
       h('p', { 'class': 'svak', text: 'Tavla regner ut når maten må i gang, fra når dere spiser og hvor lang tid retten tar. Tiden kommer fra oppskriften, og kan endres når dere trykker på middagen.' })].concat(!c.on ? [] : [h('p', { 'class': 'ledetekst', text: 'Hvor lenge før?' }),
       chips(c.lead, [[0, 'Når dere må begynne'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min']], function (v) { send('cook', { on: true, lead: v }); }),
-      h('p', { 'class': c.phones || !c.missing.length ? 'svak' : 'feiltekst', style: 'margin-top:8px', text: !c.missing.length ? 'Varselet går til den som er valgt til å lage maten.' : c.phones ? 'Varselet går til den som er valgt til å lage maten. Tavla vet ikke hvilken telefon disse har, og sender da til alle foreldrene: ' + c.missing.join(', ') + '. Velg telefonen under Familien.' : 'Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' })]),
+      h('p', { 'class': c.phones || !c.missing.length ? 'svak' : 'feiltekst', style: 'margin-top:8px', text: !c.missing.length ? 'Varselet går til den som er valgt til å lage maten.' : c.phones ? 'Varselet går til alle foreldrene, for tavla vet ikke hvilken telefon ' + c.missing.join(' og ') + ' har.' : 'Tavla vet ikke hvilken telefon ' + c.missing.join(' og ') + ' har.' }), c.missing.length ? knapp('Velg telefoner', function () { del = 'familien'; T.tegn(); }) : null]),
       c.on ? knapp('Prøv varselet', function () { send('cook/try', {}, 'Varselet er sendt til telefonen.'); }) : null);
   }
   function huskDel() {
@@ -245,10 +245,20 @@ gledeBoks()]);
   // ---------- familien ----------
   function folk() { return data.people || st.people; }
   function familieDel() {
-    return [boks('Familien', [h('div', { 'class': 'folka' }, folk().map(function (p) { return h('button', { onclick: function () { personArk(p); } }, [T.hode(p), h('b', { text: p.name }), h('span', { text: sted(p) ? stedNavn(sted(p)) + (p.place && p.place.name ? ', ' + p.place.name : '') : '' })]); }).concat([h('button', { 'class': 'nyp', onclick: function () { personArk(null); } }, [h('i', { text: '+' }), h('b', { text: 'Ny person' })])]))])];
+    return [boks('Familien', [h('div', { 'class': 'folka' }, folk().map(function (p) { return h('button', { onclick: function () { personArk(p); } }, [T.hode(p), h('b', { text: p.name }), h('span', { text: sted(p) ? stedNavn(sted(p)) + (p.place && p.place.name ? ', ' + p.place.name : '') : '' })]); }).concat([h('button', { 'class': 'nyp', onclick: function () { personArk(null); } }, [h('i', { text: '+' }), h('b', { text: 'Ny person' })])]))]), telefonBoks()];
+  }
+  // Én linje for hver person, så det er lett å se hvem som mangler
+  function telefonBoks() {
+    if (!data.phone_list.length) { return boks('Telefoner', [h('p', { 'class': 'svak', text: 'Installer appen Home Assistant på telefonen, og logg inn der. Da kan dere velge den her.' })]); }
+    return boks('Telefoner', [h('p', { 'class': 'svak', text: 'Hvem har hvilken telefon? Da går varslene til rett person.' })].concat(folk().map(function (p) {
+      var selv = (p.auto_phone || []).join(', '), s = h('select', { 'class': 'velg', 'aria-label': 'Telefonen til ' + p.name }, [selv ? h('option', { value: '', raa: selv }) : h('option', { value: '', text: 'Ikke valgt' })].concat(data.phone_list.filter(function (x) { return x.name !== selv; }).map(function (x) { return h('option', { value: x.id, raa: x.name }); })));
+      s.value = p.phone || ''; if (s.selectedIndex < 0) { s.value = ''; }
+      s.addEventListener('change', function () { send('person/phone', { id: p.id, phone: s.value || null }, 'Lagret.'); });
+      return h('div', { 'class': 'valglinje' }, [T.hode(p), h('span', { 'class': 'hva1' }, [h('b', { text: p.name }), selv && !p.phone ? h('span', { text: 'Funnet av seg selv' }) : null]), s]);
+    })));
   }
   function personArk(p) {
-    var brukt = st.people.map(function (x) { return x.avatar; }), bruktF = st.people.map(function (x) { return x.color; }), a = p ? { id: p.id, name: p.name, avatar: p.avatar, color: p.color, photo: p.photo, calendars: (p.calendars || []).slice(), tracker: p.tracker || '', phone: p.phone || '' } : { name: '', avatar: T.DYR.filter(function (d) { return brukt.indexOf(d) < 0; })[0] || 'rev', color: FARGER.filter(function (f) { return bruktF.indexOf(f) < 0; })[0] || FARGER[0] };
+    var brukt = st.people.map(function (x) { return x.avatar; }), bruktF = st.people.map(function (x) { return x.color; }), a = p ? { id: p.id, name: p.name, avatar: p.avatar, color: p.color, photo: p.photo, calendars: (p.calendars || []).slice(), tracker: p.tracker || '' } : { name: '', avatar: T.DYR.filter(function (d) { return brukt.indexOf(d) < 0; })[0] || 'rev', color: FARGER.filter(function (f) { return bruktF.indexOf(f) < 0; })[0] || FARGER[0] };
     var skole = [], i, slett = false, rort = !!(p && p.school); a.sted = p ? sted(p) : null; a.stedsnavn = (p && p.place && p.place.name) || ''; a.sfo = !!(p && p.school && Object.keys(p.school).some(function (d) { return p.school[d].length > 2; }));
     for (i = 0; i < 5; i += 1) { var t = p && p.school && p.school[i]; skole.push({ med: p && p.school ? !!t : true, fra: t ? t[0] : '08:30', til: t ? t[1] : '14:00', sfo: (t && t[2]) || '16:30' }); }
     a.calendars = a.calendars || []; a.tracker = a.tracker || '';
@@ -266,13 +276,12 @@ gledeBoks()]);
         h('div', { 'class': 'fargene1' }, FARGER.map(function (f) { return h('button', { 'class': a.color === f ? 'paa' : '', style: 'background:' + f, 'aria-label': 'Farge ' + f, 'aria-pressed': String(a.color === f), onclick: function () { a.color = f; T.tegn(); } }); })),
         data.calendars && data.calendars.length ? h('p', { 'class': 'ledetekst', text: 'Hvilken kalender er personens egen? Felles kalendere lar du stå.' }) : null, data.calendars && data.calendars.length ? h('div', { 'class': 'valg' }, data.calendars.map(function (c) { var x = a.calendars.indexOf(c.id); return h('button', { 'class': x >= 0 ? 'paa' : '', 'aria-pressed': String(x >= 0), onclick: function () { if (x >= 0) { a.calendars.splice(x, 1); } else { a.calendars.push(c.id); } T.tegn(); }, text: c.name }); })) : null,
         data.trackers && data.trackers.length ? h('p', { 'class': 'ledetekst', text: 'Hvem i Home Assistant viser om personen er hjemme?' }) : null, data.trackers && data.trackers.length ? h('div', { 'class': 'valg' }, [{ id: '', name: 'Samme navn' }].concat(data.trackers).map(function (c) { return h('button', { 'class': a.tracker === c.id ? 'paa' : '', onclick: function () { a.tracker = c.id; T.tegn(); }, text: c.name }); })) : null,
-        p && p.kid || !data.phone_list.length ? null : h('p', { 'class': 'ledetekst', text: 'Hvilken telefon har personen?' }), p && p.kid || !data.phone_list.length ? null : h('div', { 'class': 'valg' }, [{ id: '', name: 'Finn den selv' }].concat(data.phone_list).map(function (c) { return h('button', { 'class': (a.phone || '') === c.id ? 'paa' : '', 'aria-pressed': String((a.phone || '') === c.id), onclick: function () { a.phone = c.id; T.tegn(); }, text: c.name }); })),
         h('p', { 'class': 'ledetekst', text: 'Barnehage eller skole?' }), h('div', { 'class': 'valg' }, [[null, 'Nei']].concat(STEDER).map(function (s) { return h('button', { 'class': a.sted === s[0] ? 'paa' : '', 'aria-pressed': String(a.sted === s[0]), onclick: function () { a.sted = s[0]; if (s[0] && !rort) { skole.forEach(function (d) { d.fra = s[2]; d.til = s[3]; }); } T.tegn(); }, text: s[1] }); })),
         a.sted ? felt(a, 'stedsnavn', a.sted === 'barnehage' ? 'Navn på barnehagen (kan stå tomt)' : 'Navn på skolen (kan stå tomt)', 40) : null, a.sted === 'barneskole' ? bryter(a, 'sfo', 'Går på SFO etter skolen', malTider) : null, tider,
         h('div', { 'class': 'rad' }, [knapp('Lagre', function () {
           if (!a.name.trim()) { T.si('Skriv et navn.', true); return; }
           var s = {}; if (a.sted) { skole.forEach(function (d, nr) { if (d.med) { s[nr] = [d.fra, d.til].concat(a.sted === 'barneskole' && a.sfo ? [d.sfo] : []); } }); }
-          T.lukk(); send('person', { id: a.id, name: a.name, avatar: a.avatar, color: a.color, calendars: a.calendars, tracker: a.tracker, phone: a.phone || null, school: s, place: { kind: a.sted, name: a.stedsnavn }, photo: a.nyttBilde || (a.vekk ? '' : null) }, a.name + ' er lagret.', lag);
+          T.lukk(); send('person', { id: a.id, name: a.name, avatar: a.avatar, color: a.color, calendars: a.calendars, tracker: a.tracker, school: s, place: { kind: a.sted, name: a.stedsnavn }, photo: a.nyttBilde || (a.vekk ? '' : null) }, a.name + ' er lagret.', lag);
         }, true), knapp('Avbryt', T.lukk), p && !p.kid ? knapp(slett ? 'Trykk igjen for å fjerne' : 'Fjern', function () { if (!slett) { slett = true; T.tegn(); return; } T.lukk(); send('person/delete', { id: p.id }, p.name + ' er fjernet fra tavla.'); }) : null])]);
     });
   }

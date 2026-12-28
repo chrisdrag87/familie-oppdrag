@@ -71,7 +71,7 @@ Tavla vet når dere spiser og hvor lang tid retten tar. Derfor kan den si når m
 Vil dere ha varsel på telefonen også, slå på **Foreldre → Husk og beskjeder → Varsel når det er på tide å begynne**. Det er av fra start.
 
 - Varselet går til den som er valgt til å lage maten, 10 minutter før. Dere kan velge en annen tid. Knappen **Minn meg om 10 min** sender det en gang til.
-- Tavla finner telefonen selv når den som lager mat, har en egen bruker i Home Assistant. Ellers velger dere den under **Foreldre → Familien**, på personen. Vet den ikke hvem det gjelder, går varselet til alle foreldrene.
+- Tavla finner telefonen selv når den som lager mat, har en egen bruker i Home Assistant. Ellers velger dere den under **Foreldre → Familien**, i boksen **Telefoner**. Der kan barna få sin telefon også. Vet den ikke hvem det gjelder, går varselet til alle foreldrene.
 - Tiden kommer fra oppskriften. Noen sider oppgir bare tiden man jobber selv, og ikke tiden i ovnen. Stemmer den ikke, trykk på middagen og **Endre tiden**. Tavla husker det til neste gang dere lager retten.
 - Har ikke retten noen tid, sendes det ikke noe varsel.
 

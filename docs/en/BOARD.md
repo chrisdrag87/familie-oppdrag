@@ -71,7 +71,7 @@ The board knows when you eat and how long the dish takes. That is why it can tel
 If you want a notification on the phone too, turn on **Parents → Remember and messages → Notification when it is time to start**. It is off by default.
 
 - The notification goes to the person chosen to cook, 10 minutes before. You can choose another time. The button **Remind me in 10 min** sends it once more.
-- The board finds the phone itself when the person who cooks has their own user in Home Assistant. Otherwise, you choose it under **Parents → Family**, on the person. If it does not know who it is, the notification goes to all the parents.
+- The board finds the phone itself when the person who cooks has their own user in Home Assistant. Otherwise, you choose it under **Parents → Family**, in the box **Phones**. The children's phones can be chosen there too. If it does not know who it is, the notification goes to all the parents.
 - The time comes from the recipe. Some websites only give the time you work yourself, and not the time in the oven. If it is wrong, tap the dinner and **Change the time**. The board remembers it for the next time you make the dish.
 - If the dish has no time, no notification is sent.
 

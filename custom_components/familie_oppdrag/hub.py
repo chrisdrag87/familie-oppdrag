@@ -82,6 +82,7 @@ class Hub:
         self.board = Board(data)
         self.board.country = self.hass.config.country or "NO"
         self._sync_people(first=data is None)
+        self._share_phones()
         if data is None:
             self.board.pages = True if self.mgr.fresh else None  # nye familier får det fine utseendet med en gang
             await self.save()
@@ -582,7 +583,7 @@ class Hub:
         for p in self.board.people:
             home, place = self._where(p)
             people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place,
-                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker"), "phone": p.get("phone")} if parent else {})})
+                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker"), "phone": p.get("phone"), "auto_phone": [n.removeprefix("mobile_app_").replace("_", " ").capitalize() for n in self._phones_of({**p, "phone": None})]} if parent else {})})
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
@@ -1205,6 +1206,10 @@ class Hub:
         """Telefonene med Home Assistant-appen."""
         return [{"id": n, "name": n.removeprefix("mobile_app_").replace("_", " ").capitalize()} for n in sorted(self.hass.services.async_services_for_domain("notify")) if n.startswith("mobile_app_")]
 
+    def _share_phones(self) -> None:
+        """Telefonen som er valgt til et barn på tavla, gjelder også for varslene om skjermtid."""
+        self.mgr.chosen_phones = {p["kid"]: p["phone"] for p in self.board.people if p.get("kid") and p.get("phone")}
+
     def _phones_of(self, person: dict[str, Any] | None) -> list[str]:
         """Telefonen til én person: den som er valgt, barnets egen, eller den som hører til samme bruker i Home Assistant."""
         if person is None:
@@ -1336,7 +1341,13 @@ class Hub:
             return await self._remind(dt_util.now(), test=True)
         result = None
         async with self._lock:
-            if name == "person":
+            if name == "person/phone":
+                person = next((p for p in board.people if p["id"] == b.get("id")), None)
+                if person is None:
+                    raise EngineError("ukjent_person", "Ukjent person.")
+                person["phone"] = b["phone"] if any(x["id"] == b.get("phone") for x in self._phone_list()) else None
+                self._share_phones()
+            elif name == "person":
                 await self._save_person(b)
             elif name == "person/delete":
                 person = next((p for p in board.people if p["id"] == b.get("id")), None)
@@ -1365,7 +1376,7 @@ class Hub:
             elif name == "theme":
                 board.set_theme(b.get("theme"))
             elif name == "countdown":
-                board.add_countdown(b.get("name"), b.get("date"))
+                result = board.add_countdown(b.get("name"), b.get("date"), dt_util.now().date())
             elif name == "countdown/auto":
                 board.set_count(b.get("on"))
             elif name == "countdown/delete":

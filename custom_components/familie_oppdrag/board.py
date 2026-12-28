@@ -685,10 +685,19 @@ class Board:
         return [{"id": r["id"], "person": r["person"], "text": r["text"], "done": r["id"] in done} for r in self.remember
                 if r["date"] == day.isoformat() or (day.weekday() in r["days"] and not (r["person"] and self.off(day, r["person"])))]
 
-    def add_countdown(self, name: Any, day: Any) -> None:
+    def add_countdown(self, name: Any, day: Any, today: date) -> str:
+        """Gir dagen det telles ned til. Har dagen vært, som en fødselsdag med årstallet fra i år, er det neste gang som gjelder."""
         if not clean(name):
             raise EngineError("mangler_navn", "Skriv hva dere gleder dere til.")
-        self.countdowns.append({"id": secrets.token_hex(4), "name": clean(name), "date": as_day(day)})
+        when, year = as_day(day), today.year
+        while when < today.isoformat():
+            try:
+                when = date.fromisoformat(as_day(day)).replace(year=year).isoformat()
+            except ValueError:  # 29. februar
+                when = f"{year}-02-28"
+            year += 1
+        self.countdowns.append({"id": secrets.token_hex(4), "name": clean(name), "date": when})
+        return when
 
     def delete_countdown(self, ident: Any) -> None:
         """Egne slettes. En ferie telles bare ikke ned til lenger: fridagene står."""
@@ -718,7 +727,7 @@ class Board:
         holidays = {self._holiday(f): f for f in self.free if (date.fromisoformat(f["last"]) - date.fromisoformat(f["first"])).days >= 2}
         items += [{"id": k, "name": f["name"], "date": f["first"], "free": True} for k, f in holidays.items() if self.count["auto"] and k not in self.count["hidden"]]
         out = [{**c, "days": (date.fromisoformat(c["date"]) - today).days} for c in items]
-        return sorted((c for c in out if c["days"] > 0), key=lambda c: c["days"])
+        return sorted((c for c in out if c["days"] >= (1 if c.get("free") else 0)), key=lambda c: c["days"])
 
     def view(self, now: datetime) -> dict[str, Any]:
         today = now.date()
@@ -728,6 +737,7 @@ class Board:
         self.done = {d: v for d, v in self.done.items() if d >= (today - timedelta(days=7)).isoformat()}
         self.remember = [r for r in self.remember if not r["date"] or r["date"] >= today.isoformat()]
         self.free = [f for f in self.free if f["last"] >= old]
+        self.countdowns = [c for c in self.countdowns if c["date"] >= today.isoformat()]
         self.count["hidden"] = [k for k in self.count["hidden"] if k[:10] >= old]
         trips.prune(self, today)
         return {

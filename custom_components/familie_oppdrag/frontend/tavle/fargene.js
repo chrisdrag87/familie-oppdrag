@@ -7,8 +7,8 @@ window.DRAKT = (function () {
   return {
     ikoner: true,
     idag: function (T) {
-      var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), husk = T.husk(v), m = st.dinners[v.dag], v0 = st.weather.now, b = T.beskjeder(), ned = st.countdowns[0];
-      if (ned) { b.push({ fet: ned.name, tekst: 'om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager') }); }
+      var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), husk = T.husk(v), m = st.dinners[v.dag], v0 = st.weather.now, b = T.beskjeder(), ned = T.viktigst();
+      T.gleder().filter(function (x) { return x === ned || b.length < 2; }).forEach(function (x) { b.push({ fet: x.name, tekst: T.omDager(x.days) }); });
       var vaer = st.weather.hours.filter(function (x) { var d = new Date(x.time), t = d.getHours(); return T.iso(d) === v.dag && (v.imorgen ? t >= 8 : t > n.getHours()) && t % 2 === 0 && t <= 22; }).slice(0, window.innerWidth > 1100 ? 5 : 3);
       return h('div', { 'class': 'side' + (st.stops.length ? ' medbuss' : '') }, [
         h('div', { 'class': 'topp' }, [h('div', { 'class': 'bunnjust' }, [h('div', { 'class': 'klokke', id: 'klokke', raa: T.klokka(n) }), h('div', { 'class': 'dato' }, [T.stor(T.DAGER[n.getDay()]), h('small', { text: n.getDate() + '. ' + T.MND[n.getMonth()] })])]),

@@ -134,6 +134,7 @@ class Manager:
             if sub.subentry_type == SUBENTRY_SCREEN:
                 key = sub.unique_id or sub.subentry_id
                 self.screens[key] = Screen(self, key, sub.subentry_id, dict(sub.data))
+        self.chosen_phones: dict[str, str] = {}
         self.kids: dict[str, Kid] = {}
         for sub in entry.subentries.values():
             if sub.subentry_type == SUBENTRY_CHILD:
@@ -374,7 +375,8 @@ class Manager:
         return len(_services(self.options.get(CONF_NOTIFY)))
 
     def child_phones(self, kid: Kid) -> list[str]:
-        return list(_services(kid.options.get(CONF_CHILD_NOTIFY)))
+        chosen = self.chosen_phones.get(kid.key)  # valgt på tavla
+        return [chosen] if chosen and self.hass.services.has_service("notify", chosen) else list(_services(kid.options.get(CONF_CHILD_NOTIFY)))
 
     async def tell_phones(self, phones: list[str], data: dict) -> None:
         """Til bestemte telefoner, for eksempel den som lager mat."""
@@ -389,14 +391,14 @@ class Manager:
         data = {"title": self.tr(title), "message": self.tr(message), "data": {
             "tag": "fo_barn_okt", "group": "familie_oppdrag_barn",
             "push": {"interruption-level": "time-sensitive"}}}   # iOS: kommer gjennom fokusmodus
-        for svc in _services(kid.options.get(CONF_CHILD_NOTIFY)):
+        for svc in self.child_phones(kid):
             try:
                 await self.hass.services.async_call("notify", svc, data, blocking=False)
             except Exception:  # noqa: BLE001 - varsling skal aldri velte regnskapet
                 _LOGGER.warning("Klarte ikke å sende varsel til barnet via notify.%s", svc, exc_info=True)
 
     async def _clear_child(self, kid: Kid) -> None:
-        for svc in _services(kid.options.get(CONF_CHILD_NOTIFY)):
+        for svc in self.child_phones(kid):
             try:
                 await self.hass.services.async_call(
                     "notify", svc, {"message": "clear_notification", "data": {"tag": "fo_barn_okt"}}, blocking=False)

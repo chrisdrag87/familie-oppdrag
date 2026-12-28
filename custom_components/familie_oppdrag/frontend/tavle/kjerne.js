@@ -306,15 +306,23 @@
   }
   function info(b) {  // dunker, beskjeder og nedtelling, med bildet i samme kolonne som huskelista
     var p = b.m && st.people.filter(function (x) { return x.name === b.m.who; })[0];
-    return h(b.m || b.post ? 'button' : 'p', { 'class': 'info', onclick: function () { if (b.m) { visBeskjed(b.m); } else if (b.post) { postHentet(); } } }, [h('span', { 'class': 'infobilde' }, b.post ? [brev()] : b.dunker ? b.dunker.slice(0, 2).map(dunk) : b.dager !== undefined ? [h('span', { 'class': 'dagtall', text: String(b.dager) })] : p ? [hode(p)] : [h('span', { 'class': 'hodet alle', 'aria-hidden': 'true', text: '!' })]), h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])]);
+    return h(b.m || b.post ? 'button' : 'p', { 'class': 'info' + (b.ekstra ? ' ekstra' : ''), onclick: function () { if (b.m) { visBeskjed(b.m); } else if (b.post) { postHentet(); } } }, [h('span', { 'class': 'infobilde' }, b.post ? [brev()] : b.dunker ? b.dunker.slice(0, 2).map(dunk) : b.dager !== undefined ? [h('span', { 'class': 'dagtall', text: b.dager ? String(b.dager) : '🎉' })] : p ? [hode(p)] : [h('span', { 'class': 'hodet alle', 'aria-hidden': 'true', text: '!' })]), h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])]);
   }
-  function infoer(ned) { return posten().concat(hentes()).concat(st.messages.map(somInfo)).concat(ned ? [{ fet: ned.name, tekst: 'om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager'), dager: ned.days }] : []); }
+  function infoer(ned) { return posten().concat(hentes()).concat(st.messages.map(somInfo)).concat(!ned ? [] : gleder().map(function (x, i) { return { fet: x.name, tekst: omDager(x.days), dager: x.days, ekstra: x !== ned, forst: !i }; })); }
+  function omDager(n) { return n === 0 ? 'i dag!' : n === 1 ? 'i morgen' : 'om ' + n + ' dager'; }
+  // Det familien selv har lagt inn, går foran feriene. Er det plass til bare én, er det den nærmeste av dem
+  function viktigst() { return st.countdowns.filter(function (c) { return !c.free; })[0] || st.countdowns[0]; }
+  function gleder() { var e = st.countdowns.filter(function (c) { return !c.free; }).slice(0, 3), f = st.countdowns.filter(function (c) { return c.free; }).slice(0, e.length > 1 ? 1 : 2 - e.length); return e.concat(f).sort(function (a, b) { return a.days - b.days; }); }
+  function passGleder() {  // det som ikke får plass, tas bort igjen: overskriften først, så feriene og det som er lengst fram
+    var boks = rot.querySelector('.krull') || rot.querySelector('.side'), l = [].slice.call(rot.querySelectorAll('.info.ekstra')), o = rot.querySelector('.gledeover'); if (o) { l.push(o); }
+    while (l.length && boks.scrollHeight > boks.clientHeight + 4) { o = l.pop(); o.parentNode.removeChild(o); }
+  }
   function somInfo(x) { return { fet: x.who ? x.who + ':' : '', tekst: x.text, m: x }; }
   function beskjed(b, klasse) { var trykk = b.m || b.hus || b.post; return h(trykk ? 'button' : 'p', { onclick: b.m ? function () { visBeskjed(b.m); } : b.post ? postHentet : b.hus ? function () { bytt('oppdrag'); } : function () {},  'class': (klasse || '') + (b.dunker ? ' medDunk' : '') + (trykk ? ' trykkbar' : '') + (b.hus ? ' hus1' : '') + (b.post ? ' medpost' : '') }, (b.post ? [brev()] : (b.dunker || []).map(dunk)).concat([h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])])); }
 
   function idagSide() {
     var n = naa(), sent = n.getHours() >= 20, imorgen = dagvalg === null ? sent : dagvalg, d = pluss(n, imorgen ? 1 : 0), dag = iso(d);
-    var w = st.weather.now, mid = middagEtter(dag), husk = st.pack[dag] || [], ned = st.countdowns[0];
+    var w = st.weather.now, mid = middagEtter(dag), husk = st.pack[dag] || [], ned = viktigst();
     var avfall = posten().concat(hentes());
     // Etter middag er det sekken til i morgen som teller
     var huskI = !imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : dag;
@@ -322,7 +330,7 @@
     return h('div', { 'class': 'side' + (st.stops.length ? ' medbuss' : '') }, [
       h('div', { 'class': 'topp' }, [
         h('div', { 'class': 'bunnjust' }, [h('div', { 'class': 'klokke', id: 'klokke', raa: S.klokka(n) }),
-          h('div', { 'class': 'dato' }, [stor(DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + MND[n.getMonth()], h('small', { text: w ? Math.round(w.temperature) + '° ute' + (ned ? '. ' + ned.name + ' om ' + ned.days + (ned.days === 1 ? ' dag' : ' dager') : '') : '' })])]),
+          h('div', { 'class': 'dato' }, [stor(DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + MND[n.getMonth()], h('small', { text: w ? Math.round(w.temperature) + '° ute' + (ned ? '. ' + ned.name + ' ' + omDager(ned.days) : '') : '' })])]),
         h('div', { 'class': 'bytt' }, [['I dag', false], ['I morgen', true]].map(function (v) { return h('button', { 'class': v[1] === imorgen ? 'paa' : '', onclick: function () { dagvalg = v[1]; tegn(); }, text: v[0] }); }))
       ]),
       mobil() ? dagenSmal(dag, !imorgen) : dagen(dag, !imorgen),
@@ -955,14 +963,14 @@
         return h('button', { role: 'tab', 'aria-selected': String(fane === f[0]), 'class': fane === f[0] ? 'paa' : '', onclick: function () { bytt(f[0]); } }, [D.ikoner ? fikon(f[0]) : null, h('span', { 'class': 'fnavn', text: f[0] === 'handle' && mobil() ? 'Handle' : f[1] }), tall ? h('span', { 'class': 'antall', text: String(tall) }) : null]);
       }))]));
     if (sammeFane && /^side( |$)/.test(side.className)) { side.scrollTop = rull; }
-    passKlare();
+    passGleder(); passKlare();
     if (ark) { rot.appendChild(arket()); }
     window.TURER.mal();
   }
 
   // Det draktene bygger med
   T = {
-    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
+    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, viktigst: viktigst, gleder: gleder, omDager: omDager, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, fjernMiddag: fjernMiddag, ryddVarer: ryddVarer, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
