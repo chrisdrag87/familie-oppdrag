@@ -79,7 +79,7 @@ Otherwise the event is for the whole family.
 
 ## Calendars that should not be shown in full
 
-Press **Only show "Busy" from this one** on your work calendar, under **Parents → Calendars**. The time is shown, but not the title, place or description.
+Go to **Parents → Calendars**, and choose **Only "Busy"** on your work calendar. The time is shown, but not the title, place or description.
 
 ## When the calendar does not do what you want
 

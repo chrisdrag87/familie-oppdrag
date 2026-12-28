@@ -383,7 +383,8 @@ window.FORELDRE = (function () {
     var felt1 = null; if (url) { felt1 = h('input', { type: 'text', readonly: true, 'aria-label': 'Lenke' }); felt1.value = url; }
     return [boks('Velg kalendere', (alle.length ? alle.map(function (c) {
       return h('div', { 'class': 'kalvalg' }, [bryter({ on: c.on }, 'on', c.name, function () { velgKal(function (x) { return x === c ? { on: !c.on, private: c.private } : null; }); }), h('p', { 'class': 'svak', text: synk(c) }),
-        c.on ? h('button', { 'class': 'lenke', onclick: function () { velgKal(function (x) { return x === c ? { on: true, private: !c.private } : null; }); }, text: c.private ? 'Viser bare «Opptatt». Vis alt' : 'Vis bare «Opptatt» fra denne' }) : null]);
+        c.on ? h('div', { 'class': 'hvamye' }, [h('span', { text: 'På tavla vises' }), chips(!!c.private, [[false, 'Alt om avtalene'], [true, 'Bare «Opptatt»']], function (v) { if (v !== !!c.private) { velgKal(function (x) { return x === c ? { on: true, private: v } : null; }); } })]) : null,
+        c.on && c.private ? h('p', { 'class': 'svak', text: 'Tavla viser når, men ikke hva eller hvor.' }) : null]);
     }) : [h('p', { 'class': 'svak', text: 'Dere har ingen kalender ennå. Velg en av måtene under.' })]).concat([
       h('p', { 'class': 'svak', style: 'margin-top:14px', text: 'Ligger skole, ferier eller røde dager alt i kalenderen? Det gjør ingenting. Tavla viser dem bare én gang.' }),
       data.hidden.length ? h('p', { 'class': 'svak', text: 'Skjult nå, fordi tavla viser det selv: ' + data.hidden.join(', ') + '.' }) : null])),

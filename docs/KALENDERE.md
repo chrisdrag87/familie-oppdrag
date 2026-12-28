@@ -79,7 +79,7 @@ Ellers gjelder avtalen hele familien.
 
 ## Kalendere som ikke skal vises fullt ut
 
-Trykk **Vis bare «Opptatt» fra denne** på jobbkalenderen, under **Foreldre → Kalendere**. Da vises tiden, men ikke tittel, sted eller beskrivelse.
+Gå til **Foreldre → Kalendere**, og velg **Bare «Opptatt»** på jobbkalenderen. Da vises tiden, men ikke tittel, sted eller beskrivelse.
 
 ## Når kalenderen ikke gjør som du vil
 
