@@ -139,7 +139,7 @@ def board_pictures(b):
     e.locator(".liten1", has_text=W("Fotball", "Football")).last.click()
     e.wait_for_selector(".vrad")
     first = grab(e)
-    e.click(f".ark >> text={W('Endre')}")
+    e.click(".ark .rad .sterk")  # Endre
     e.wait_for_timeout(200)
     sheet(b, "tavla-avtale.png", frame(first, "left:40px;top:40px;width:740px") + frame(grab(e), "left:820px;top:40px;width:740px"), 1600, 645)
     sheet(b, "tavla-faner.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:740px") for x, (l, y) in zip(shots, pos)), 1600, 1250)
