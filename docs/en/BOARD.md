@@ -160,6 +160,12 @@ data:
   name: The dishwasher
 ```
 
+**Good to know:**
+
+- If the child already has the chore, it is used, with the same reward. Otherwise a new one is made. You change the reward on the chore in the child's list.
+- If you have two machines of the same kind, tap the one you added, and then **Do you have another one?**.
+- Stopping deletes chores that were made here. Chores you already had become ordinary chores again.
+
 Tap one of them and then **Try it** to see what it looks like. If it isn't needed after all, press **Not now**.
 
 For your own automations, the event `familie_oppdrag_huset` is sent with `name`, `kind`, `entity_id` and `tasks`. You can use it to have a speaker announce it, for example.

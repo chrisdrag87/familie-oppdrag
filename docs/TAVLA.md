@@ -161,6 +161,12 @@ data:
   name: Oppvaskmaskinen
 ```
 
+**Greit å vite:**
+
+- Har barnet oppdraget fra før, brukes det, med samme belønning. Ellers lages det nytt. Belønningen endrer dere på oppdraget i lista til barnet.
+- Har dere to like maskiner, trykk på den som er lagt inn, og så **Har dere en til?**.
+- **Slutt å følge med** sletter oppdrag som ble laget her. Oppdrag dere hadde fra før, blir vanlige igjen.
+
 Trykk på en av dem og så **Prøv** for å se hvordan det blir. Trengs det ikke likevel, trykk **Ikke nå**.
 
 Til egne automasjoner sendes hendelsen `familie_oppdrag_huset`, med `name`, `kind`, `entity_id` og `tasks`. Med den kan for eksempel en høyttaler si fra.
