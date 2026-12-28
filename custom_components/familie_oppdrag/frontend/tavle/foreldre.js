@@ -73,7 +73,7 @@ window.FORELDRE = (function () {
   // ---------- huset følger med ----------
   var HUSORD = { oppvask: 'Når oppvaskmaskinen er ferdig', vask: 'Når vaskemaskinen er ferdig', tork: 'Når tørketrommelen er ferdig', avfall: 'Når dunkene skal ut', annet: 'Når noe annet trenger noen' };
   function regel(t) { return t.when ? data.house.rules.filter(function (r) { return r.id === t.when; })[0] : null; }
-  function husStatus(r) { return r.missing ? 'Finnes ikke i Home Assistant lenger' : r.ready ? 'Venter på noen, ' + siden(r.ready) : !r.entity && r.kind !== 'avfall' ? 'Dere sier fra selv' : r.running ? 'I gang nå' : 'Følger med'; }
+  function husStatus(r) { return r.missing ? 'Finnes ikke i Home Assistant lenger' : r.ready ? 'Venter på noen, ' + siden(r.ready) : r.asked ? 'Dere er spurt på telefonen, ' + siden(r.asked) : !r.entity && r.kind !== 'avfall' ? 'Dere sier fra selv' : r.running ? 'I gang nå' : r.ask ? 'Følger med, og spør dere først' : 'Følger med'; }
   function husBoks() {
     return boks('Huset følger med', [h('p', { 'class': 'svak', text: 'Oppdraget dukker opp når det trengs, og forsvinner når noen har tatt det.' })].concat(data.house.rules.map(function (r) {
       var hvem = data.kids.filter(function (k) { return r.kids.indexOf(k.id) >= 0; }).map(function (k) { return k.name; });
@@ -81,7 +81,7 @@ window.FORELDRE = (function () {
     })), knapp('Legg til', function () { husArk(null); }, !data.house.rules.length));
   }
   function husArk(r) {
-    var navnet = function (k) { return data.house.kinds.filter(function (x) { return x.id === k; })[0]; }, a = { id: r ? r.id : null, kind: r ? r.kind : null, entity: r ? r.entity || (r.kind === 'avfall' ? null : '') : null, name: r ? r.name : '', task: '', kids: r && r.kids.length ? r.kids.slice() : data.kids.map(function (k) { return k.id; }), sok: '' };
+    var navnet = function (k) { return data.house.kinds.filter(function (x) { return x.id === k; })[0]; }, a = { id: r ? r.id : null, kind: r ? r.kind : null, entity: r ? r.entity || (r.kind === 'avfall' ? null : '') : null, name: r ? r.name : '', task: '', kids: r && r.kids.length ? r.kids.slice() : data.kids.map(function (k) { return k.id; }), sok: '', ask: !!(r && r.ask) };
     if (r) { data.kids.forEach(function (k) { k.tasks.forEach(function (t) { if (t.when === r.id) { a.task = t.name; } }); }); if (!a.task) { a.task = window.FOSprak.t(navnet(r.kind).task); } }
     function enTil() { var n = 2, v, t; velg(a.kind); v = a.name; t = a.task; while (data.house.rules.some(function (x) { return x.name.toLowerCase() === (v + ' ' + n).toLowerCase(); })) { n += 1; } a.id = null; r = null; a.name = v + ' ' + n; a.task = t + ' ' + n; a.entity = ''; a.feil = ''; a.kids = data.kids.map(function (k) { return k.id; }); T.tegn(); }
     function velg(k) { var v = navnet(k); a.kind = k; a.name = window.FOSprak.t(v.name); a.task = window.FOSprak.t(v.task); a.entity = k === 'avfall' ? null : ''; v.choices.some(function (c) { if (c.hit) { a.entity = c.id; } return c.hit; });
@@ -105,13 +105,15 @@ window.FORELDRE = (function () {
         h('p', { 'class': 'ledetekst', text: a.kind === 'annet' ? 'Hva skal det stå på tavla? For eksempel: Kattedoen' : 'Navn på tavla' }), felt(a, 'name', 'Navn', 40)]).concat([
         h('p', { 'class': 'ledetekst', text: 'Hva er oppdraget?' }), felt(a, 'task', 'For eksempel: Tømme oppvaskmaskinen'), h('p', { 'class': 'ledetekst', text: 'Hvem kan ta det? Den som er først, får det.' }),
         h('div', { 'class': 'valg' }, data.kids.map(function (k) { var i = a.kids.indexOf(k.id); return h('button', { 'class': i >= 0 ? 'paa' : '', 'aria-pressed': String(i >= 0), onclick: function () { if (i >= 0) { a.kids.splice(i, 1); } else { a.kids.push(k.id); } T.tegn(); }, text: k.name }); })),
+        a.entity !== '' ? bryter(a, 'ask', 'Spør foreldrene på telefonen først', T.tegn) : null,
+        a.entity !== '' && a.ask ? h('p', { 'class': data.house.phones ? 'svak' : 'feiltekst', text: data.house.phones ? 'Dere får et varsel med knappene «Legg ut» og «Ikke nå». Barna ser oppdraget først når en av dere har trykket Legg ut.' : 'Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.' }) : null,
         r ? null : h('p', { 'class': 'svak', text: 'Belønningen endrer dere på oppdraget i lista til barnet.' }),
         a.feil ? h('p', { 'class': 'feiltekst', role: 'alert', text: a.feil }) : null,
         h('div', { 'class': 'rad' }, [knapp('Lagre', function () {
           var f = a.kind !== 'avfall' && !a.name.trim() ? 'Skriv et navn.' : !a.task.trim() || !a.kids.length ? 'Velg hvem som skal få oppdraget, og hva det heter.' : '';
-          a.feil = f; if (f) { T.tegn(); setTimeout(function () { var e = document.querySelector('.feiltekst[role=alert]'); if (e && e.scrollIntoView) { e.scrollIntoView(false); } }, 0); return; } T.lukk(); send('house', { id: a.id, kind: a.kind, entity: a.entity, manual: a.entity === '', name: a.name, task: a.task, kids: a.kids }, a.entity === '' ? 'Oppdraget er lagret.' : 'Nå følger huset med.', lag);
+          a.feil = f; if (f) { T.tegn(); setTimeout(function () { var e = document.querySelector('.feiltekst[role=alert]'); if (e && e.scrollIntoView) { e.scrollIntoView(false); } }, 0); return; } T.lukk(); send('house', { id: a.id, kind: a.kind, entity: a.entity, manual: a.entity === '', ask: a.ask && a.entity !== '', name: a.name, task: a.task, kids: a.kids }, a.entity === '' ? 'Oppdraget er lagret.' : 'Nå følger huset med.', lag);
         }, true), knapp('Avbryt', T.lukk),
-          r ? knapp(r.ready ? 'Ikke nå' : 'Prøv', function () { T.lukk(); send(r.ready ? 'house/skip' : 'house/ready', { id: r.id }, r.ready ? 'Oppdraget er tatt bort.' : 'Oppdraget ligger klart nå.'); }) : null,
+          r ? knapp(r.ready ? 'Ikke nå' : 'Prøv', function () { T.lukk(); send(r.ready ? 'house/skip' : 'house/try', { id: r.id }, r.ready ? 'Oppdraget er tatt bort.' : r.ask && data.house.phones ? 'Varselet er sendt til telefonen.' : 'Oppdraget ligger klart nå.'); }) : null,
           r ? knapp('Slutt å følge med', function () { T.lukk(); send('house/delete', { id: r.id }, 'Slettet. Oppdrag dere hadde fra før, er vanlige oppdrag igjen.'); }) : null, r && a.kind !== 'annet' && a.kind !== 'avfall' ? knapp('Har dere en til?', enTil) : null])]));
     });
   }

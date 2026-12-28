@@ -203,8 +203,8 @@ def set_house(b: dict, ready: bool) -> None:
 
 def house_view() -> dict:
     states = [{"id": i, "name": n, "state": s, "unit": u, "device_class": c} for i, n, s, u, c in demo_board.HOUSE]
-    return {"rules": [{**{k: r.get(k) for k in ("id", "kind", "name", "entity", "ready")}, "running": False, "missing": False, "kids": [k for k, (_, e) in KIDS.items() if any(t.get("when") == r["id"] for t in e.tasks.values())]} for r in BOARD.house],
-            "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": house.suggest(k, states) if k != "avfall" else []} for k, v in house.KINDS.items()], "bins": True}
+    return {"rules": [{**{k: r.get(k) for k in ("id", "kind", "name", "entity", "ready")}, "running": False, "missing": False, "asked": None, "ask": bool(r.get("ask")), "kids": [k for k, (_, e) in KIDS.items() if any(t.get("when") == r["id"] for t in e.tasks.values())]} for r in BOARD.house],
+            "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": house.suggest(k, states) if k != "avfall" else []} for k, v in house.KINDS.items()], "bins": True, "phones": 2}
 
 
 def submit(e, b) -> None:
@@ -440,7 +440,7 @@ PARENT_BOARD = {
     "person": save_person, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
-    "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
+    "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
     "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
 }
 PICTURES: list = list(range(5))
@@ -476,7 +476,7 @@ BOARD_CALLS = {
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
-    "house/ready": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
+    "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
     "dinner": dinner, "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
     **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
 }

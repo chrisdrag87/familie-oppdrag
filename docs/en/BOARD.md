@@ -150,6 +150,13 @@ Go to **Parents → Chores → The house keeps an eye out**, press **Add**, and 
 - **When the bins go out:** appears at 16:00 the day before collection, and goes away at 12:00 on the day. The collection days must be set up.
 - **Something else:** a sensor that turns on, for example when the litter box is full. The chore goes away when the sensor turns off.
 
+**Do you want to decide yourselves whether it is put out?** Turn on **Ask the parents on their phones first**. It is off by default. When the machine is done, you get a notification with two buttons, on iPhone and Android:
+
+- **Put it out:** the children get the chore right away.
+- **Not now:** nothing is put out this time.
+
+Whoever answers first decides, and the notification goes away for the other one. If nobody answers, the children do not see the chore. You can also put it out from the board. The phones are chosen under **the gear → Adults, access and notifications**, and need the Home Assistant app.
+
 **No sensor or smart plug:** choose **No sensor, we'll say so ourselves**. When somebody sees that the machine is done, they press **+** by the remember list, choose **Chores**, and tap the machine. The children have the chore right away. Tap again to take it away. No PIN is needed, since an adult approves the chore afterwards anyway. The buttons are also at the top of the first tab under **Parents**, and they work if you have a sensor too.
 
 From a button, an NFC tag or an automation, use the action `familie_oppdrag.chore_ready`:

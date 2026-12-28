@@ -522,7 +522,7 @@ class Hub:
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready")} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
+            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": str(self.options.get(CONF_DINNER_TIME) or "17:00")[:5],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -888,8 +888,28 @@ class Hub:
     async def _house_changed(self, before: set[str], changed: bool) -> None:
         if not changed:
             return
+        tell = []
+        for rule in self.board.house:
+            who = [(kid.name, t["name"]) for kid, t in self._house_tasks(rule["id"]) if t["active"]]
+            if rule.get("asked") and not (who and self.mgr.phones()):  # ingen å spørre, eller ingen som kan få det
+                rule.update(ready=rule["asked"] if who else None, asked=None)
+            if rule.get("asked") == rule.get("told"):
+                continue
+            tag = f"fo_huset_{rule['id']}"
+            if rule.get("asked"):
+                names = [n for n, _ in who]
+                tell.append({
+                    "title": rule["name"] if rule["kind"] in ("annet", "avfall") else f"{rule['name']} er ferdig",
+                    "message": f"Skal «{who[0][1]}» legges ut til {', '.join(names[:-1]) + ' og ' + names[-1] if len(names) > 1 else names[0]}?",
+                    "data": {"tag": tag, "group": "familie_oppdrag", "url": "/familietavla", "clickAction": "/familietavla",
+                             "actions": [{"action": f"FO_HUS_{rule['id']}", "title": "Legg ut"}, {"action": f"FO_HUN_{rule['id']}", "title": "Ikke nå", "destructive": True}]}})
+            else:
+                tell.append({"message": "clear_notification", "data": {"tag": tag}})
+            rule["told"] = rule.get("asked")
         self._set_ready()
         await self.save()
+        for data in tell:
+            await self.mgr.tell(data)
         for rule in self.board.house:
             if rule.get("ready") and rule["id"] not in before:
                 self.hass.bus.async_fire(f"{DOMAIN}_huset", {"name": rule["name"], "kind": rule["kind"], "entity_id": rule["entity"],
@@ -916,9 +936,9 @@ class Hub:
         registry = er.async_get(self.hass)
         states = [{"id": s.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
                   for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and (e.hidden_by or e.platform == DOMAIN))]  # tavlas egne sensorer har ikke noe her å gjøre
-        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if any(t["active"] for _, t in self._house_tasks(r["id"])) else None, "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
+        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if any(t["active"] for _, t in self._house_tasks(r["id"])) else None, "asked": r.get("asked"), "ask": bool(r.get("ask")), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
                   "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
-        return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k == "avfall" else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
+        return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k == "avfall" else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "phones": self.mgr.phones(), "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
 
     async def _save_house(self, b: dict[str, Any], user_id: str | None) -> None:
         """Lagre det huset skal følge med på, og gi oppdraget til barna som er valgt."""
@@ -952,6 +972,8 @@ class Hub:
         """Oppdrag som fantes fra før, blir vanlige igjen. De regelen laget, slettes."""
         if rule := next((r for r in self.board.house if r["id"] == ident), None):
             await self._link(rule, "", [], user_id)
+            if rule.get("told"):
+                await self.mgr.tell({"message": "clear_notification", "data": {"tag": f"fo_huset_{ident}"}})
         self.board.house = [r for r in self.board.house if r["id"] != ident]
         await self.save()
         self._watch()
@@ -960,7 +982,22 @@ class Hub:
         before = {r["id"] for r in self.board.house if r.get("ready")}
         for r in self.board.house:
             if r["id"] == ident:
-                r["ready"] = dt_util.now().isoformat() if ready else None
+                r.update(ready=dt_util.now().isoformat() if ready else None, asked=None)
+        await self._house_changed(before, True)
+
+    async def answer(self, ident: str, yes: bool) -> None:
+        """«Legg ut» eller «Ikke nå», trykket i varselet. Har noen svart før, eller er maskinen startet på nytt, skjer det ingenting."""
+        if any(r["id"] == ident and r.get("asked") for r in self.board.house):
+            await self._set_house(ident, yes)
+        else:
+            await self.mgr.tell({"message": "clear_notification", "data": {"tag": f"fo_huset_{ident}"}})
+
+    async def _try_house(self, ident: str) -> None:
+        """«Prøv»: akkurat det som skjer når maskinen er ferdig."""
+        before = {r["id"] for r in self.board.house if r.get("ready")}
+        for r in self.board.house:
+            if r["id"] == ident:
+                house.signal(r, dt_util.now().isoformat())
         await self._house_changed(before, True)
 
     async def chore_ready(self, name: str, ready: bool) -> None:
@@ -1126,6 +1163,8 @@ class Hub:
             return await self._save_house(b, user_id)
         if name == "house/delete":
             return await self._drop_house(str(b.get("id")), user_id)
+        if name == "house/try":
+            return await self._try_house(str(b.get("id")))
         if name in ("house/ready", "house/skip"):
             return await self._set_house(str(b.get("id")), name == "house/ready")
         if name == "free/fetch":

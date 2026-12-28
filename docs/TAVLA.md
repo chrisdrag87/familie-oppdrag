@@ -151,6 +151,13 @@ Gå til **Foreldre → Oppdrag → Huset følger med**, trykk **Legg til**, og v
 - **Når dunkene skal ut:** kommer klokka 16 dagen før tømming, og går bort klokka 12 på dagen. Tømmedagene må være lagt inn.
 - **Noe annet:** en sensor som slår seg på, for eksempel at kattedoen er full. Oppdraget går bort når sensoren slår seg av.
 
+**Vil dere bestemme selv om det legges ut?** Slå på **Spør foreldrene på telefonen først**. Den er av fra start. Når maskinen er ferdig, får dere et varsel med to knapper, på iPhone og Android:
+
+- **Legg ut:** barna får oppdraget med en gang.
+- **Ikke nå:** ingenting legges ut denne gangen.
+
+Den som svarer først, bestemmer, og varselet forsvinner hos den andre. Svarer ingen, ser ikke barna oppdraget. Dere kan også legge det ut fra tavla. Telefonene velges under **tannhjulet → Voksne, tilgang og varsler**, og må ha Home Assistant-appen.
+
 **Uten sensor eller smartplugg:** velg **Uten sensor, vi sier fra selv**. Når noen ser at maskinen er ferdig, trykker de på **+** ved huskelista, velger **Oppdrag** og trykker på maskinen. Da ligger oppdraget hos barna med en gang. Et trykk til tar det bort. Det trengs ingen PIN, for en voksen godkjenner uansett oppdraget etterpå. Knappene ligger også i den første fanen under **Foreldre**, og virker for dem som har sensor også.
 
 Fra en knapp, en NFC-brikke eller en automasjon bruker du handlingen `familie_oppdrag.chore_ready`:

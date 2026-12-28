@@ -185,3 +185,27 @@ def test_two_rules_cannot_share_a_chore_or_a_name():
     assert len(rules) == 1
     tasks["a"]["sop"]["when"] = "borte"  # en regel som ikke finnes lenger, sperrer ikke
     house.check(rules, None, "Gå ut med søpla", ["a"], tasks)
+
+
+def test_ask_the_parents_first():
+    rules = []
+    r = house.save(rules, {"kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen", "ask": True})
+    for t, reading in enumerate(("idle", "run", "end")):
+        house.step(r, reading, T0 + timedelta(minutes=t))
+    assert r["asked"] and not r["ready"]  # barna ser ingenting ennå
+    house.step(r, "idle", T0 + timedelta(minutes=4))
+    assert r["asked"]  # maskinen slår seg av, spørsmålet står
+    house.step(r, "run", T0 + timedelta(hours=1))
+    house.step(r, "run", T0 + timedelta(hours=1, minutes=4))
+    assert not r["asked"] and not r["ready"]  # startet på nytt, så noen har tømt den
+    r["asked"] = T0.isoformat()
+    house.save(rules, {"id": r["id"], "kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen"})
+    assert r["ask"] and r["asked"]  # uten «ask» i det som sendes, står valget
+    house.save(rules, {"id": r["id"], "kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen", "ask": False})
+    assert r["ready"] and not r["asked"]
+    assert not house.save(rules, {"kind": "annet", "manual": True, "name": "Kattedoen", "ask": True})["ask"]  # uten sensor sier en voksen fra selv
+    b = house.save(rules, {"kind": "avfall", "ask": True})
+    house.bins(b, ["2026-12-02"], T0)
+    assert b["asked"] and not b["ready"]
+    house.bins(b, ["2026-12-02"], T0 + timedelta(hours=20))
+    assert not b["asked"]

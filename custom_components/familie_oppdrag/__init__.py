@@ -197,6 +197,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             except EngineError as err:
                 _LOGGER.warning("Turen ble ikke tatt: %s", err.message)
             return
+        if action.startswith(("FO_HUS_", "FO_HUN_")):  # maskinen er ferdig: legg ut oppdraget, eller ikke nå
+            uid = event.context.user_id
+            if uid is None or await mgr.is_parent(uid):
+                await hub.answer(action[7:], action.startswith("FO_HUS_"))
+            return
         for prefix, (name, params) in ACTION_MAP.items():
             if action.startswith(prefix):
                 uid = event.context.user_id

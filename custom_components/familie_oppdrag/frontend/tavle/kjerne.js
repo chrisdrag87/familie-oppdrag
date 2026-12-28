@@ -816,7 +816,7 @@
     return h('div', { 'class': 'husknapper' }, st.house_all.map(function (x) {
       return h('button', { 'class': x.ready ? 'ute' : '', 'aria-pressed': String(!!x.ready), onclick: function () {
         var paa = !x.ready; x.ready = paa ? naa().toISOString() : null; st.house = st.house.filter(function (y) { return y.id !== x.id; }).concat(paa ? [x] : []); tegn(); gjor(paa ? 'house/ready' : 'house/skip', { id: x.id }, paa ? 'Oppdraget er lagt ut.' : 'Oppdraget er tatt bort.');
-      } }, [gjorBilde(x.name), h('b', { text: x.kind === 'annet' ? x.name : x.name + ' er ferdig' }), h('span', { text: x.ready ? 'Lagt ut. Trykk for å ta bort' : 'Trykk for å legge ut' })]);
+      } }, [gjorBilde(x.name), h('b', { text: x.kind === 'annet' ? x.name : x.name + ' er ferdig' }), h('span', { text: x.ready ? 'Lagt ut. Trykk for å ta bort' : x.asked ? 'Venter på svar. Trykk for å legge ut' : 'Trykk for å legge ut' })]);
     }));
   }
   function leggUt() {

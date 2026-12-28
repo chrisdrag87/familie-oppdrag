@@ -1,6 +1,7 @@
 """Huset følger med: oppdrag som dukker opp når oppvaskmaskinen er ferdig, dunken skal ut, eller noe annet i huset trenger noen. Ren Python, uten Home Assistant.
 
-En regel er {"id", "kind", "name", "entity"}, og det den husker: "run" (i gang siden), "low" (stille siden), "last" (siste lesing), "ready" (klar siden).
+En regel er {"id", "kind", "name", "entity"}, og det den husker: "run" (i gang siden), "low" (stille siden), "last" (siste lesing), "ready" (klar siden), "asked" (foreldrene er spurt siden).
+Med "ask" får barna oppdraget først når en voksen har svart ja på telefonen.
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ RUN = {"on", "run", "running", "in_use", "inuse", "active", "started", "in_progr
 END = {"finished", "finish", "end", "ended", "complete", "completed", "done", "program_ended", "program_finished", "ferdig"}
 IDLE = {"off", "idle", "ready", "standby", "stop", "stopped", "inactive", "not_running", "power_off"}
 SHORTEST = timedelta(minutes=8)  # kortere enn dette er ikke et program
-STATE = ("run", "low", "last", "ready", "day")
+STATE = ("run", "low", "last", "ready", "asked", "day")
 
 
 def read(rule: dict[str, Any], state: str | None, unit: str | None) -> str | None:
@@ -46,6 +47,15 @@ def _at(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
 
+def signal(rule: dict[str, Any], stamp: str) -> None:
+    """Noe er ferdig: spør foreldrene først, eller legg ut oppdraget med en gang."""
+    rule.update(ready=None, asked=stamp) if rule.get("ask") else rule.update(ready=stamp, asked=None)
+
+
+def settle(rule: dict[str, Any]) -> None:
+    rule.update(ready=None, asked=None)
+
+
 def step(rule: dict[str, Any], reading: str | None, now: datetime, power: bool = False) -> bool:
     """Ta inn en ny lesing. Sant når noe endret seg som må lagres."""
     if reading is None:
@@ -54,27 +64,27 @@ def step(rule: dict[str, Any], reading: str | None, now: datetime, power: bool =
     stamp = now.isoformat()
     if rule["kind"] == "annet":  # på betyr at noen må gjøre noe, av at det er ordnet
         if reading == "run" and before["last"] not in (None, "run"):
-            rule["ready"] = stamp
+            signal(rule, stamp)
         elif reading != "run" and before["last"] != reading:  # bare når den slår seg av, så det noen har lagt ut selv, blir liggende
-            rule["ready"] = None
+            settle(rule)
         rule["last"] = reading
         return before != {k: rule.get(k) for k in STATE}
     if reading == "run":
         rule["run"] = rule.get("run") or stamp
         rule["low"] = None
-        if rule.get("ready") and now - _at(rule["run"]) >= timedelta(minutes=3):  # startet på nytt, så noen har tømt den
-            rule["ready"] = None
+        if (rule.get("ready") or rule.get("asked")) and now - _at(rule["run"]) >= timedelta(minutes=3):  # startet på nytt, så noen har tømt den
+            settle(rule)
     elif reading == "middle":
         rule["low"] = None
     elif reading == "end":
         if before["last"] not in (None, "end"):
-            rule["ready"] = stamp
+            signal(rule, stamp)
         rule.update(run=None, low=None)
     elif rule.get("run"):
         rule["low"] = rule.get("low") or stamp
         if now - _at(rule["low"]) >= timedelta(minutes=KINDS[rule["kind"]]["power"][2] if power else 0):
             if _at(rule["low"]) - _at(rule["run"]) >= SHORTEST:
-                rule["ready"] = stamp
+                signal(rule, stamp)
             rule.update(run=None, low=None)
     rule["last"] = reading
     return before != {k: rule.get(k) for k in STATE}
@@ -85,10 +95,11 @@ def bins(rule: dict[str, Any], days: list[str], now: datetime) -> bool:
     today, tomorrow = now.date().isoformat(), (now.date() + timedelta(days=1)).isoformat()
     day = today if today in days and now.hour < 12 else tomorrow if tomorrow in days and now.hour >= 16 else None
     if day and rule.get("day") != day:
-        rule.update(day=day, ready=now.isoformat())
+        rule["day"] = day
+        signal(rule, now.isoformat())
         return True
-    if not day and rule.get("ready"):
-        rule["ready"] = None
+    if not day and (rule.get("ready") or rule.get("asked")):
+        settle(rule)
         return True
     return False
 
@@ -117,7 +128,10 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
         rules.append(old)
     if old.get("entity") != entity or old.get("kind") != kind:
         old.update(dict.fromkeys(STATE))
-    old.update(kind=kind, name=name, entity=entity)
+    ask = bool(body.get("ask", old.get("ask"))) and (entity is not None or kind == "avfall")  # uten sensor er det en voksen som sier fra
+    if old.get("asked") and not ask:
+        old.update(ready=old["asked"], asked=None)
+    old.update(kind=kind, name=name, entity=entity, ask=ask)
     return old
 
 
