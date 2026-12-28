@@ -765,7 +765,7 @@
   function sisteDag(e) { return e.all_day ? iso(pluss(dagfra(e.end), -1)) : iso(new Date(e.end)); }
   function endreAvtale(e) {
     var forste = e.all_day ? e.start : iso(new Date(e.start));
-    ark = { type: 'avtale', id: e.id, tekst: e.title, dag: forste, slutt: sisteDag(e), sted: e.place || '', notat: e.notes || '', hvem: e.people.length === st.people.length ? [] : e.people.slice(), hele: e.all_day, gjentas: e.repeats, fra: e.all_day ? '12:00' : kl(e.start), til: e.all_day ? '13:00' : kl(e.end) }; tegn();
+    ark = { type: 'avtale', fortur: e.trip || null, foer: { title: e.title, people: e.people, repeats: !!e.repeats }, id: e.id, tekst: e.title, dag: forste, slutt: sisteDag(e), sted: e.place || '', notat: e.notes || '', hvem: e.people.length === st.people.length ? [] : e.people.slice(), hele: e.all_day, gjentas: e.repeats, fra: e.all_day ? '12:00' : kl(e.start), til: e.all_day ? '13:00' : kl(e.end) }; tegn();
   }
   // Et trykk viser avtalen. Valgene for å endre den kommer først når man ber om dem
   function visAvtale(e) { ark = { type: 'vis', e: e }; tegn(); }
@@ -797,14 +797,14 @@
   function lukk() { ark = null; tegn(); }
 
   // ---------- adresser: forslag mens man skriver, og reisetid ----------
-  function stedforslag(inp, sett) {
+  function stedforslag(inp, sett, valgt) {
     var boks = h('div', { 'class': 'stedene', role: 'listbox' }), vent = 0, nr = 0;
     function mal(l) {
       boks.innerHTML = '';
       l.forEach(function (x) {
         boks.appendChild(h('button', { role: 'option', onclick: function () {
           nr += 1; if (x.street) { inp.value = x.name + ' '; sett(inp.value); inp.focus(); sok(); return; }  // bare gata: skriv nummeret, så kommer resten
-          inp.value = x.text; sett(x.text); boks.innerHTML = '';
+          inp.value = x.text; sett(x.text); boks.innerHTML = ''; if (valgt) { valgt(); }
         } }, [h('b', { raa: x.name }), h('span', { raa: x.where })]));
       });
       var a = l.length && rot.querySelector('.ark'); if (a && boks.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom - 90) { a.scrollTop += inp.getBoundingClientRect().top - a.getBoundingClientRect().top - 16; }  // forslagene skal synes over tastaturet
@@ -826,15 +826,18 @@
   var MATE = { bil: 'med bil', sykkel: 'på sykkel', gange: 'til fots' }, KJORETOY = { buss: 'Buss', trikk: 'Trikk', bane: 'Bane', tog: 'Tog', bat: 'Båt', fly: 'Fly' };
   function varer(m) { return m < 60 ? m + ' min' : Math.floor(m / 60) + ' t ' + m % 60 + ' min'; }
   function reiseTekst(r, mate) {
-    if (r.legs) { return r.legs.map(function (l) { return (t_(KJORETOY[l.mode] || 'Buss') + ' ' + l.line).trim() + ' ' + kl(l.at); }).join(', ') + '. ' + t_('Framme kl. ' + kl(r.arrive)); }
+    if (r.legs) { return r.legs.map(function (l) { return (t_(KJORETOY[l.mode] || 'Buss') + ' ' + l.line).trim() + ' ' + t_('kl. ' + kl(l.at)); }).join(', ') + '. ' + t_('Framme kl. ' + kl(r.arrive)); }
     return 'Ca. ' + varer(r.min) + ' ' + MATE[mate || st.travel_mode] + ', ' + String(r.km).replace('.', ',') + ' km';
   }
-  // Under adressen på en avtale: tiden hvis den er kjent, ellers en lenke som regner den ut
+  // Under adressen på en avtale: tiden, som regnes ut av seg selv når avtalen åpnes
+  var provd = {};
   function reiseRad(e) {
-    if (!st.places_on || !e.place || e.private || e.all_day) { return null; }
-    var r = reise(e.place, null, e.start), b; if (r) { return r.legs ? h('span', { raa: reiseTekst(r) }) : h('span', { text: reiseTekst(r) }); }
-    b = h('button', { 'class': 'lenke', onclick: function () { b.disabled = true; b.textContent = t_('Regner ut …'); regnReise(e.place, st.travel_mode, function () { if (ark) { tegn(); } }, function (m) { b.disabled = false; b.textContent = t_('Regn ut reisetiden'); si(m, true); }, e.start); }, text: 'Regn ut reisetiden' }); return b;
+    if (!st.places_on || !e.place || e.private || e.all_day || Date.parse(e.start) < naa().getTime()) { return null; }
+    var mate = e.trip && e.trip.mode || st.travel_mode, r = reise(e.place, mate, e.start), k = stedNokkel(e.place) + '|' + e.start + '|' + mate; if (r) { return r.legs ? h('span', { raa: reiseTekst(r, mate) }) : h('span', { text: reiseTekst(r, mate) }); }
+    if (provd[k] === undefined) { provd[k] = null; regnReise(e.place, mate, function () { delete provd[k]; if (ark && ark.type === 'vis') { tegn(); } }, function (m) { provd[k] = mate === 'buss' ? m : ''; setTimeout(function () { delete provd[k]; }, 300000); if (ark && ark.type === 'vis') { tegn(); } }, e.start); }
+    return provd[k] === null ? h('span', { text: 'Regner ut …' }) : provd[k] ? h('span', { text: provd[k] }) : null;  // et sted som ikke finnes på kartet, er ikke noe å mase om
   }
+  function reisevalg(mate, velg) { return h('div', { 'class': 'valg' }, [['bil', 'Bil'], ['buss', 'Buss'], ['sykkel', 'Sykkel'], ['gange', 'Til fots']].map(function (m) { return h('button', { 'class': mate === m[0] ? 'paa' : '', 'aria-pressed': String(mate === m[0]), onclick: function () { velg(m[0]); }, text: m[1] }); })); }
   function regnReise(sted, mate, ferdig, feilet, start) {
     call('place/travel', { place: sted, mode: mate, start: start }).then(function (j) { if (mate === 'buss') { bussreiser[stedNokkel(sted) + '|' + start] = j.added; } ta(j); ferdig(j.added); }, function (x) { feilet(x.message); });
   }
@@ -843,8 +846,29 @@
     var a = ark, felt = h('div'), inp = h('input', { type: 'text', maxlength: 120, placeholder: 'For eksempel: Tannlege Alex fredag 14:30', 'aria-label': 'Hva skal skje?' }), feilen = h('p', { 'class': 'feiltekst', role: 'alert' });
     inp.value = a.tekst;
     var sted = h('input', { type: 'text', maxlength: 250, placeholder: 'Adresse eller sted', 'aria-label': 'Hvor?', autocomplete: 'off' }), notatet = h('textarea', { rows: 2, maxlength: 8000, placeholder: 'Beskrivelse, for eksempel hva som skal være med', 'aria-label': 'Beskrivelse' });
+    // Reisen regnes ut så snart stedet er klart. Endrer man tid, sted eller måte, regnes den ut på nytt
+    var reisen = h('div'), venter = 0;
+    if (!a.tur) { a.tur = { mate: a.fortur && a.fortur.mode || st.travel_mode, walk: a.fortur ? a.fortur.walk : null, paa: !a.id || !a.sted || !!a.fortur && a.fortur.walk !== null, sted: '', r: null, feil: '' }; }
+    function nyReise(bruk) {
+      var t = a.tur, s = a.sted.trim(), start = a.dag + 'T' + a.fra, merke = s + '|' + start + '|' + t.mate;
+      if (!st.places_on || !s || a.hele) { t.sted = ''; malReise(); return; }
+      if (t.sted === s && t.merke === merke && (t.r || t.regner)) { malReise(); return; }
+      function svar(r, feil) { if (t.merke !== merke) { return; } t.regner = false; t.r = r; t.feil = feil || ''; if (bruk || t.walk === null || t.mate === 'buss') { t.walk = r ? r.leave ? r.walk : Math.min(240, Math.ceil((r.min + 5) / 5) * 5) : null; } malReise(); if (bruk) { synlig(); } }
+      t.sted = s; t.merke = merke; t.r = null; t.feil = ''; t.regner = true; malReise();
+      var k = reise(s, t.mate, start); if (k) { svar(k); } else { regnReise(s, t.mate, svar, function (m) { svar(null, m); }, start); }
+    }
+    function synlig() { var x = rot.querySelector('.ark'), n = x ? reisen.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom + 90 : 0; if (n > 0) { x.scrollTop += n; } }  // over «Lagre», også på telefonen
+    var malReise = stille(function () {
+      var t = a.tur; reisen.innerHTML = ''; if (!t.sted || a.hele) { return; }
+      reisen.appendChild(h('div', { 'class': 'reise' }, [reisevalg(t.mate, function (m) { t.mate = m; nyReise(true); }),
+        t.regner ? h('p', { 'class': 'svak', text: 'Regner ut …' }) : t.feil ? h('p', { 'class': t.mate === 'buss' ? 'feiltekst' : 'svak', text: t.feil }) : t.r ? h('p', null, [t.r.legs ? h('b', { raa: reiseTekst(t.r, t.mate) }) : h('b', { text: reiseTekst(t.r, t.mate) }), h('span', { 'class': 'svak', text: ' hjemmefra' })]) : null,
+        t.r && t.walk !== null ? h('button', { 'class': 'bryter' + (t.paa ? ' paa' : ''), role: 'switch', 'aria-checked': String(t.paa), onclick: function () { t.paa = !t.paa; malReise(); } }, [h('span', { text: 'Minn oss på å gå kl. ' + kl(new Date(Date.parse(a.dag + 'T' + a.fra) - t.walk * 60000)) }), h('i')]) : null,
+        t.r ? h('p', { 'class': 'svak kart', text: t.r.legs ? 'Framme minst fem minutter før.' : 'Uten kø, med fem minutter ekstra. Kart: © OpenStreetMap, FOSSGIS.' }) : null]));
+    });
+    // Skriver man stedet selv, vent litt, så «Lagre» ikke flytter seg under fingeren
+    sted.addEventListener('change', function () { clearTimeout(venter); venter = setTimeout(function () { if (ark === a && a.tur.sted !== a.sted.trim()) { nyReise(true); } }, 400); });
     sted.value = a.sted; notatet.value = a.notat;
-    var forslagene = stedforslag(sted, function (v) { a.sted = v; }, function () { return a.sted; }); notatet.addEventListener('input', function () { a.notat = notatet.value; });
+    var forslagene = stedforslag(sted, function (v) { a.sted = v; a.tur.sted = ''; malReise(); }, function () { nyReise(true); }); notatet.addEventListener('input', function () { a.notat = notatet.value; });
     function flytt(dag) { var n = Math.round((dagfra(a.slutt) - dagfra(a.dag)) / 864e5); a.dag = dag; a.slutt = iso(pluss(dagfra(dag), n)); }  // like lang som før
     var mal = stille(function () {
       felt.innerHTML = '';
@@ -862,12 +886,13 @@
         return h('button', { 'class': a.dag === iso(d) ? 'paa' : '', onclick: function () { flytt(iso(d)); mal(); }, text: nr === 0 ? 'I dag' : nr === 1 ? 'I morgen' : stor(DAGER[d.getDay()]) });
       }).concat([f])));
       var fra = h('input', { type: 'time', 'class': 'liten', 'aria-label': 'Fra', value: a.fra }), til = h('input', { type: 'time', 'class': 'liten', 'aria-label': 'Til', value: a.til });
-      fra.addEventListener('change', function () { if (fra.value) { a.fra = fra.value; if (a.til <= a.fra && a.slutt === a.dag) { a.til = timeEtter(a.fra); til.value = a.til; } } });
+      fra.addEventListener('change', function () { if (fra.value) { a.fra = fra.value; if (a.til <= a.fra && a.slutt === a.dag) { a.til = timeEtter(a.fra); til.value = a.til; } if (a.tur.sted) { nyReise(false); } } });
       til.addEventListener('change', function () { if (!til.value) { return; } a.til = til.value;
         if (a.slutt === a.dag && a.til < a.fra) { a.slutt = iso(pluss(dagfra(a.dag), 1)); a.natt = true; mal(); } else if (a.natt && a.til > a.fra) { a.slutt = a.dag; a.natt = false; mal(); } });
       var siste = h('input', { type: 'date', 'class': 'liten', 'aria-label': 'Siste dag', value: a.slutt, min: a.dag });
       siste.addEventListener('change', function () { if (siste.value) { a.slutt = siste.value < a.dag ? a.dag : siste.value; a.natt = false; mal(); } });
       felt.appendChild(h('div', { 'class': 'valg' }, (a.hele ? [h('span', { 'class': 'mellom', text: 'til og med' }), siste] : [fra, h('span', { 'class': 'mellom', text: 'til' }), til].concat(a.slutt !== a.dag ? [siste] : [])).concat([h('button', { 'class': a.hele ? 'paa' : '', 'aria-pressed': String(a.hele), onclick: function () { a.hele = !a.hele; if (!a.hele) { a.slutt = a.dag; if (a.til <= a.fra) { a.til = timeEtter(a.fra); } } mal(); }, text: 'Hele dagen' })])));
+      if (a.tur.sted || a.hele) { nyReise(false); } else if (a.sted && a.id) { nyReise(false); }
     });
     inp.addEventListener('input', function () {
       a.tekst = inp.value; feilen.textContent = '';
@@ -881,12 +906,13 @@
     function lagre() {
       var tittel = a.id ? a.tekst.trim() : tolk(a.tekst).tittel;
       if (!tittel) { feilen.textContent = t_('Skriv hva som skal skje.'); inp.focus(); return; }
-      ark = null; gjor('event', { id: a.id || null, title: tittel, date: a.dag, last: a.slutt, all_day: a.hele, start: a.fra, end: a.til, people: a.hvem, place: a.sted, notes: a.notat }, a.id ? 'Avtalen er lagret.' : tittel + ' er lagt i kalenderen.', a);
+      var t = a.tur, vei = t.sted && t.sted === a.sted.trim() && !a.hele ? { mode: t.mate, walk: t.paa && !t.regner ? t.walk : null, auto: t.paa && !!t.regner, before: a.foer || null } : null;
+      ark = null; gjor('event', { trip: vei, id: a.id || null, title: tittel, date: a.dag, last: a.slutt, all_day: a.hele, start: a.fra, end: a.til, people: a.hvem, place: a.sted, notes: a.notat }, a.id ? 'Avtalen er lagret.' : tittel + ' er lagt i kalenderen.', a);
     }
     [inp, sted].forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { lagre(); } }); });
     mal();
     return bakgrunn([h('h2', { 'class': 'stor', text: a.id ? 'Endre avtale' : 'Ny avtale' }), a.gjentas ? h('p', { 'class': 'svak', text: 'Avtalen gjentas. Endringen gjelder bare denne dagen.' }) : null, h('div', { 'class': 'felt' }, [inp]), feilen, felt,
-      h('div', { 'class': 'felt' }, [sted]), forslagene, h('div', { 'class': 'felt' }, [notatet]),
+      h('div', { 'class': 'felt' }, [sted]), forslagene, reisen, h('div', { 'class': 'felt' }, [notatet]),
       h('div', { 'class': 'rad fast' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: 'Lagre' }), h('button', { 'class': 'knapp', onclick: lukk, text: 'Avbryt' }),
         a.id ? h('button', { 'class': 'knapp', onclick: function () { ark = null; gjor('event/delete', { id: a.id }, 'Avtalen er fjernet.'); }, text: 'Fjern avtalen' }) : null])]);
   }
@@ -1026,7 +1052,7 @@
 
   // Det draktene bygger med
   T = {
-    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, viktigst: viktigst, gleder: gleder, borte: borte, reise: reise, regnReise: regnReise, reiseTekst: reiseTekst, omDager: omDager, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
+    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, viktigst: viktigst, gleder: gleder, borte: borte, reise: reise, regnReise: regnReise, reisevalg: reisevalg, reiseTekst: reiseTekst, omDager: omDager, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, fjernMiddag: fjernMiddag, ryddVarer: ryddVarer, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,

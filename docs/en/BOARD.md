@@ -173,7 +173,7 @@ Twenty minutes before, the countdown appears on the board. When ten minutes are 
 
 Start typing in the field **Address or place** on an event, and suggestions appear as you type. You can write the number first or last. If you choose only a street, add the number afterwards.
 
-Tap the event and **Work out the travel time**, or **Set up the trip**. The board shows how long it takes from home by car, by bike or on foot, and suggests when to leave, with five extra minutes. The time does not include traffic. If you choose **Bus**, you see which departure to take to arrive five minutes early.
+When the place is chosen, the board works out the travel time by itself. Choose **Car**, **Bus**, **Bike** or **On foot**, and leave **Remind us to leave** on if you want a countdown. Everything can be changed later under **Set up the trip**. The board shows how long it takes from home by car, by bike or on foot, and suggests when to leave, with five extra minutes. The time does not include traffic. If you choose **Bus**, you see which departure to take to arrive five minutes early.
 
 The search goes to Entur in Norway and [Transitous](https://transitous.org/sources) in other countries. Travel time comes from [FOSSGIS](https://routing.openstreetmap.de/about.html), with maps from [OpenStreetMap](https://www.openstreetmap.org/copyright). If something is wrong on the map, you can [fix it there](https://www.openstreetmap.org/fixthemap). They get what you type in the address field, roughly where you live, and the address you are going to, but not what the event is called or who it is for. All of it can be turned off under **Parents → Time to leave**.
 

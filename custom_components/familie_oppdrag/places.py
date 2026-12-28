@@ -75,6 +75,12 @@ def key(place: Any) -> str:
     return clean(place, 250).casefold()
 
 
+def fits(text: str, hit: dict[str, Any]) -> bool:
+    """Er treffet stedet som står i avtalen? «Hos Ella» og «Rom 204» skal ikke bli en tilfeldig gate."""
+    ask, name, full = (set(re.findall(r"\w+", str(x).casefold())) for x in (text, hit["name"], hit["text"]))
+    return bool(ask) and (ask <= full or bool(name) and name <= ask)
+
+
 def route(mode: str, home: tuple[float, float], to: dict[str, Any], via: tuple[float, float] | None = None) -> tuple[str, str, dict[str, Any]]:
     """Der man drar fra, rundes av til rundt hundre meter. Skal man innom et sted på veien, som hjemme for å hente barna, er det med."""
     points = ";".join([f"{lon:.3f},{lat:.3f}" for lat, lon in (home, *([via] if via else []))] + [f"{to['lon']},{to['lat']}"])

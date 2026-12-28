@@ -1352,7 +1352,6 @@
  "Barnet er ikke her": "Barnet er ikke her",
  "Kommer i dag": "Kommer i dag",
  "Regner ut …": "Regner ud …",
- "Regn ut reisetiden": "Regn rejsetiden ud",
  "Ca. {0} min {1}, {2} km": "Ca. {0} min {1}, {2} km",
  "Ca. {0} t {1} min {2}, {3} km": "Ca. {0} t {1} min {2}, {3} km",
  "med bil": "i bil",
@@ -1416,5 +1415,10 @@
  "Tog {0} kl. {1} fra {2}.": "Tog {0} kl. {1} fra {2}.",
  "Båt {0} kl. {1} fra {2}.": "Færge {0} kl. {1} fra {2}.",
  "Buss": "Bus",
- "Tog": "Tog"
+ "Tog": "Tog",
+ "Ingen buss eller bane er framme til kl. {0}.": "Ingen bus eller metro er fremme til kl. {0}.",
+ "Minn oss på å gå kl. {0}": "Mind os om at gå kl. {0}",
+ "hjemmefra": "hjemmefra",
+ "Framme minst fem minutter før.": "Fremme mindst fem minutter før.",
+ "Uten kø, med fem minutter ekstra. Kart: © OpenStreetMap, FOSSGIS.": "Uden kø, med fem minutter ekstra. Kort: © OpenStreetMap, FOSSGIS."
 }

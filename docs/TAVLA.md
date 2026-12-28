@@ -174,7 +174,7 @@ Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen,
 
 Begynn å skrive i feltet **Adresse eller sted** på en avtale, så kommer forslagene mens dere skriver. Dere kan skrive nummeret først eller sist. Velger dere bare en gate, skriver dere nummeret etterpå.
 
-Trykk på avtalen og **Regn ut reisetiden**, eller **Sett opp turen**. Tavla viser hvor lang tid det tar hjemmefra med bil, på sykkel eller til fots, og foreslår når dere må gå, med fem minutter ekstra. Tiden er uten kø. Velger dere **Buss**, ser dere hvilken avgang dere må ta for å være framme fem minutter før.
+Når stedet er valgt, regner tavla ut reisetiden av seg selv. Velg **Bil**, **Buss**, **Sykkel** eller **Til fots**, og la **Minn oss på å gå** stå på hvis dere vil ha nedtelling. Alt kan endres senere under **Sett opp turen**. Tavla viser hvor lang tid det tar hjemmefra med bil, på sykkel eller til fots, og foreslår når dere må gå, med fem minutter ekstra. Tiden er uten kø. Velger dere **Buss**, ser dere hvilken avgang dere må ta for å være framme fem minutter før.
 
 Søket går til Entur i Norge og [Transitous](https://transitous.org/sources) i andre land. Reisetiden kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html), med kart fra [OpenStreetMap](https://www.openstreetmap.org/copyright). Er noe feil på kartet, kan det [rettes der](https://www.openstreetmap.org/fixthemap). De får det dere skriver i adressefeltet, omtrent hvor dere bor, og adressen dere skal til, men ikke hva avtalen heter eller hvem den gjelder. Alt kan slås av under **Foreldre → Ut døra**.
 

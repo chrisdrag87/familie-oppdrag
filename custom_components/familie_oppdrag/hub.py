@@ -292,8 +292,8 @@ class Hub:
         if known is None or known.get("home") != home:
             hit = self._found.get(key)
             for text in dict.fromkeys((str(place), str(place).split(",")[0])):  # «Idrettsparken, bane 2» finnes som «Idrettsparken»
-                if hit is None and (found := await self._place_search(text)):
-                    hit = self._found[places.key(found[0]["text"])]
+                if hit is None:
+                    hit = next((x for f in await self._place_search(text) if places.fits(text, x := self._found[places.key(f["text"])])), None)
             if hit is None:
                 raise EngineError("ukjent_sted", "Fant ikke stedet. Skriv adressen, og velg et av forslagene.")
             known = {"name": hit["text"], "lat": hit["lat"], "lon": hit["lon"], "home": home}
@@ -327,12 +327,18 @@ class Hub:
         home = (self.hass.config.latitude, self.hass.config.longitude)
         if mode == "buss":
             try:
-                at = datetime.fromisoformat(str(start)).astimezone(dt_util.now().tzinfo)
+                at = datetime.fromisoformat(str(start))
+                at = at.astimezone(dt_util.now().tzinfo) if at.tzinfo else at.replace(tzinfo=dt_util.now().tzinfo)
             except ValueError as err:
                 raise EngineError("ugyldig_tid", "Sjekk tiden.") from err
             while at < dt_util.now():  # turen gjelder hver uke, så den neste er like god
                 at += timedelta(days=7)
-            ride = await self._cached(f"reise-{key}-{at.isoformat()}", 1800, lambda: self._ride(home, known, at - timedelta(minutes=places.MARGIN)))
+            try:
+                ride = await self._cached(f"reise-{key}-{at.isoformat()}", 1800, lambda: self._ride(home, known, at - timedelta(minutes=places.MARGIN)))
+            except EngineError as err:
+                if err.code != "ingen_reise":
+                    raise
+                raise EngineError("ingen_reise", f"Ingen buss eller bane er framme til kl. {at.strftime('%H:%M')}.") from err
             return {"mode": mode, "name": known["name"], **ride, "walk": places.before_start(ride["leave"], at)}
         if mode not in known:
             known = {**known, mode: await self._drive_time(mode, home, known)}
@@ -379,7 +385,7 @@ class Hub:
         if here is None:
             raise EngineError("ukjent_posisjon", f"Home Assistant vet ikke hvor telefonen til {person['name']} er.")
         _, to = await self._spot(e["place"])
-        start, now, mode = datetime.fromisoformat(e["start"]), dt_util.now(), self.board.drive["mode"]
+        start, now, mode = datetime.fromisoformat(e["start"]), dt_util.now(), (e.get("trip") or {}).get("mode") or self.board.drive["mode"]
         home = (self.hass.config.latitude, self.hass.config.longitude)
         fetch = person["id"] not in e["people"] and places.meters(here, home) > places.THERE  # sjåføren henter barna hjemme først
         if places.meters(here, (to["lat"], to["lon"])) < places.THERE:
@@ -594,6 +600,17 @@ class Hub:
         await self._change(self._calendar(entity).async_create_event(**data), "lagre avtalen")
         if old:
             await self._remove(*old)
+        way = body.get("trip")
+        if isinstance(way, dict) and event["place"] and not event["all_day"]:
+            walk = way.get("walk")
+            if walk is None and way.get("auto"):  # lagret før svaret var kommet
+                try:
+                    walk = (await self._travel(event["place"], str(way.get("mode")), event["start"]))["walk"]
+                except EngineError:
+                    walk = None
+            async with self._lock:
+                trips.set_way(self.board, event, walk, way.get("mode"), way.get("before"))
+                await self.save()
 
     async def delete_event(self, ident: Any) -> None:
         await self._remove(*self._parse_id(ident))
@@ -1404,7 +1421,7 @@ class Hub:
                          }}
         self._told_leaving[key] = (e, phones)
         for phone in phones:
-            await self.mgr.tell_phones([phone], {**data, "data": {**data["data"], "actions": [{"action": f"FO_GATT_{key}", "title": "Vi har gått"}, *self._way(phone, e, self.board.drive["mode"])]}})
+            await self.mgr.tell_phones([phone], {**data, "data": {**data["data"], "actions": [{"action": f"FO_GATT_{key}", "title": "Vi har gått"}, *self._way(phone, e, t.get("mode") or self.board.drive["mode"])]}})
 
     async def left(self, key: str) -> None:
         """«Vi har gått», trykket i varselet."""

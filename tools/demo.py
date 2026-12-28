@@ -328,6 +328,8 @@ def save_event(b) -> None:
         MINE.pop(b["id"], None)
     key = f"ny-{len(MINE) + len(GONE)}"
     MINE[key] = {"id": key, **event}
+    if b.get("trip"):
+        trips.set_way(BOARD, event, b["trip"].get("walk"), b["trip"].get("mode"), b["trip"].get("before"))
 
 
 def drop_event(b) -> None:

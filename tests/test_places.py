@@ -97,3 +97,30 @@ def test_who_is_located_and_when():
     assert b.drive["locate_who"] == [dad]
     trips.set_settings(b, {"locate": 17})
     assert b.drive["locate"] is None and due(e, "12:59", "13:00") == []
+
+
+def test_only_the_place_that_was_written():
+    hit = lambda name, where="7072 Trondheim": {"name": name, "text": f"{name}, {where}"}  # noqa: E731
+    for text, name in (("Trondheim torg", "Trondheim Torg"), ("Storgata 36, 7072 Trondheim, Norge", "Storgata 36"), ("Hallen", "Hallen"), ("Storgata 36", "Storgata 36")):
+        assert places.fits(text, hit(name)), text
+    for text, name in (("Hos Ella", "Ellas kafé"), ("Rom 204", "Romveien 204"), ("", "Hallen"), ("Møterom 3", "Møllevegen 3")):
+        assert not places.fits(text, hit(name)), text
+
+
+def test_travel_is_chosen_with_the_event():
+    board = importlib.import_module("fo_board.board")
+    trips = importlib.import_module("fo_board.trips")
+    b = board.Board()
+    mum = b.save_person({"name": "Mamma"})["id"]
+    e = {"title": "Tannlege", "people": [mum], "start": at("14:00").isoformat(), "end": at("15:00").isoformat(), "place": "Storgata 12"}
+    trips.set_way(b, e, 40, "buss")
+    got = trips.add(b, [e], [])[0]["trip"]
+    assert got["mode"] == "buss" and got["leave"][11:16] == "13:20"
+    trips.save(b, {**e, "walk": 40, "bring": ["Kort"], "usual": {"who": mum}})
+    assert b.trips[trips.activity(e)]["mode"] == "buss"  # står når noe annet endres
+    new = {**e, "title": "Tannlegen"}
+    trips.set_way(b, new, None, "bil", {"title": "Tannlege", "people": [mum], "repeats": False})
+    assert list(b.trips) == [trips.activity(new)]
+    assert b.trips[trips.activity(new)] == {"walk": None, "bring": ["Kort"], "need": None, "usual": {"who": mum}, "mode": "bil"}
+    trips.save(b, {**new, "walk": None, "bring": [], "usual": None, "need": None, "mode": None})
+    assert not b.trips

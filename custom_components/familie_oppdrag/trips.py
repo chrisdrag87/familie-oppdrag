@@ -23,6 +23,7 @@ AFTER = 10  # så lenge står «nå må dere gå» på tavla
 WET = ("rain", "pour", "snow", "hail", "lightning-rainy")
 SETTINGS: dict[str, Any] = {"auto": False, "remind": True, "time": "20:00", "sent": None, "lead": 20, "light": None, "speaker": None, "phone": None, "places": True, "mode": "bil",
                             "locate": None, "locate_who": [], "maps": "egen"}
+WAYS = ("bil", "buss", "sykkel", "gange")
 LOCATE = (30, 60, 90, 120)  # så lenge før avtalen sjekkes det hvor telefonen er
 
 
@@ -82,10 +83,21 @@ def save(board: Board, body: dict[str, Any]) -> None:
         item["usual"] = usual
         if item["usual"] != old.get("usual"):
             board.drivers.pop(occasion(body), None)
-    if item["walk"] is not None or item["bring"] or item["need"] is not None or item["usual"]:
+    item["mode"] = body["mode"] if body.get("mode") in WAYS else None if "mode" in body else old.get("mode")
+    if item["walk"] is not None or item["bring"] or item["need"] is not None or item["usual"] or item["mode"]:
         board.trips[key] = item
     while len(board.trips) > MAX_KNOWN:
         del board.trips[next(iter(board.trips))]
+
+
+def set_way(board: Board, event: dict[str, Any], walk: Any, mode: Any, before: Any = None) -> None:
+    """Det som ble valgt da avtalen ble laget: når dere må gå, og hvordan. Sjåfør og ting som skal med, står som før, også når avtalen får et nytt navn."""
+    _check(event)
+    old = activity(before) if isinstance(before, dict) and isinstance(before.get("people"), list) else activity(event)
+    known = board.trips.get(activity(event)) or board.trips.get(old) or {}
+    if old != activity(event) and before and not before.get("repeats"):
+        board.trips.pop(old, None)
+    save(board, {**event, "walk": walk, "mode": mode, "bring": known.get("bring") or [], "need": known.get("need"), "usual": known.get("usual") or None})
 
 
 def _driver(board: Board, who: Any, name: Any) -> dict[str, Any] | None:
@@ -128,7 +140,7 @@ def set_settings(board: Board, body: dict[str, Any]) -> None:
     at = B._clock(body.get("time") or "20:00")
     board.drive = {"auto": bool(body.get("auto")), "remind": bool(body.get("remind")), "time": at, "sent": board.drive["sent"] if at == board.drive["time"] else None,  # et nytt klokkeslett gjelder samme kveld
                    "lead": max(5, _minutes(body.get("lead") or 20, 90)), "light": entity(body.get("light"), "light"), "speaker": entity(body.get("speaker"), "media_player"), "phone": body.get("phone") if body.get("phone") in ("snart", "naa", "begge") else None,
-                   "places": body.get("places") is not False, "mode": body.get("mode") if body.get("mode") in ("bil", "buss", "sykkel", "gange") else "bil",
+                   "places": body.get("places") is not False, "mode": body.get("mode") if body.get("mode") in WAYS else "bil",
                    "locate": body.get("locate") if body.get("locate") in LOCATE else None, "locate_who": [p["id"] for p in board.people if p["id"] in (body.get("locate_who") or [])], "maps": body.get("maps") if body.get("maps") in ("egen", "google", "waze") else "egen"}
 
 
@@ -174,7 +186,7 @@ def add(board: Board, events: list[dict[str, Any]], hours: list[dict[str, Any]])
         need = bool(need or who in names or who == "other") and who != "none"
         walk = known.get("walk")
         usual = known.get("usual") if (known.get("usual") or {}).get("who") in (*names, "self", "other", "none") else None
-        trip: dict[str, Any] = {"need": need, "who": who, "name": names.get(who) or driver.get("name"), "usual": bool(usual), "always": usual, "walk": walk}
+        trip: dict[str, Any] = {"need": need, "who": who, "name": names.get(who) or driver.get("name"), "usual": bool(usual), "always": usual, "walk": walk, "mode": known.get("mode")}
         done = board.done.get(start.date().isoformat(), [])
         bring = [{"id": token(activity(e) + "+" + x), "text": x} for x in known.get("bring") or []]
         trip["bring"] = [{**b, "done": b["id"] in done} for b in bring]
