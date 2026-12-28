@@ -9,6 +9,7 @@
 - **Recipes.** Paste the link to a recipe, and it sits on the dinner. Choose the number of servings, add the items to the shopping list, and cook one step at a time in large text, with a timer. You can also paste the text. [How it works](docs/en/BOARD.md#recipes).
 - **The house keeps an eye out.** The chore appears by itself when the dishwasher, washing machine or tumble dryer is done, when the bins go out, or when another sensor says so. Without a sensor, you put it out yourselves with two taps. Whoever is first gets it. [How it works](docs/en/BOARD.md#the-house-keeps-an-eye-out).
 - **A photo of the chore**, if you want one. Off by default, and turned on for one chore at a time. The photo can be taken on the board, comes in the notification, and is deleted when you have answered. [How it works](docs/en/BOARD.md#a-photo-of-the-chore).
+- **Easier to get the board up.** It opens without a login on your home network when you set up from scratch. You can untick it, and existing setups are not changed. [About security](docs/en/SECURITY.md#the-family-board).
 - **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md).
 - **Upgrading:** nothing changes until you tap an event or choose the new look.
 

@@ -7,11 +7,13 @@
         "data": {
           "child_name": "Barnets fornavn",
           "adults": "Hvem barnet kan spørre",
-          "screen_time": "Barnet har skjermtid"
+          "screen_time": "Barnet har skjermtid",
+          "open_at_home": "Tavla åpnes uten innlogging hjemme"
         },
         "data_description": {
           "adults": "For eksempel «Mamma, Pappa». Vises på barnesiden. Tomt felt gir «en voksen».",
-          "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere."
+          "screen_time": "Er den av, gir oppdrag bare penger. Kan slås på senere.",
+          "open_at_home": "Gjør det enkelt på nettbrett og TV. Alle på nettverket hjemme kan da se kalenderen og endre på tavla. Foreldre krever PIN, og utenfra kreves alltid innlogging. Kan slås av senere."
         }
       },
       "enheter": {
@@ -70,7 +72,7 @@
           "private_calendars": "Tidspunktet vises, men ikke hva det gjelder. Kalenderen må også være valgt over.",
           "weather": "Tomt felt bruker det første været som finnes.",
           "shopping_list": "Tomt felt gir tavla en egen liste.",
-          "open_at_home": "Alle på nettverket hjemme kan da se kalenderen og endre på tavla. Bruk den bare når nettbrettet ikke kan logge inn. Foreldre krever PIN uansett.",
+          "open_at_home": "Alle på nettverket hjemme kan da se kalenderen og endre på tavla. Foreldre krever PIN, og utenfra kreves alltid innlogging. Slå den av hvis andre bruker nettverket deres.",
           "waste_calendars": "Tomt felt bruker kalenderne fra Waste Collection Schedule, hvis dere har den. Tømmedager kan også legges inn på tavla, under Foreldre."
         }
       },

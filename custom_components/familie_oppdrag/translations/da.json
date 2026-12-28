@@ -7,11 +7,13 @@
         "data": {
           "child_name": "Barnets fornavn",
           "adults": "Hvem barnet kan spørge",
-          "screen_time": "Barnet har skærmtid"
+          "screen_time": "Barnet har skærmtid",
+          "open_at_home": "Tavlen åbnes uden login hjemme"
         },
         "data_description": {
           "adults": "For eksempel »Mor, Far«. Vises på barnets side. Et tomt felt giver »en voksen«.",
-          "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere."
+          "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere.",
+          "open_at_home": "Gør det nemt på tablets og tv. Alle på netværket hjemme kan så se kalenderen og ændre på tavlen. Forældre kræver PIN, og udefra kræves der altid login. Kan slås fra senere."
         }
       },
       "enheter": {
@@ -70,7 +72,7 @@
           "private_calendars": "Tidspunktet vises, men ikke hvad det handler om. Kalenderen skal også være valgt ovenfor.",
           "weather": "Et tomt felt bruger det første vejr, der findes.",
           "shopping_list": "Et tomt felt giver tavlen sin egen liste.",
-          "open_at_home": "Alle på netværket hjemme kan så se kalenderen og ændre på tavlen. Brug den kun, når tabletten ikke kan logge ind. Forældre kræver PIN under alle omstændigheder.",
+          "open_at_home": "Alle på netværket hjemme kan så se kalenderen og ændre på tavlen. Forældre kræver PIN, og udefra kræves der altid login. Slå den fra, hvis andre bruger jeres netværk.",
           "waste_calendars": "Et tomt felt bruger kalenderne fra Waste Collection Schedule, hvis I har den. Skraldedage kan også lægges ind på tavlen under Forældre."
         }
       },

@@ -12,7 +12,7 @@ http://homeassistant.local:8123/tavla
 
 Du finner adressen din, med en QR-kode du kan skanne, under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Adressen til tavla**.
 
-**Skal den åpnes uten innlogging?** Gamle nettbrett får ofte ikke vist innloggingen til Home Assistant. Slå da på **Åpen uten innlogging hjemme** under **Familietavla**. Da kan alle på nettverket deres se kalenderen, også adresser og beskrivelser, og endre det som ikke krever PIN. Den virker aldri uten innlogging utenfra. [Les mer om sikkerhet](SIKKERHET.md#familietavla).
+**Innlogging:** tavla åpnes rett opp på nettverket hjemme, hvis du lot krysset stå da du satte opp Familie-oppdrag. Spør den om innlogging, slår du på **Åpen uten innlogging hjemme** under **tannhjulet → Familietavla**. Alle på nettverket deres kan da se kalenderen, også adresser og beskrivelser, og endre det som ikke krever PIN. Utenfra kreves alltid innlogging. [Les mer om sikkerhet](SIKKERHET.md#familietavla).
 
 ## iPad
 

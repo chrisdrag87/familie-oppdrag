@@ -24,12 +24,16 @@ Utenfra kreves en innlogget Home Assistant-bruker. Det gjelder både Nabu Casa o
 
 ## Familietavla
 
-Tavla krever innlogging i Home Assistant. Du kan slå på **Åpen uten innlogging hjemme**, for nettbrett som ikke får logget inn. Da gjelder dette:
+Når du setter opp Familie-oppdrag, er det krysset av for at **tavla åpnes uten innlogging hjemme**. Det gjør det enkelt på nettbrett og TV. Du kan ta bort krysset der, eller slå det av senere under **tannhjulet → Familietavla**. Har du oppgradert fra 0.7 eller eldre, beholder du det du hadde.
+
+Slå det av hvis andre enn familien bruker nettverket, for eksempel i bofellesskap eller når gjester får passordet til wifi. Når det er på, gjelder dette:
 
 - Alle på nettverket deres kan se avtaler med adresse og beskrivelse, bilder, beskjeder og hvem som er hjemme.
 - De kan også legge til, endre og fjerne avtaler, middager og varer.
 - Alt under **Foreldre** krever fortsatt PIN.
 - Utenfra kreves innlogging uansett.
+- Tavla svarer bare på IP-adresser, navn på hjemmenettet (for eksempel `homeassistant.local`) og adressene Home Assistant er satt opp med. Bruker du et annet navn, legg det inn under **Innstillinger → System → Nettverk**.
+- Kommer besøkende gjennom en proxy som ikke forteller hvem de er, kreves innlogging.
 
 Foreldre med PIN kan velge hvilke av kalenderne i Home Assistant som vises. Kalendere som er satt til å bare vise «Opptatt», sendes til tavla uten tittel, sted og beskrivelse. Nettleseren får dem aldri.
 

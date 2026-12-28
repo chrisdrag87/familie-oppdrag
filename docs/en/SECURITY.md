@@ -24,12 +24,16 @@ From outside, a logged-in Home Assistant user is required. That applies to both 
 
 ## The family board
 
-The board needs a Home Assistant login. You can turn on **Open without login at home**, for tablets that cannot log in. Then this applies:
+When you set up Familie-oppdrag, **the board opens without login at home** is ticked. It makes things easy on tablets and TVs. You can untick it there, or turn it off later under **the gear → Family board**. If you upgraded from 0.7 or earlier, you keep what you had.
+
+Turn it off if others than the family use the network, for example in shared housing or when guests get the wifi password. When it is on, this applies:
 
 - Everyone on your network can see events with address and description, photos, messages and who is home.
 - They can also add, change and remove events, dinners and shopping items.
 - Everything under **Parents** still needs the PIN.
 - From outside, a login is always required.
+- The board only answers to IP addresses, names on the home network (for example `homeassistant.local`) and the addresses Home Assistant is set up with. If you use another name, add it under **Settings → System → Network**.
+- If visitors come through a proxy that does not say who they are, a login is required.
 
 Parents with the PIN can choose which of the calendars in Home Assistant are shown. Calendars set to only show "Busy" are sent to the board without title, place and description. The browser never gets them.
 

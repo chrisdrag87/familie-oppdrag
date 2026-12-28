@@ -21,6 +21,7 @@ from homeassistant.util.network import is_local
 from . import groceries
 from .const import DOMAIN, VERSION
 from .engine import EngineError
+from .home import hides_sender, own_host
 from .pin import make_record, valid_format
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +42,11 @@ def from_home(hass: HomeAssistant, request) -> bool:
         return is_local(ip_address(request.remote or ""))
     except ValueError:
         return False
+
+
+def open_board(hass: HomeAssistant, hub, request) -> bool:
+    """Kan tavla vises uten innlogging her? Den har kalenderen, så kravene er strengere enn for barnesiden."""
+    return hub.open_at_home and from_home(hass, request) and not hides_sender(request.headers) and own_host(request.url.host, (hass.config.internal_url, hass.config.external_url))
 
 
 class BarnView(HomeAssistantView):
@@ -163,7 +169,7 @@ class ShortView(HomeAssistantView):
 
     async def get(self, request) -> web.StreamResponse:
         hub = self.hass.data.get(DOMAIN, {}).get("hub")
-        if hub is None or not (hub.open_at_home and from_home(self.hass, request)):
+        if hub is None or not open_board(self.hass, hub, request):
             raise web.HTTPFound("/familietavla")
         page = await self.hass.async_add_executor_job((Path(__file__).parent / "frontend/tavle.html").read_text, "utf-8")
         page = page.replace("<head>", f'<head>\n<base href="/familie_oppdrag_static/">\n<script>window.VERSJON = "{VERSION}";</script>', 1)
@@ -231,7 +237,7 @@ class BoardView(HomeAssistantView):
         hub, mgr = self.hass.data.get(DOMAIN, {}).get("hub"), get_manager(self.hass)
         if hub is None or mgr is None:
             return self._no("ikke_klar", "Home Assistant starter. Prøver igjen straks.", HTTPStatus.SERVICE_UNAVAILABLE)
-        if not request.get(KEY_AUTHENTICATED) and not (hub.open_at_home and from_home(self.hass, request)):
+        if not request.get(KEY_AUTHENTICATED) and not open_board(self.hass, hub, request):
             return self._no("logg_inn", "Åpne tavla i Home Assistant, og logg inn.", HTTPStatus.UNAUTHORIZED)
         try:
             return await fn(hub, mgr)

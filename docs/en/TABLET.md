@@ -12,7 +12,7 @@ http://homeassistant.local:8123/family
 
 You find your own address, with a QR code to scan, under **Settings → Devices & services → Familie-oppdrag → the gear → Address of the board**.
 
-**Should it open without a login?** Old tablets often cannot show the Home Assistant login. In that case, turn on **Open without login at home** under **Family board**. Everyone on your network can then see the calendar, including addresses and descriptions, and change what does not need the PIN. It never works without a login from outside. [Read more about security](SECURITY.md#the-family-board).
+**Login:** the board opens straight away on your home network, if you left the box ticked when you set up Familie-oppdrag. If it asks for a login, turn on **Open without login at home** under **the gear → Family board**. Everyone on your network can then see the calendar, including addresses and descriptions, and change what does not need the PIN. From outside, a login is always required. [Read more about security](SECURITY.md#the-family-board).
 
 ## iPad
 

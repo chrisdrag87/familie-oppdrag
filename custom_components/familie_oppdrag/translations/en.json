@@ -7,11 +7,13 @@
         "data": {
           "child_name": "The child's first name",
           "adults": "Who the child can ask",
-          "screen_time": "The child has screen time"
+          "screen_time": "The child has screen time",
+          "open_at_home": "The board opens without login at home"
         },
         "data_description": {
           "adults": "For example \"Mum, Dad\". Shown on the child's page. Leave empty for \"an adult\".",
-          "screen_time": "When off, chores only give money. Can be turned on later."
+          "screen_time": "When off, chores only give money. Can be turned on later.",
+          "open_at_home": "Makes it easy on tablets and TVs. Anyone on your home network can then see the calendar and change the board. The parents tab needs the PIN, and a login is always required from outside. Can be turned off later."
         }
       },
       "enheter": {
@@ -70,7 +72,7 @@
           "private_calendars": "The time is shown, but not what it is about. The calendar must also be selected above.",
           "weather": "Leave empty to use the first weather entity found.",
           "shopping_list": "Leave empty to give the board its own list.",
-          "open_at_home": "Anyone on your home network can then see the calendar and change the board. Only use it when the tablet cannot log in. The parents tab always needs the PIN.",
+          "open_at_home": "Anyone on your home network can then see the calendar and change the board. The parents tab needs the PIN, and a login is always required from outside. Turn it off if others use your network.",
           "waste_calendars": "Leave empty to use the calendars from Waste Collection Schedule, if you have it. Collection days can also be added on the board, under Parents."
         }
       },

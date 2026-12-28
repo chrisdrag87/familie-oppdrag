@@ -66,6 +66,7 @@ class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_CHILD): str,
             vol.Optional(CONF_ADULTS): str,
             vol.Required(CONF_SCREEN_TIME, default=True): BooleanSelector(),
+            vol.Required(CONF_OPEN, default=True): BooleanSelector(),
         }))
 
     async def async_step_enheter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -84,7 +85,7 @@ class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
             data={CONF_NAME: KINDS[k], CONF_KIND: k, CONF_FREE: True}, subentry_type=SUBENTRY_SCREEN, title=KINDS[k], unique_id=None,
         ) for k in kinds or []]
         return self.async_create_entry(
-            title="Familie-oppdrag", data={}, options={CONF_ADULTS: self._input.get(CONF_ADULTS, ""), CONF_BOARD: True, CONF_LANGUAGE: AUTO},
+            title="Familie-oppdrag", data={}, options={CONF_ADULTS: self._input.get(CONF_ADULTS, ""), CONF_BOARD: True, CONF_OPEN: self._input.get(CONF_OPEN, False), CONF_LANGUAGE: AUTO},
             subentries=[ConfigSubentryData(
                 data={CONF_CHILD: name, **start_amounts(self.hass.config.currency), **child}, subentry_type=SUBENTRY_CHILD, title=name, unique_id=FIRST_CHILD), *screens])
 

@@ -9,6 +9,7 @@
 - **Oppskrifter.** Lim inn lenken fra for eksempel Matprat, Godt, Meny eller Oda, så ligger oppskriften på middagen. Velg antall porsjoner, legg varene på handlelista, og lag maten ett steg om gangen i stor skrift, med klokke. Du kan også lime inn teksten. [Slik virker det](docs/TAVLA.md#oppskrifter).
 - **Huset følger med.** Oppdraget dukker opp av seg selv når oppvaskmaskinen, vaskemaskinen eller tørketrommelen er ferdig, når dunkene skal ut, eller når en annen sensor sier fra. Uten sensor legger dere det ut selv med to trykk. Den som er først, får det. [Slik virker det](docs/TAVLA.md#huset-følger-med).
 - **Bilde av oppdraget**, hvis dere vil. Av fra før, og slås på for ett oppdrag om gangen. Bildet kan tas på tavla, kommer i varselet, og slettes når dere har svart. [Slik virker det](docs/TAVLA.md#bilde-av-oppdraget).
+- **Enklere å få opp tavla.** Den åpnes uten innlogging på nettverket hjemme når du setter opp på nytt. Du kan ta bort krysset, og eldre oppsett endres ikke. [Les om sikkerheten](docs/SIKKERHET.md#familietavla).
 - **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
 - **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.
 
