@@ -54,6 +54,8 @@ The integration has no server of its own and collects nothing. The board fetches
 |---|---|---|
 | Departures in Norway | Entur | The stop. When you search: the search text and your approximate location |
 | Departures in other countries | [Transitous](https://transitous.org/) | The same |
+| Address suggestions | Entur in Norway, [Transitous](https://transitous.org/) in other countries | What you type in the address field, and your approximate location |
+| Travel time | The address is looked up as above. The route comes from [FOSSGIS](https://routing.openstreetmap.de/about.html) | The point you are going to, and your home rounded to about a hundred metres |
 | Collection days in Trondheim | Trondheim Renholdsverk | The address you search for |
 | School holidays in Norway | skoleruta.com | The municipality or county |
 | School and public holidays in other countries | [OpenHolidays API](https://www.openholidaysapi.org/) | The country and region |
@@ -61,7 +63,9 @@ The integration has no server of its own and collects nothing. The board fetches
 
 School holidays are checked once a week, as long as they are listed under **Updated by itself**. The approximate location is rounded to about ten kilometres. They all see your IP address, as with any use of the web. If you press **Open in maps** on an event, the address is opened in Google Maps.
 
-Names, events, messages, photos and chores are never sent to these services. Messages you send to a phone go through the Home Assistant app.
+Address suggestions and travel time can be turned off under **Parents → Time to leave**. The location of the phones is never used for this.
+
+Names, event titles, messages, photos and chores are never sent to these services. Messages you send to a phone go through the Home Assistant app.
 
 **A photo of a chore** is only taken when you have asked for it for that chore. It is stored in your home, and only shown to the parents, through an address that is signed and expires. It is deleted when you have answered.
 

@@ -54,6 +54,8 @@ Integrasjonen har ingen egen server og samler ikke inn noe. Tavla henter dette, 
 |---|---|---|
 | Avganger i Norge | Entur | Holdeplassen. Når du søker: søkeordet og omtrentlig sted |
 | Avganger i andre land | [Transitous](https://transitous.org/) | Det samme |
+| Forslag til adresser | Entur i Norge, [Transitous](https://transitous.org/) i andre land | Det dere skriver i adressefeltet, og omtrentlig sted |
+| Reisetid | Adressen søkes opp som over. Ruta kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html) | Punktet dere skal til, og punktet hjemme rundet av til rundt hundre meter |
 | Tømmedager i Trondheim | Trondheim Renholdsverk | Adressen du søker opp |
 | Skoleferier i Norge | skoleruta.com | Kommunen eller fylket |
 | Skoleferier og røde dager i andre land | [OpenHolidays API](https://www.openholidaysapi.org/) | Landet og regionen |
@@ -61,7 +63,9 @@ Integrasjonen har ingen egen server og samler ikke inn noe. Tavla henter dette, 
 
 Skoleferiene sjekkes én gang i uka så lenge de står under **Hentes av seg selv**. Omtrentlig sted er rundet av til rundt ti kilometer. Alle ser også IP-adressen din, som ved vanlig nettbruk. Trykker du **Åpne i kart** på en avtale, åpnes adressen i Google Maps.
 
-Navn, avtaler, beskjeder, bilder og oppdrag blir aldri sendt til disse tjenestene. Beskjeder du sender til en telefon, går gjennom Home Assistant-appen.
+Adresseforslag og reisetid kan slås av under **Foreldre → Ut døra**. Posisjonen til telefonene blir aldri brukt til dette.
+
+Navn, hva avtalene heter, beskjeder, bilder og oppdrag blir aldri sendt til disse tjenestene. Beskjeder du sender til en telefon, går gjennom Home Assistant-appen.
 
 **Bilde av et oppdrag** tas bare når dere har bedt om det for det oppdraget. Det lagres hos dere, og vises bare for foreldrene, gjennom en adresse som er signert og går ut. Det slettes når dere har svart.
 
