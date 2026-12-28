@@ -88,6 +88,11 @@ def who(title: str, description: str | None, owners: list[str], people: list[dic
     return owners or named(title)
 
 
+def doubles_key(title: str) -> str:
+    from .doubles import day_key
+    return day_key(title)
+
+
 class Board:
     """Alt ligger i én ordbok, så det kan lagres som det er."""
 
@@ -123,11 +128,13 @@ class Board:
         self.trips: dict[str, dict[str, Any]] = dict(data.get("trips", {}))  # det som gjelder hver gang, for hver aktivitet
         self.drivers: dict[str, dict[str, Any]] = dict(data.get("drivers", {}))  # hvem som kjører den ene gangen
         self.drive: dict[str, Any] = {**trips.SETTINGS, **data.get("drive", {})}
+        self.marks: bool = bool(data.get("marks", True))  # julaften, nyttårsaften, morsdag og slikt
+        self.cook: dict[str, Any] = {"on": False, "lead": 10, "sent": None, "again": None, **data.get("cook", {})}  # varsel til den som lager mat
         self.house: list[dict[str, Any]] = list(data.get("house", []))  # det huset følger med på
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -158,6 +165,15 @@ class Board:
                 self.dinner_days[week] = at
             else:
                 self.dinner_at[day] = at
+
+    def dish_minutes(self, dish: str | None) -> int | None:
+        """Hvor lang tid retten tar. Det familien har rettet, gjelder foran det som sto i oppskriften."""
+        return (self.dishes.get(dish or "") or {}).get("minutes") or (self.recipes.get(dish or "") or {}).get("minutes")
+
+    def set_minutes(self, dish: Any, minutes: Any) -> None:
+        if (found := self.dishes.get(str(dish))) is None:
+            raise EngineError("ukjent_rett", "Fant ikke retten.")
+        found["minutes"] = max(0, min(720, int(minutes or 0))) or None
 
     def save_dish(self, name: Any, items: Any, dish_id: Any = None) -> dict[str, Any]:
         name = clean(name)
@@ -362,6 +378,8 @@ class Board:
             person["calendars"] = [c for c in body["calendars"] if re.fullmatch(r"calendar\.\w+", str(c))][:20]
         if "tracker" in body:
             person["tracker"] = body["tracker"] if re.fullmatch(r"person\.\w+", str(body["tracker"])) else None
+        if "phone" in body:
+            person["phone"] = body["phone"] if re.fullmatch(r"\w{1,120}", str(body["phone"] or "")) else None
         if "school" in body:
             person["school"] = self._school(body["school"])
             place = body.get("place") or {}
@@ -440,6 +458,10 @@ class Board:
         from .school import OWN, public_holidays
         return public_holidays(day.year, self.country).get(day.isoformat()) if self.country in OWN else self.red.get(day.isoformat())
 
+    def marked(self, day: date) -> str | None:
+        from .school import marked_days
+        return marked_days(day.year, self.country).get(day.isoformat())
+
     # ---------- neste skolerute ----------
     def remember_school(self, source: Any, people: list[str], items: Any) -> None:
         """Husk hvor ruta kom fra og hva familien har sett, så bare nye perioder foreslås."""
@@ -511,6 +533,9 @@ class Board:
             if red:
                 out.append({"id": f"rod-{day}", "title": red, "all_day": True, "people": [p["id"] for p in self.people], "start": day.isoformat(),
                             "end": (day + timedelta(days=1)).isoformat(), "free": True, "red": True})
+            if self.marks and (mark := self.marked(day)) and not (red and doubles_key(mark) == doubles_key(red)):
+                out.append({"id": f"merk-{day}", "title": mark, "all_day": True, "people": [p["id"] for p in self.people], "start": day.isoformat(),
+                            "end": (day + timedelta(days=1)).isoformat(), "mark": True})
             for p in pupils:
                 name, hours = self.off(day, p["id"]), p["school"].get(str(day.weekday()))
                 if name:
@@ -587,7 +612,7 @@ class Board:
         return {
             **trips.view(self),
             "dinners": self.dinners, "dinner_at": self.dinner_at, "dinner_days": self.dinner_days,
-            "dishes": [{**d, "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}
+            "dishes": [{**d, "minutes": self.dish_minutes(d["id"]), "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}
                        for d in sorted(self.dishes.values(), key=lambda d: d["name"].casefold())],
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
             "remember": self.remember,

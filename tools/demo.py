@@ -305,6 +305,8 @@ def dinner(b) -> None:
     BOARD.set_dinner(b["date"], b["name"], b.get("cook"))
     if b.get("items") is not None and board.clean(b["name"]):
         BOARD.save_dish(b["name"], b["items"])
+    if b.get("minutes") is not None and b["date"] in BOARD.dinners:
+        BOARD.set_minutes(BOARD.dinners[b["date"]]["dish"], b["minutes"])
 
 
 MINE: dict[str, dict] = {}  # avtaler lagt inn på tavla
@@ -441,7 +443,7 @@ PARENT_BOARD = {
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
     "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
-    "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
+    "drive": lambda b: trips.set_settings(BOARD, b), "drive/test": lambda b: None, "marks": lambda b: setattr(BOARD, "marks", bool(b["on"])), "cook": lambda b: BOARD.cook.update(on=b["on"], lead=b["lead"]), "cook/try": lambda b: None, "remind": lambda b: BOARD.set_remind(b), "remind/test": lambda b: None, "show": lambda b: BOARD.set_show(b), "picture": lambda b: PICTURES.append(b["data"]), "picture/delete": lambda b: PICTURES.pop(int(b["id"])) and None,
 }
 PICTURES: list = list(range(5))
 CALENDARS = [{"id": "calendar.familien", "name": W("Familien"), "on": True, "private": False, "from": "google", "add": True, "change": True}, {"id": "calendar.jobb", "name": W("Jobb"), "on": True, "private": True, "from": "caldav", "add": True, "change": False},
@@ -477,7 +479,7 @@ BOARD_CALLS = {
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
     "dish": lambda b: BOARD.save_dish(b["name"], b["items"], b.get("id")) and None, "dish/delete": lambda b: BOARD.delete_dish(b["id"]),
     "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),
-    "dinner": dinner, "dinner/time": lambda b: BOARD.set_dinner_time(b["date"], b.get("at"), bool(b.get("weekly")), "17:00"), "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
+    "dinner": dinner, "dish/minutes": lambda b: BOARD.set_minutes(b["id"], b.get("minutes")), "dinner/time": lambda b: BOARD.set_dinner_time(b["date"], b.get("at"), bool(b.get("weekly")), "17:00"), "recipe/fetch": recipe, "recipe/portions": lambda b: BOARD.set_portions(b["id"], b["want"]),
     **{f"shop/{n}": shop(n) for n in ("add", "done", "clear", "dinners", "remove", "edit", "order")},
 }
 
@@ -485,7 +487,7 @@ BOARD_CALLS = {
 def board_state(week: str | None = None, **extra) -> dict:
     t = now()
     monday = date.fromisoformat(week) if week else t.date() - timedelta(days=t.weekday())
-    return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": trips.add(BOARD, doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], demo_board.weather(t)["hours"]), "weather": demo_board.weather(t), "dinner_time": "17:00",
+    return {**SET, "now": t.isoformat(), "dark": DARK, "people": people(), "kids": kids_view(), "events": trips.add(BOARD, doubles.merge([{**e, "editable": True} for e in (*demo_board.events(t, monday), *demo_board.events(t, monday + timedelta(days=7)), *MINE.values()) if e["id"] not in GONE], [{**e, "editable": False} for e in BOARD.school_events(monday, 14, OSLO)], BOARD.people)[0], demo_board.weather(t)["hours"]), "weather": demo_board.weather(t), "dinner_time": "17:00", "cook_on": BOARD.cook["on"], "cook_lead": BOARD.cook["lead"],
             "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
             "house_all": [{**{k: r[k] for k in ("id", "name", "kind")}, "ready": r.get("ready")} for r in BOARD.house if r["kind"] != "avfall"],
             "house": [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in BOARD.house if r.get("ready") and r["kind"] != "avfall"],
@@ -577,7 +579,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply({"code": "pin_kreves", "message": "Tast PIN-koden på nytt."}, 401)
                     GATE["until"] = time.monotonic() + 300
                     res = PARENT_BOARD[name[7:]](body)
-                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
+                    return self.reply(board_state(self.week(), voksen={"waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "marks": BOARD.marks, "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
                 return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str)) else 0))
             except engine.EngineError as err:

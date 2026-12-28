@@ -64,6 +64,21 @@ Don't you eat at the same time every day? Tap the dinner, and then **Change the 
 
 You set the usual time under **the gear → Family board**.
 
+### A notification to the person who cooks
+
+The board knows when you eat and how long the dish takes. That is why it can tell when cooking has to start. It is shown on the dinner, for example "Start at 16:25".
+
+If you want a notification on the phone too, turn on **Parents → Remember and messages → Notification when it is time to start**. It is off by default.
+
+- The notification goes to the person chosen to cook, 10 minutes before. You can choose another time. The button **Remind me in 10 min** sends it once more.
+- The board finds the phone itself when the person who cooks has their own user in Home Assistant. Otherwise, you choose it under **Parents → Family**, on the person. If it does not know who it is, the notification goes to all the parents.
+- The time comes from the recipe. Some websites only give the time you work yourself, and not the time in the oven. If it is wrong, tap the dinner and **Change the time**. The board remembers it for the next time you make the dish.
+- If the dish has no time, no notification is sent.
+
+### Special days
+
+Public holidays, Christmas Eve, New Year's Eve, Mother's Day, Father's Day and other special days are in the calendar by themselves. The special days can be turned off under **Parents → Holidays and days off**.
+
 ### Recipes
 
 ![The recipe for a dinner, and one step at a time in large text](../img/en/tavla-oppskrift.png)

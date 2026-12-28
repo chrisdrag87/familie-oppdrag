@@ -78,6 +78,31 @@ def public_holidays(year: int, country: str = "NO") -> dict[str, str]:
     return out
 
 
+def _nth(year: int, month: int, weekday: int, n: int) -> date:
+    first = date(year, month, 1)
+    return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))
+
+
+def marked_days(year: int, country: str = "NO") -> dict[str, str]:
+    """Dager familien venter på, men som ikke er røde. Skole og jobb går som vanlig."""
+    e, sun = easter(year), 6
+    advent = date(year, 12, 24) - timedelta(days=(date(year, 12, 24).weekday() - 6) % 7)  # fjerde søndag i advent
+    eves = [(date(year, 12, 24), "Julaften"), (date(year, 12, 31), "Nyttårsaften")]
+    if country in ("NO", "DK"):
+        days = [*eves, (date(year, 2, 14), "Valentinsdagen"), (e - timedelta(days=49), "Fastelavn"), (_nth(year, 2, sun, 2) if country == "NO" else _nth(year, 5, sun, 2), "Morsdag"),
+                (_nth(year, 11, sun, 2) if country == "NO" else date(year, 6, 5), "Farsdag"), (date(year, 6, 23), "Sankthansaften"), (date(year, 10, 31), "Halloween"), (date(year, 12, 13), "Luciadagen"), (date(year, 12, 23), "Lille julaften"),
+                *((advent - timedelta(days=7 * (4 - n)), f"{n}. søndag i advent") for n in (1, 2, 3, 4)), *([(e - timedelta(days=1), "Påskeaften")] if country == "NO" else [(date(year, 11, 10), "Mortensaften")])]
+    elif country in ("US", "CA", "GB", "IE", "AU", "NZ"):
+        mother = e - timedelta(days=21) if country in ("GB", "IE") else _nth(year, 5, sun, 2)
+        days = [*eves, (date(year, 2, 14), "Valentinsdagen"), (mother, "Morsdag"), (_nth(year, 9, sun, 1) if country in ("AU", "NZ") else _nth(year, 6, sun, 3), "Farsdag"), (date(year, 10, 31), "Halloween")]
+    else:
+        days = eves if country in OPEN or country in ("FI", "IS") else eves[1:]
+    out: dict[str, str] = {}
+    for d, name in days:
+        out[d.isoformat()] = f"{out[d.isoformat()]} og {name[:1].lower() + name[1:]}" if d.isoformat() in out else name
+    return out
+
+
 # ---------- andre land: openholidaysapi.org, åpne data uten innlogging ----------
 OPEN = ("AT", "BE", "BG", "BR", "BY", "CH", "CZ", "DE", "EE", "ES", "FR", "HR", "HU", "IE", "IT", "LI", "LT", "LU", "LV", "MC", "MD", "MT", "MX", "NL", "PL", "PT", "RO", "RS", "SE", "SI", "SK", "ZA")
 API = "https://openholidaysapi.org/"

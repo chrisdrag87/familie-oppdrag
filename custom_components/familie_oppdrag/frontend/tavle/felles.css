@@ -328,3 +328,5 @@ a.knapp { line-height: 52px; color: inherit; } a.knapp.sterk { color: var(--paav
 .tsvar { margin: 8px 0 4px; font-size: 19px; } .tsvar b { font-weight: 700; }
 @media (max-width: 760px) { .tknapp { padding: 6px 9px; min-width: 62px; } .tavt { padding: 0 5px; font-size: 13px; } .tavt small { display: none; } .trad .hodet { margin-right: 8px; width: 30px; height: 30px; } }
 .tidvalg .valg .tknapp { height: auto; min-height: 66px; padding: 8px 6px; min-width: 72px; margin: 4px 3px; } .tannen { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 48px; } .tannen small { font-size: 16px; margin-right: 10px; } .tannen input.liten { margin: 0; }
+.mstart { font-weight: 600; } .lagetid { margin: 8px 0; } .lagetid .opantall { flex-wrap: wrap; } .lstart { margin-left: 18px; } .lstart b { font-size: 19px; } .lstart small { display: block; color: var(--svak); line-height: 1.1; }
+.mida .mstart { margin-left: 10px; } .opantall .lstart b { min-width: 0; padding: 0; text-align: left; display: block; }

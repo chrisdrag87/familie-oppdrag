@@ -64,6 +64,21 @@ Spiser dere ikke til samme tid hver dag? Trykk på middagen, og så **Endre tide
 
 Den vanlige tiden setter dere under **tannhjulet → Familietavla**.
 
+### Varsel til den som lager mat
+
+Tavla vet når dere spiser og hvor lang tid retten tar. Derfor kan den si når maten må i gang. Det står på middagen, for eksempel «Start kl. 16:25».
+
+Vil dere ha varsel på telefonen også, slå på **Foreldre → Husk og beskjeder → Varsel når det er på tide å begynne**. Det er av fra start.
+
+- Varselet går til den som er valgt til å lage maten, 10 minutter før. Dere kan velge en annen tid. Knappen **Minn meg om 10 min** sender det en gang til.
+- Tavla finner telefonen selv når den som lager mat, har en egen bruker i Home Assistant. Ellers velger dere den under **Foreldre → Familien**, på personen. Vet den ikke hvem det gjelder, går varselet til alle foreldrene.
+- Tiden kommer fra oppskriften. Noen sider oppgir bare tiden man jobber selv, og ikke tiden i ovnen. Stemmer den ikke, trykk på middagen og **Endre tiden**. Tavla husker det til neste gang dere lager retten.
+- Har ikke retten noen tid, sendes det ikke noe varsel.
+
+### Merkedager
+
+Røde dager, julaften, nyttårsaften, morsdag, farsdag og andre merkedager kommer i kalenderen av seg selv. Merkedagene kan slås av under **Foreldre → Ferie og fri**.
+
 ### Oppskrifter
 
 ![Oppskriften på en middag, og ett steg om gangen i stor skrift](img/tavla-oppskrift.png)

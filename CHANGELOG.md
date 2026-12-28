@@ -11,6 +11,8 @@
 - **A photo of the chore**, if you want one. Off by default, and turned on for one chore at a time. The photo can be taken on the board, comes in the notification, and is deleted when you have answered. [How it works](docs/en/BOARD.md#a-photo-of-the-chore).
 - **Easier to get the board up.** It opens without a login on your home network when you set up from scratch. You can untick it, and existing setups are not changed. [About security](docs/en/SECURITY.md#the-family-board).
 - **Dinner at another time.** Move dinner for one day, or every week on the same weekday, for example when somebody has training. [How it works](docs/en/BOARD.md#dinner-at-another-time).
+- **A notification to the person who cooks.** The board works out when dinner has to be started, and tells you on the phone if you want. [How it works](docs/en/BOARD.md#a-notification-to-the-person-who-cooks).
+- **Special days** such as Christmas Eve, New Year's Eve, Mother's Day and Father's Day are in the calendar. Can be turned off.
 - **A new look: The fridge.** The day as notes, photos and letter magnets on the fridge door. It works on the children's pages and the parents' page too. [See the looks](docs/en/LOOKS.md).
 - **Upgrading:** nothing changes until you tap an event or choose the new look.
 

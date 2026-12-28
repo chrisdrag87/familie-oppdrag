@@ -11,6 +11,8 @@
 - **Bilde av oppdraget**, hvis dere vil. Av fra før, og slås på for ett oppdrag om gangen. Bildet kan tas på tavla, kommer i varselet, og slettes når dere har svart. [Slik virker det](docs/TAVLA.md#bilde-av-oppdraget).
 - **Enklere å få opp tavla.** Den åpnes uten innlogging på nettverket hjemme når du setter opp på nytt. Du kan ta bort krysset, og eldre oppsett endres ikke. [Les om sikkerheten](docs/SIKKERHET.md#familietavla).
 - **Middag til en annen tid.** Flytt middagen én dag, eller fast på en ukedag, for eksempel når noen trener. [Slik virker det](docs/TAVLA.md#middag-til-en-annen-tid).
+- **Varsel til den som lager mat.** Tavla regner ut når middagen må i gang, og sier fra på telefonen hvis dere vil. [Slik virker det](docs/TAVLA.md#varsel-til-den-som-lager-mat).
+- **Merkedager** som julaften, nyttårsaften, morsdag og farsdag står i kalenderen. Kan slås av.
 - **Nytt utseende: Kjøleskapet.** Dagen som lapper, bilder og bokstavmagneter på kjøleskapsdøra. Det gjelder også barnas sider og foreldresiden. [Se utseendene](docs/UTSEENDER.md).
 - **Oppgradering:** ingenting endrer seg før dere trykker på en avtale eller velger det nye utseendet.
 

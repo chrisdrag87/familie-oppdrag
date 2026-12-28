@@ -357,14 +357,14 @@ class Manager:
             await self._save_store()
 
     # ---------- varsler til foreldre ----------
-    async def _notify(self, data: dict) -> None:
+    async def _notify(self, data: dict, phones: list[str] | None = None) -> None:
         if data.get("message") != "clear_notification":
             # Trykk på varselet åpner foreldrepanelet «Oppdrag» (iOS bruker url, Android clickAction).
             d = data.setdefault("data", {})
             d.setdefault("url", PANEL_PATH)
             d.setdefault("clickAction", PANEL_PATH)
         data = self._speak(data)
-        for svc in _services(self.options.get(CONF_NOTIFY)):
+        for svc in phones or _services(self.options.get(CONF_NOTIFY)):
             try:
                 await self.hass.services.async_call("notify", svc, data, blocking=False)
             except Exception:  # noqa: BLE001 - varsling skal aldri velte regnskapet
@@ -372,6 +372,13 @@ class Manager:
 
     def phones(self) -> int:
         return len(_services(self.options.get(CONF_NOTIFY)))
+
+    def child_phones(self, kid: Kid) -> list[str]:
+        return list(_services(kid.options.get(CONF_CHILD_NOTIFY)))
+
+    async def tell_phones(self, phones: list[str], data: dict) -> None:
+        """Til bestemte telefoner, for eksempel den som lager mat."""
+        await self._notify(data, phones)
 
     async def tell(self, data: dict) -> None:
         """Et varsel fra tavla til foreldrene."""

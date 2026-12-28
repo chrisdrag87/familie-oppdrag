@@ -18,7 +18,8 @@ SAME = tuple((k, re.compile(v)) for k, v in (
     ("pinse2", r"(andre|anden|2) pinsedag|whit monday"), ("pinse1", r"(første|1) pinsedag|^pinsedag|whit sunday"), ("jul1", r"(første|1) juledag|^juledag|christmas day"), ("jul2", r"(andre|anden|2) juledag|boxing day"),
     ("nyttår", r"(første|1) nyttårsdag|nytårsdag|new year.?s day"), ("1mai", r"(første|1) mai|(første|1) maj|arbeidernes dag|labou?r day"), ("17mai", r"(syttende|17) mai|grunnlovsdag|nasjonaldag|constitution day"), ("himmelfart", r"himmelfart|ascension"),
     ("høstferie", r"høstferie|efterårsferie|autumn (half term|break|holiday)|fall break"), ("vinterferie", r"vinterferie|winter break|february half term|mid.?winter break"), ("påskeferie", r"påskeferie|easter (break|holiday)|spring break"),
-    ("sommerferie", r"sommerferie|summer (break|holiday|vacation)"), ("juleferie", r"juleferie|christmas (break|holiday)"), ("planlegging", r"planleggingsdag|pædagogisk dag|inset|teacher (training|work ?day)|staff day")))
+    ("sommerferie", r"sommerferie|summer (break|holiday|vacation)"), ("juleferie", r"juleferie|christmas (break|holiday)"), ("nyttårsaften", r"nyttårsaften|nytårsaften|new year.?s eve"), ("lillejulaften", r"lille ?juleaften|lille ?julaften"), ("julaften", r"julaften|juleaften|christmas eve"), ("morsdag", r"^mor.?s ?dag|mother.?s day"), ("farsdag", r"^far.?s ?dag|father.?s day"),
+    ("planlegging", r"planleggingsdag|pædagogisk dag|inset|teacher (training|work ?day)|staff day")))
 
 # Familien skriver gjerne bare «Ferie». Da trenger ikke barna å stå en gang til med «Juleferie» samme dag
 FREE = {"ferie", "fri", "fridag", "feriedag", "skolefri", "skoleferie", "holiday", "holidays", "vacation", "day off", "no school", "school holiday", "school holidays", "school break", "feriefri", "lukkedag"}
@@ -64,7 +65,7 @@ def merge(events: list[dict[str, Any]], own: list[dict[str, Any]], people: list[
         else:
             keep.append({**e, "people": list(e["people"])})
     # Skoleruta vet hva ferien heter og hvem den gjelder. «Ferie» på ett barn de samme dagene sier ikke noe mer
-    off = {(i, o["start"][:10]) for o in own if o.get("all_day") and not o.get("red") for i in o["people"]}
+    off = {(i, o["start"][:10]) for o in own if o.get("all_day") and not o.get("red") and not o.get("mark") for i in o["people"]}
     window, rest = {o["start"][:10] for o in own}, []
     for e in keep:
         if e["all_day"] and e["people"] and not e.get("place") and not e.get("notes") and _just_free(e):
@@ -87,7 +88,7 @@ def merge(events: list[dict[str, Any]], own: list[dict[str, Any]], people: list[
                 if same["people"]:  # tom liste betyr allerede hele familien
                     same["people"] += [i for i in o["people"] if i not in same["people"]]
                 continue
-            if not o.get("red") and o["people"]:
+            if not o.get("red") and not o.get("mark") and o["people"]:
                 away = [e for _, a, b, e in whole if a <= date.fromisoformat(day) <= b and _just_free(e) and day not in e.get("skip", ())]
                 left = [i for i in o["people"] if not any(not e["people"] or i in e["people"] for e in away)]
                 if not left:

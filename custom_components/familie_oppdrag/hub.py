@@ -27,9 +27,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, slugify
 
-from . import doubles, feed, groceries, house, pictures, recipes, school, transport, trips, waste
+from . import cook, doubles, feed, groceries, house, pictures, recipes, school, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -518,11 +518,11 @@ class Hub:
         for p in self.board.people:
             home, place = self._where(p)
             people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place,
-                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker")} if parent else {})})
+                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker"), "phone": p.get("phone")} if parent else {})})
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(),
+            "waste": pickups, "pickup": soon, "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] != "avfall" and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -538,7 +538,8 @@ class Hub:
                 "calendars": [{"id": e, "name": self.name(e)} for e in self._entities(CONF_CALENDARS)],
                 "all_calendars": self._all_calendars(), "hidden": hidden, "guide": self.board.guide, "feed": self._feed_view(),
                 "schools": [{k: s[k] for k in ("id", "kind", "label", "people", "offer")} for s in self.board.schools],
-                "house": self._house_view(),
+                "house": self._house_view(), "marks": self.board.marks, "phone_list": self._phone_list(),
+                "cook": {"on": self.board.cook["on"], "lead": self.board.cook["lead"], "phones": self.mgr.phones(), "missing": [p["name"] for p in self.board.people if not p.get("kid") and not self._phones_of(p)]},
                 "drive": {**{k: v for k, v in self.board.drive.items() if k != "sent"}, "phones": self.mgr.phones(), "voice": bool(self.hass.states.async_entity_ids("tts")),
                           "lights": self._choices("light"), "speakers": self._choices("media_player")},
                 "trackers": sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("person")), key=lambda x: x["name"])}
@@ -574,10 +575,14 @@ class Hub:
         async with self._lock:
             if name == "dinner/time":
                 board.set_dinner_time(b.get("date"), b.get("at"), bool(b.get("weekly")), self.usual_dinner())
+            elif name == "dish/minutes":
+                board.set_minutes(b.get("id"), b.get("minutes"))
             elif name == "dinner":
                 board.set_dinner(b.get("date"), b.get("name"), b.get("cook"))
                 if b.get("items") is not None and str(b.get("name") or "").strip():
                     board.save_dish(b["name"], b["items"])
+                if b.get("minutes") is not None and (made := board.dinners.get(str(b.get("date")))):
+                    board.set_minutes(made["dish"], b["minutes"])
             elif name == "dish":
                 board.save_dish(b.get("name"), b.get("items"), b.get("id"))
             elif name == "dish/delete":
@@ -760,7 +765,7 @@ class Hub:
             for e in self.board.school_events(today - timedelta(days=7), 100, tz):
                 if e.get("school") and "skole" in parts:
                     items.append({"kind": "skole", "title": title(tr(e["title"]), e["people"]), "start": datetime.fromisoformat(e["start"]), "end": datetime.fromisoformat(e["end"])})
-                elif e.get("red") and "fri" in parts:
+                elif (e.get("red") or e.get("mark")) and "fri" in parts:
                     items.append({"kind": "fri", "title": tr(e["title"]), "start": date.fromisoformat(e["start"]), "end": date.fromisoformat(e["end"])})
         if "fri" in parts:
             pupils = [p["id"] for p in self.board.people if p.get("school")]
@@ -1114,6 +1119,7 @@ class Hub:
         now = dt_util.now()
         await self._tick_house(now)
         await self._tick_trips(now)
+        await self._tick_cook(now)
         if self.board.schools and time.monotonic() >= self._school_next:
             if self._school_next == 0.0:  # vent litt etter oppstart
                 self._school_next = time.monotonic() + 600
@@ -1123,6 +1129,60 @@ class Hub:
         if self.board.remind_due(now) and await self._remind(now):
             self.board.remind["sent"] = now.date().isoformat()
             await self.save()
+
+    # ---------- den som lager mat ----------
+    def _phone_list(self) -> list[dict[str, str]]:
+        """Telefonene med Home Assistant-appen."""
+        return [{"id": n, "name": n.removeprefix("mobile_app_").replace("_", " ").capitalize()} for n in sorted(self.hass.services.async_services_for_domain("notify")) if n.startswith("mobile_app_")]
+
+    def _phones_of(self, person: dict[str, Any] | None) -> list[str]:
+        """Telefonen til én person: den som er valgt, barnets egen, eller den som hører til samme bruker i Home Assistant."""
+        if person is None:
+            return []
+        if person.get("phone") and self.hass.services.has_service("notify", person["phone"]):
+            return [person["phone"]]
+        if kid := self.mgr.kids.get(person.get("kid") or ""):
+            return self.mgr.child_phones(kid)
+        state = self.hass.states.get(person["tracker"]) if person.get("tracker") else next((s for s in self.hass.states.async_all("person") if s.name.casefold() == person["name"].casefold()), None)
+        user = state.attributes.get("user_id") if state else None
+        names = [f"mobile_app_{slugify(e.data.get('device_name') or e.title)}" for e in self.hass.config_entries.async_entries("mobile_app") if user and e.data.get("user_id") == user]
+        return [n for n in names if self.hass.services.has_service("notify", n)]
+
+    async def _tick_cook(self, now: datetime) -> None:
+        day = now.date().isoformat()
+        dinner = self.board.dinners.get(day)
+        minutes = self.board.dish_minutes(dinner["dish"]) if dinner else None
+        eat = self.board.dinner_time(day, self.usual_dinner())
+        if key := cook.due(self.board.cook, now, dinner, eat, minutes):
+            await self._tell_cook(now, dinner, eat, minutes)
+            self.board.cook.update(sent=key, again=None)
+            await self.save()
+
+    async def _tell_cook(self, now: datetime, dinner: dict[str, Any], eat: str, minutes: int) -> int:
+        start, _ = cook.times(now, eat, minutes)
+        person = next((p for p in self.board.people if p["name"] == dinner.get("cook")), None)
+        late = now >= start
+        data = {"title": "Tid for å lage middag" if late else f"Start middagen kl. {start:%H:%M}",
+                "message": f"{dinner['name']} skal være ferdig kl. {eat}. Det tar omtrent {minutes} min.",
+                "data": {"tag": "fo_kokk", "group": "familie_oppdrag", "url": "/familietavla", "clickAction": "/familietavla", "push": {"interruption-level": "time-sensitive"},
+                         "actions": [{"action": "FO_KOKK_10", "title": "Minn meg om 10 min"}]}}
+        if phones := self._phones_of(person):
+            await self.mgr.tell_phones(phones, data)
+            return len(phones)
+        await self.mgr.tell(data)  # vet ikke hvem som lager, eller hvilken telefon det er
+        return self.mgr.phones()
+
+    async def cook_later(self) -> None:
+        """«Minn meg om 10 min», trykket i varselet."""
+        if self.board.cook["sent"]:
+            self.board.cook["again"] = (dt_util.now() + timedelta(minutes=10)).isoformat()
+            await self.save()
+
+    async def _try_cook(self) -> None:
+        now = dt_util.now()
+        dinner = self.board.dinners.get(now.date().isoformat()) or {"name": self.mgr.tr("Middagen"), "dish": None, "cook": None}
+        if not await self._tell_cook(now, dinner, self.board.dinner_time(now.date().isoformat(), self.usual_dinner()), self.board.dish_minutes(dinner["dish"]) or 45):
+            raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.")
 
     async def _remind(self, now: datetime, test: bool = False) -> bool:
         day = now.date() + timedelta(days=1)
@@ -1167,6 +1227,8 @@ class Hub:
             return await self._save_house(b, user_id)
         if name == "house/delete":
             return await self._drop_house(str(b.get("id")), user_id)
+        if name == "cook/try":
+            return await self._try_cook()
         if name == "house/try":
             return await self._try_house(str(b.get("id")))
         if name in ("house/ready", "house/skip"):
@@ -1264,6 +1326,11 @@ class Hub:
                 board.set_show(b)
             elif name == "drive":
                 trips.set_settings(board, b)
+            elif name == "marks":
+                board.marks = bool(b.get("on"))
+            elif name == "cook":
+                lead = int(b.get("lead", board.cook["lead"]))
+                board.cook.update(on=bool(b.get("on")), lead=lead if lead in cook.LEADS else 10)
             else:
                 raise EngineError("ukjent_handling", "Ukjent handling.")
             await self.save()
