@@ -458,7 +458,7 @@ def test_feed():
 
 
 def test_look_of_the_pages():
-    old = board_mod.Board({}) if "board_mod" in globals() else importlib.import_module("fo_board.board").Board({})
+    old = importlib.import_module("fo_board.board").Board({})
     assert old.look(False) == "" and old.look(True) == "huset"  # uten tavle ser sidene ut som før en oppgradering
     old.set_look("dognet")
     old.set_kid_look("1", "fargene")
