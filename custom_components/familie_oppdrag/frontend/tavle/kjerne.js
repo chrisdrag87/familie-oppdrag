@@ -146,6 +146,7 @@
   ];
   function gjorBilde(n) { var s = h('span', { 'class': 'mat' }); s.innerHTML = window.FOTegn.gjor(n); return s; }
   function mat(n) { var m = MAT.filter(function (x) { return x[0].test(n || ''); })[0]; return hSvg(n ? (m ? m[1] : '<path d="M14 70a36 36 0 0 1 72 0z" fill="#8aa7ab"/><circle cx="50" cy="31" r="5" fill="#8aa7ab"/><rect x="8" y="72" width="84" height="8" rx="4" fill="#5f7f84"/><path d="M28 60a24 24 0 0 1 14-14" stroke="#d3e0e0" stroke-width="4" fill="none" stroke-linecap="round"/>') : '<circle cx="50" cy="52" r="34" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="7 8" opacity=".45"/><path d="M50 38v28M36 52h28" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".7"/>'); }
+  function rettbilde(m) { var f = window.OPPSKRIFT.bilde(m); if (!f) { return mat(m && m.name); } f.className = 'opfoto mat'; return f; }  // bildet fra oppskriften, ellers tegningen
   function hSvg(inn) { var s = h('span', { 'class': 'mat' }); s.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true">' + inn + '</svg>'; return s; }
   var VAER = { sunny: 'sol', 'clear-night': 'maane', partlycloudy: 'delt', cloudy: 'sky', rainy: 'regn', pouring: 'regn', 'snowy-rainy': 'sno', snowy: 'sno', hail: 'sno', lightning: 'torden', 'lightning-rainy': 'torden', fog: 'taake' };
   function ikon(c, kl_) { var s = h('span'); s.innerHTML = '<svg class="' + (kl_ || '') + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' + (IK[VAER[c]] || IK.sky) + '</svg>'; return s.firstChild; }
@@ -362,7 +363,7 @@
       (function (d) {
         var dag = iso(d), m = st.dinners[dag];
         rader.push(h('button', { 'class': 'rett' + (i === 0 ? ' idag' : ''), onclick: function () { velgMiddag(dag); } }, [
-          h('span', { 'class': 'd', text: i === 0 ? 'I dag' : i === 1 ? 'I morgen' : stor(DAGER[d.getDay()]) }), D.ikoner ? mat(m && m.name) : null, h('span', { 'class': 'n' + (m ? '' : ' tom'), text: m ? m.name : 'Velg middag' }), h('span', { 'class': 'c', text: m && m.cook ? m.cook + ' lager' : '' })]));
+          h('span', { 'class': 'd', text: i === 0 ? 'I dag' : i === 1 ? 'I morgen' : stor(DAGER[d.getDay()]) }), D.ikoner ? rettbilde(m) : null, h('span', { 'class': 'n' + (m ? '' : ' tom'), text: m ? m.name : 'Velg middag' }), h('span', { 'class': 'c', text: m && m.cook ? m.cook + ' lager' : '' })]));
       })(pluss(start, i));
     }
     return h('div', { 'class': 'side' }, [
@@ -865,7 +866,7 @@
 
   // Det draktene bygger med
   T = {
-    hentFil: hentFil, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
+    hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,

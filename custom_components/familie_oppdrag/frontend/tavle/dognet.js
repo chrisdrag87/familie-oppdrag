@@ -52,7 +52,7 @@ window.DRAKT = (function () {
           h('div', { 'class': 'vedtopp' }, [T.bytter()]),
           h('div', { 'class': 'folk' }, st.people.map(function (p) { return h('div', { 'class': !v.imorgen && p.home === false ? 'ute' : '' }, [h('i', { style: 'background:' + lysne(p.color) + ';border-color:' + lysne(p.color) }), h('b', { text: p.name }), h('small', { text: v.imorgen || p.home === undefined || p.home === null ? '' : p.home ? 'Hjemme' : p.where || 'Ute' })]); })),
           h('div', { 'class': 'linjer' }, l.length ? l.slice(0, plass).map(function (e) { return linje(T, e); }).concat(l.length > plass ? [h('button', { 'class': 'lenke', onclick: function () { T.bytt('kalender'); }, text: 'Og ' + (l.length - plass) + ' til' })] : []) : [h('p', { 'class': 'rolig', text: 'Ingen flere avtaler i dag.' })]),
-          h('button', { 'class': 'mid2', onclick: function () { T.velgMiddag(v.dag); } }, [T.mat(m && m.name), h('span', null, [h('small', { text: 'Middag kl. ' + (st.dinner_time || '17:00') + (m && m.cook ? ', ' + m.cook + ' lager' : '') }), h('b', { text: m ? m.name : 'Velg middag' })])]),
+          h('button', { 'class': 'mid2', onclick: function () { T.velgMiddag(v.dag); } }, [T.rettbilde(m), h('span', null, [h('small', { text: 'Middag kl. ' + (st.dinner_time || '17:00') + (m && m.cook ? ', ' + m.cook + ' lager' : '') }), h('b', { text: m ? m.name : 'Velg middag' })])]),
           buss, T.huskeTopp(v), h('div', { 'class': 'huskene' }, T.huskeRader(v)), h('div', { 'class': 'smaatt' }, [].concat(besk.map(function (x) { return T.beskjed(x); })))
         ])]);
     },

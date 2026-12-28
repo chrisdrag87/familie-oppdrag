@@ -319,3 +319,4 @@ a.knapp { line-height: 52px; color: inherit; } a.knapp.sterk { color: var(--paav
 .huskelapp .info, .krull .info { order: 2; } .huskelapp .klare, .krull .klare { order: 3; } .huskelapp .oppe, .krull .oppe { order: 1; margin-top: 6px; }
 .vindu .rad, .ark .rad { flex-wrap: wrap; } .husvalg { max-height: none; overflow: visible; }
 .hvamye { display: flex; flex-wrap: wrap; align-items: center; margin-top: 4px; } .hvamye > span { margin-right: 12px; } .hvamye .valg { margin: 0 -4px; } .hvamye .valg button { min-height: 44px; }
+.mida .opfoto, .mid2 .opfoto, .rett .opfoto { border-radius: 12px; }

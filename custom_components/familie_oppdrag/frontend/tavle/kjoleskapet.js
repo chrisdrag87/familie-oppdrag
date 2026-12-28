@@ -50,9 +50,10 @@ window.DRAKT = (function () {
         trengs += 40 + 34 * Math.max(1, vis.length);
         return h('div', { 'class': 'kperson' }, [hvem(T, p), h('div', null, [h('div', { 'class': 'knavn' }, [h('span', { raa: p.name }), h('small', { text: hvor }), flere ? h('button', { 'class': 'mer', onclick: function () { T.bytt('kalender'); }, text: 'Og ' + flere + ' til' }) : null])].concat(vis.map(function (e) { return linje(T, e); })).concat(!l.length ? [h('div', { 'class': 'klinje fri', text: v.imorgen ? 'Fri hele dagen' : 'Fri resten av dagen' })] : []))]);
       }
-      var folka = st.people.map(person), fat = h('span', { 'class': 'fat' }); fat.innerHTML = FAT; fat.appendChild(T.mat(m && m.name));
+      var folka = st.people.map(person), fat = h('span', { 'class': 'fat' }); var rettfoto = window.OPPSKRIFT.bilde(m); if (rettfoto) { fat = rettfoto; } else { fat.innerHTML = FAT; fat.appendChild(T.mat(m && m.name)); }
       var buss = T.busskort(0, smal ? 3 : hoy < 700 ? 1 : 2), sky = h('span', { 'class': 'ksky' }, [v0 ? T.ikon(v0.condition, 'kik') : null]), doer = Math.max(plass, trengs);
-      if (fast) { fat.style.width = Math.max(90, Math.min(210, (doer - 46 - (buss ? (hoy < 700 ? 77 : 140) : 0) - (avfall ? (window.innerWidth < 1200 ? 90 : 68) : 0) - 142) * 1.660)) + 'px'; }
+      var bredde = !fast ? 0 : Math.max(90, Math.min(rettfoto ? 320 : 210, (doer - 46 - (buss ? (hoy < 700 ? 77 : 140) : 0) - (avfall ? (window.innerWidth < 1200 ? 90 : 68) : 0) - 142) * 1.660));
+      if (fast) { fat.style.width = bredde + 'px'; } if (fast && rettfoto) { rettfoto.style.height = Math.round(bredde * .62) + 'px'; rettfoto.style.maxWidth = '100%'; }
       return h('div', { 'class': 'side kjol' + (st.dark ? ' kveld' : '') }, [
         h('div', { 'class': 'frys' }, [h('div', { 'class': 'klokke', id: 'klokke' }, klokka(T, n)),
           h('div', { 'class': 'papir kdato' }, [h('b', { text: T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()] }), h('span', { text: 'Uke ' + T.ukenr(n) })]),

@@ -86,7 +86,7 @@ window.DRAKT = (function () {
       var mh = bredt ? plass - (buss ? buss.hoyde + 12 : 0) : buss ? 0 : 200, stor = mh >= 215, dm = T.iso(T.pluss(v.dato, 1)), mn = st.dinners[dm], bilde = Math.max(100, Math.min(250, mh - 130 - (mh > 330 && mn ? 34 : 0)));
       var liste = T.videre(v.dag, !v.imorgen), rader = bredt ? Math.max(3, Math.floor((plass - 56) / 50)) : 4, vis = liste.length <= rader ? liste : liste.slice(0, smal ? 8 : rader - 1);
       var ledig = bredt && !v.imorgen ? rader - vis.length - 1 : 0, imorgen = ledig >= 2 ? T.videre(dm, false) : [], visMorgen = imorgen.slice(0, ledig);
-      function middagsbilde() { var x = T.mat(m && m.name); if (stor) { x.style.width = x.style.height = bilde + 'px'; } return x; }
+      function middagsbilde() { var x = T.rettbilde(m), foto = /opfoto/.test(x.className); if (stor) { x.style.height = bilde + 'px'; x.style.width = foto ? '100%' : bilde + 'px'; x.style.maxWidth = foto ? Math.round(bilde * 1.6) + 'px' : ''; } return x; }
       function hendelse(e) { return h('button', { 'class': 'hend', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'naar', text: e.all_day ? 'Hele' : T.kl(e.start) }), hoder(T, e), h('b', { text: e.title }), T.bil(e)]); }
       return h('div', { 'class': 'side huset', style: 'background:' + s.bakke }, [
         h('div', { 'class': 'scene' + (s.natt > .25 ? ' natt' : ''), style: 'height:' + H + 'px' }, [T.svg(s.svg),
