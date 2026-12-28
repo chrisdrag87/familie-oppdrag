@@ -363,10 +363,20 @@
     var vanlig = st.dinner_time || '17:00', l = [-60, -30, 0, 30, 60, 90, 120].map(function (x) { return klokkaPluss(vanlig, x); }).filter(Boolean), felt = h('input', { type: 'time', 'class': 'liten', value: a.tid, 'aria-label': 'Annen tid' });
     if (l.indexOf(a.tid) < 0) { l.push(a.tid); l.sort(); }
     felt.addEventListener('change', function () { if (felt.value) { a.tid = felt.value.slice(0, 5); mal(); } });
-    var veien = avtaler(dag).filter(function (e) { if (e.all_day || e.school) { return false; } var t = new Date(e.start).getHours(); return t >= 14 && t < 21; }).sort(function (x, y) { return Date.parse(x.start) - Date.parse(y.start); }).slice(0, 4);
+    function timer(t) { var x = t.split(':'); return +x[0] + x[1] / 60; }
+    var opptatt = avtaler(dag).filter(function (e) { return !e.all_day; }).map(function (e) { var x = new Date(e.start), y = new Date(e.end), f = iso(x) < dag ? 0 : x.getHours() + x.getMinutes() / 60, t = iso(y) > dag ? 24 : y.getHours() + y.getMinutes() / 60; return { e: e, fra: f, til: t }; });
+    function borte(t) { var x = timer(t); return st.people.filter(function (q) { return opptatt.some(function (o) { return o.e.people.indexOf(q.id) >= 0 && o.fra < x + .5 && o.til > x; }); }); }  // en halvtime til å spise
+    var hvem = borte(a.tid), midt = timer(a.tid), A = Math.floor(Math.min(timer(l[0]), midt)), B = Math.min(24, Math.ceil(Math.max(timer(l[l.length - 1]), midt) + 2)), i;
+    function sted(x) { return 100 * (Math.max(A, Math.min(B, x)) - A) / (B - A); }
+    function linja(q) {
+      var mine = opptatt.filter(function (o) { return o.e.people.indexOf(q.id) >= 0 && o.fra < B && o.til > A; });
+      return h('div', { 'class': 'trad' }, [hode(q), h('div', { 'class': 'tspor' }, mine.map(function (o) { return h('span', { 'class': 'tavt', title: o.e.title, style: 'left:' + sted(o.fra) + '%;width:' + (sted(o.til) - sted(o.fra)) + '%;background:' + q.color }, [h('b', { raa: o.e.title }), h('small', { raa: kl(o.e.start) + '–' + kl(o.e.end) })]); }))]);
+    }
+    var skala = []; for (i = A; i <= B; i += 1) { skala.push(h('i', { style: 'left:' + sted(i) + '%', raa: to(i % 24) })); }
     return h('div', { 'class': 'tidvalg' }, [h('p', { 'class': 'ledetekst', text: 'Når spiser dere?' }),
-      h('div', { 'class': 'valg' }, l.map(function (x) { return h('button', { 'class': a.tid === x ? 'paa' : '', 'aria-pressed': String(a.tid === x), onclick: function () { a.tid = x; mal(); } }, [h('span', { text: x }), x === vanlig ? h('small', { text: 'Vanlig tid' }) : null]); }).concat([felt])),
-      veien.length ? h('p', { 'class': 'svak' }, [h('span', { text: 'Samme dag:' })].concat(veien.map(function (e, i) { return h('span', { 'class': 'veien', raa: (i ? ', ' : ' ') + kl(e.start) + '–' + kl(e.end) + ' ' + e.title + (e.people.length && e.people.length < st.people.length ? ' (' + navn(e.people) + ')' : '') }); }))) : null,
+      h('div', { 'class': 'valg' }, l.map(function (x) { var b = borte(x); return h('button', { 'class': 'tknapp' + (a.tid === x ? ' paa' : ''), 'aria-pressed': String(a.tid === x), onclick: function () { a.tid = x; mal(); } }, [h('b', { raa: x }), h('span', { 'class': 'tborte' }, b.length ? b.slice(0, 4).map(hode) : [h('small', { text: 'Alle kan' })])]); }).concat([h('label', { 'class': 'tannen' }, [h('small', { text: 'Annen tid' }), felt])])),
+      h('div', { 'class': 'tlinje' }, [h('div', { 'class': 'trad tskala' }, [h('span', { 'class': 'hodet' }), h('div', { 'class': 'tspor' }, skala)])].concat(st.people.map(linja)).concat([h('div', { 'class': 'trad tmat' }, [h('span', { 'class': 'hodet' }), h('div', { 'class': 'tspor' }, [h('span', { 'class': 'tmiddag', style: 'left:' + sted(midt) + '%;width:' + (sted(midt + .5) - sted(midt)) + '%' })])])])),
+      h('p', { 'class': 'tsvar' + (hvem.length ? ' noen' : '') }, [h('b', { text: 'Kl. ' + a.tid + ':' }), ' ', h('span', { text: !hvem.length ? 'Alle kan være med.' : hvem.length === st.people.length ? 'Ingen kan være med.' : hvem.length === 1 ? hvem[0].name + ' er opptatt.' : ogListe(hvem.map(function (q) { return q.name; })) + ' er opptatt.' }), a.tid === vanlig ? h('span', { 'class': 'svak', text: ' Vanlig tid' }) : null]),
       a.tid !== vanlig ? h('button', { 'class': 'bryter' + (a.fast ? ' paa' : ''), role: 'switch', 'aria-checked': String(!!a.fast), onclick: function () { a.fast = !a.fast; mal(); } }, [h('span', { text: 'Samme tid hver ' + DAGER[fraIso(dag).getDay()] }), h('i')]) : null]);
   }
   function lagreTid(a, dag, tekst) {

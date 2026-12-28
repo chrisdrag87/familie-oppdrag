@@ -58,7 +58,7 @@ Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt
 
 Spiser dere ikke til samme tid hver dag? Trykk på middagen, og så **Endre tiden**. Har dere ikke valgt rett ennå, står tidene i samme vindu som retten.
 
-- Velg en av tidene, eller skriv en egen. Under ser dere avtalene samme dag, så det er lett å finne en tid som passer.
+- Velg en av tidene, eller skriv en egen. På hver tid ser dere hvem som er opptatt, eller «Alle kan». Tidslinja under viser avtalene til hver av dere, og det gule feltet er middagen.
 - Slå på **Samme tid hver onsdag** (eller den dagen det gjelder) når det er slik hver uke, for eksempel på grunn av trening.
 - Tiden følger dagen. Bytter dere rett, blir den stående. Velg **Vanlig tid** for å gå tilbake.
 

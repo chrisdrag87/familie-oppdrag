@@ -58,7 +58,7 @@ The order is up to you, and you can skip what you don't need. Finally, put the b
 
 Don't you eat at the same time every day? Tap the dinner, and then **Change the time**. If you haven't chosen a dish yet, the times are in the same window as the dish.
 
-- Choose one of the times, or type your own. Below, you see the events on the same day, so it is easy to find a time that works.
+- Choose one of the times, or type your own. Each time shows who is busy, or "Everyone can". The timeline below shows everybody's events, and the yellow field is the dinner.
 - Turn on **Same time every Wednesday** (or the day in question) when it is like that every week, for example because of training.
 - The time belongs to the day. If you change the dish, it stays. Choose **Usual time** to go back.
 
