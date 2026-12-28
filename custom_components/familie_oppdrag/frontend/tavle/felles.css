@@ -343,4 +343,4 @@ div.barepost.barepost.barepost { background: none; border: 0; padding: 0 2px; ma
 .reise { margin-top: 14px; padding: 6px 14px 12px; border-radius: 14px; background: var(--bak); } .reise .valg button:not(.paa) { background: var(--flate); } .reise p { margin: 6px 0 0; }
 .skjulrull { scrollbar-width: none; -ms-overflow-style: none; } .skjulrull::-webkit-scrollbar { display: none; }
 .trang .huskes { min-height: 36px; font-size: 18px; } .trang .huskes .hodet { width: 30px; height: 30px; } .trang .husktopp { min-height: 34px; } .trang .under { padding-top: 9px; padding-bottom: 8px; } .trang .under .rund { width: 34px; height: 34px; line-height: 31px; } .trang .under .huskes { min-height: 32px; } .trang .under .huskes .hodet { width: 28px; height: 28px; } .trang .under .husk { font-size: 17px; line-height: 1.2; margin: 0; }
-@media (max-width: 760px) { .bokstopp .knapp { padding-left: 13px; padding-right: 13px; margin-left: 4px; flex: none; } .bokstopp h2 { min-width: 0; } }
+@media (max-width: 760px) { .bokstopp { flex-wrap: wrap; } .bokstopp h2 { flex: 1 1 130px; min-width: 0; margin-right: 8px; } .bokstopp > *:not(h2) { max-width: 100%; } }
