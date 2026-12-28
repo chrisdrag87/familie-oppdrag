@@ -79,7 +79,6 @@ window.OPPSKRIFT = (function () {
           dag && m ? h('button', { 'class': 'knapp', onclick: function () { T.fjernMiddag(dag); }, text: 'Ta bort fra ' + dagen(dag) }) : null,
           h('button', { 'class': 'knapp', onclick: function () { T.lukk(); if (valg && valg.ny && !valg.lagret) { T.si('Ikke lagt på noen dag. Retten ligger under Rettene våre.'); } }, text: 'Lukk' })])]);
       b = ark.querySelector('.ark'); b.className += ' oppskrift';
-      var g = document.querySelector('.ark.oppskrift'); if (g) { var rull = g.scrollTop; setTimeout(function () { b.scrollTop = rull; }, 0); }
       return ark;
     });
   }

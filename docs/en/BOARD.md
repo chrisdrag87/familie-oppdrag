@@ -131,6 +131,18 @@ The board remembers where the dates came from, and looks for new ones once a wee
 
 Search for the stop, choose the lines you care about, and enter how long it takes you to walk there. The board then shows when you need to leave. The times come from Entur in Norway, and from [Transitous](https://transitous.org/) in other countries. Coverage varies, so try your own stop.
 
+### Children with two homes
+
+Open **Parents → Family → When the children are here**, and tap the child.
+
+- **Every two weeks:** choose even or odd weeks, and which day you switch. If you switch on Friday, Saturday or Sunday, the child comes before the week begins.
+- **Every other weekend:** choose the day the child comes and leaves, and whether the child is also here on a fixed day every week.
+- **Exceptions:** add holidays and other days that do not follow the plan. They go first.
+
+The dates below show when the child is here, so you can check that it is right. Some years have 53 weeks, and then there are two odd weeks in a row. The board tells you when that is coming up.
+
+When the child is not here, the board says for example **Comes Sunday**. School, regular reminders and the countdown for leaving are not shown. The chores in the house go to the other children. Events in the calendar stay. The handover days are in the calendar, and count as days the child is here.
+
 ### The post
 
 Enter your postcode under **Parents → Bus, post and bins**. A small envelope is shown in the calendar on the days post is delivered, and **The post arrives today** on the board that day. Tap it when the post is in.
@@ -155,6 +167,8 @@ Tap an event, and choose who is driving. A small car on the event shows the driv
 Open **Parents → Time to leave**. Your trips are there, with when to leave, who is driving and what to bring. Tap a trip to change it, or **New trip** to choose school or an event. Everything is set in one place and applies every time. For school, the day's reminders are added by themselves. You can also tap the event on the board, and then **Set up the trip**.
 
 Twenty minutes before, the countdown appears on the board. When ten minutes are left, it fills the wall tablet, with everything to bring. Tap things as you pack them, and **We have left** when you go. Under **How the board tells you** on the same page you can change how early it starts, make a light flash, and have a speaker say it.
+
+Turn on **Notification on the phone**, and those the trip concerns, and the driver, are told on their own phones. The notification has the button **We have left**. If none of them has a phone, it goes to the parents. Who has which phone is chosen under **Parents → Family**.
 
 The speaker needs a voice in Home Assistant, such as Piper or Google Translate.
 

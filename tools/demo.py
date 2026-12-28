@@ -40,7 +40,7 @@ board = importlib.import_module("fo.board")
 sys.path.insert(0, str(Path(__file__).parent))
 import demo_board  # noqa: E402
 
-school, transport, waste, doubles, trips, recipes, house, mail = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail"))
+school, transport, waste, doubles, trips, recipes, house, mail, stay = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay"))
 language = importlib.import_module("fo.language")
 TRIPS = demo_board.departures
 
@@ -340,7 +340,7 @@ GATE = {"token": None, "until": 0.0, "fails": 0}
 
 
 def people() -> list[dict]:
-    return [{**p, "photo": p.get("photo"), "home": p["id"] not in demo_board.AWAY, "where": demo_board.AWAY.get(p["id"])} for p in BOARD.people]
+    return [{**p, "photo": p.get("photo"), "home": p["id"] not in demo_board.AWAY, "where": demo_board.AWAY.get(p["id"]), "away": {**stay.away(p, now().date() - timedelta(days=now().weekday()), 14), **stay.away(p, now().date(), 14)}, "stays": stay.periods(p, now().date()) if p.get("stay") else [], "two_odd": stay.two_odd(p, now().date())} for p in BOARD.people]
 
 
 def person_phone(b) -> None:
@@ -465,7 +465,7 @@ PARENT_BOARD = {
     "waste/plan/delete": lambda b: BOARD.delete_waste_plan(b["id"]), "waste/color": lambda b: BOARD.waste_color(b["kind"], b["color"]),
     "decide": decide, "bonus": lambda b: KIDS[b["kid"]][1].grant_bonus(now(), int(b["minutes"]), "", W("Mamma")) and None, "payout": lambda b: KIDS[b["kid"]][1].mark_payout(now(), W("Mamma")) and None,
     "task": lambda b: KIDS[b["kid"]][1].upsert_task(now(), b["task"], W("Mamma")) and None, "task/delete": lambda b: KIDS[b["kid"]][1].delete_task(now(), b["id"], W("Mamma")),
-    "person": save_person, "person/phone": person_phone, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
+    **{n: (lambda b, n=n: BOARD.set_stay(n, b, now().date())) for n in ("stay", "stay/swap", "stay/swap/delete")}, "person": save_person, "person/phone": person_phone, "person/delete": lambda b: BOARD.delete_person(b["id"]), "free": lambda b: BOARD.add_free(b.get("name"), b.get("first"), b.get("last"), b.get("people")) and None,
     "free/delete": lambda b: BOARD.delete_free(b["id"]), "free/fetch": fetch_school, "free/import": import_free, "theme": lambda b: BOARD.set_theme(b["theme"]),
     "countdown": lambda b: BOARD.add_countdown(b.get("name"), b.get("date"), now().date()), "countdown/auto": lambda b: BOARD.set_count(b.get("on")), "countdown/delete": lambda b: BOARD.delete_countdown(b["id"]), "message/delete": lambda b: BOARD.remove_message(b["id"]), "state": lambda b: None,
     "house": save_house, "house/delete": drop_house, "house/ready": lambda b: set_house(b, True), "house/try": lambda b: set_house(b, True), "house/skip": lambda b: set_house(b, False),

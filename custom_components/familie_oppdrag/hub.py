@@ -29,7 +29,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cook, doubles, feed, groceries, house, mail, pictures, recipes, school, transport, trips, waste
+from . import cook, doubles, feed, groceries, house, mail, pictures, recipes, school, stay, transport, trips, waste
 from .board import Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -67,6 +67,7 @@ class Hub:
         self._running: dict[str, asyncio.Task] = {}
         self._waste_next = 0.0
         self._mail_next = 0.0
+        self._told_leaving: dict[str, tuple[dict[str, Any], list[str]]] = {}
         media = dict(hass.config.media_dirs)
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
         self._sent = 0.0
@@ -582,12 +583,12 @@ class Hub:
         people = []
         for p in self.board.people:
             home, place = self._where(p)
-            people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place,
-                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker"), "phone": p.get("phone"), "auto_phone": [n.removeprefix("mobile_app_").replace("_", " ").capitalize() for n in self._phones_of({**p, "phone": None})]} if parent else {})})
+            people.append({**{k: p.get(k) for k in ("id", "name", "avatar", "color", "photo", "kid", "school", "place")}, "home": home, "where": place, "away": {**stay.away(p, monday, 14), **stay.away(p, now.date(), 14)},
+                           **({"calendars": p.get("calendars", []), "tracker": p.get("tracker"), "phone": p.get("phone"), "stay": p.get("stay"), "stays": stay.periods(p, now.date()) if p.get("stay") else [], "two_odd": stay.two_odd(p, now.date()), "auto_phone": [n.removeprefix("mobile_app_").replace("_", " ").capitalize() for n in self._phones_of({**p, "phone": None})]} if parent else {})})
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "waste": pickups, "pickup": soon, "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and any(t["active"] for _, t in self._house_tasks(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
+            "waste": pickups, "pickup": soon, "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and bool(self._takers(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -939,7 +940,15 @@ class Hub:
     def _set_ready(self) -> None:
         ready = {r["id"] for r in self.board.house if r.get("ready")}
         for kid in self.mgr.kids.values():
-            kid.engine.ready = ready
+            kid.engine.ready = ready if self._kid_here(kid.key) else set()
+
+    def _kid_here(self, key: str) -> bool:
+        person = next((p for p in self.board.people if p.get("kid") == key), None)
+        return person is None or stay.here(person, dt_util.now().date())
+
+    def _takers(self, ident: str) -> list[tuple[Any, dict[str, Any]]]:
+        """Barna som kan ta oppdraget i dag."""
+        return [(kid, t) for kid, t in self._house_tasks(ident) if t["active"] and self._kid_here(kid.key)]
 
     def _house_tasks(self, ident: str) -> list[tuple[Any, dict[str, Any]]]:
         return [(kid, t) for kid in self.mgr.kids.values() for t in kid.engine.tasks.values() if t.get("when") == ident]
@@ -954,6 +963,7 @@ class Hub:
         await self._house_changed(before, changed)
 
     async def _tick_house(self, now: datetime) -> None:
+        self._set_ready()  # et barn kan ha kommet eller dratt siden i går
         await self._read_house()
         await self._tick_mail(now)
         if rule := next((r for r in self.board.house if r["kind"] == "avfall"), None):
@@ -970,7 +980,7 @@ class Hub:
             return
         tell = []
         for rule in self.board.house:
-            who = [(kid.name, t["name"]) for kid, t in self._house_tasks(rule["id"]) if t["active"]]
+            who = [(kid.name, t["name"]) for kid, t in self._takers(rule["id"])]
             if rule.get("asked") and not (who and self.mgr.phones()):  # ingen å spørre, eller ingen som kan få det
                 rule.update(ready=rule["asked"] if who else None, asked=None)
             if rule.get("asked") == rule.get("told"):
@@ -993,7 +1003,7 @@ class Hub:
         for rule in self.board.house:
             if rule.get("ready") and rule["id"] not in before:
                 self.hass.bus.async_fire(f"{DOMAIN}_huset", {"name": rule["name"], "kind": rule["kind"], "entity_id": rule["entity"],
-                                                            "tasks": [{"child": kid.name, "task": t["name"]} for kid, t in self._house_tasks(rule["id"]) if t["active"]]})
+                                                            "tasks": [{"child": kid.name, "task": t["name"]} for kid, t in self._takers(rule["id"])]})
         self.mgr.notify_listeners()
 
     async def _on_task(self, kid: Any, ev: dict[str, Any]) -> None:
@@ -1010,13 +1020,13 @@ class Hub:
 
     def _house_now(self) -> list[dict[str, Any]]:
         """Det som venter på noen nå, og som et barn har fått som oppdrag. Dunkene står på tavla fra før."""
-        return [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in self.board.house if r.get("ready") and r["kind"] not in house.OWN and any(t["active"] for _, t in self._house_tasks(r["id"]))]
+        return [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in self.board.house if r.get("ready") and r["kind"] not in house.OWN and bool(self._takers(r["id"]))]
 
     def _house_view(self) -> dict[str, Any]:
         registry = er.async_get(self.hass)
         states = [{"id": s.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
                   for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and (e.hidden_by or e.platform == DOMAIN))]  # tavlas egne sensorer har ikke noe her å gjøre
-        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if any(t["active"] for _, t in self._house_tasks(r["id"])) else None, "asked": r.get("asked"), "ask": bool(r.get("ask")), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
+        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if bool(self._takers(r["id"])) else None, "asked": r.get("asked"), "ask": bool(r.get("ask")), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
                   "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
         return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k in house.OWN else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "phones": self.mgr.phones(), "post": bool(self.board.mail["code"] or self.board.mail["plan"]), "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
 
@@ -1143,6 +1153,8 @@ class Hub:
         t, drive = e["trip"], self.board.drive
         missing = [b["text"] for b in t["bring"] if not b["done"]]
         self.hass.bus.async_fire(f"{DOMAIN}_ut_dora", {"phase": phase, "title": e["title"], "people": [p["name"] for p in self.board.people if p["id"] in e["people"]], "start": e["start"], "leave": t["leave"], "driver": t.get("name"), "bring": missing, "test": test})
+        if not test and drive["phone"] in (phase, "begge") and phase != "fem":
+            await self._tell_leaving(phase, e, missing)
         if phase == "snart":
             return
         if drive["light"]:
@@ -1154,6 +1166,36 @@ class Hub:
                 words.append("Husk " + (missing[0] if len(missing) == 1 else ", ".join(missing[:-1]) + " og " + missing[-1]) + ".")
             text = " ".join(self.mgr.tr(w) for w in words)
             self._background("tale", self._quietly("tts", "speak", {"entity_id": voice, "media_player_entity_id": drive["speaker"], "message": text}))
+
+    async def _tell_leaving(self, phase: str, e: dict[str, Any], missing: list[str]) -> None:
+        """På telefonen til dem turen gjelder, og den som kjører. Har ingen av dem telefon, får foreldrene det."""
+        t, key = e["trip"], trips.token(trips.occasion(e))
+        who = [p for p in self.board.people if (p["id"] in e["people"] and stay.here(p, dt_util.now().date())) or p["id"] == t["who"]]
+        phones = list(dict.fromkeys(n for p in who for n in self._phones_of(p)))
+        minutes = max(0, round((datetime.fromisoformat(t["leave"]) - dt_util.now()).total_seconds() / 60))
+        text = [f"{trips.headline(e['title'], self._names(e['people']))} kl. {e['start'][11:16]}."]
+        if missing:
+            text.append(f"Husk: {', '.join(missing)}.")
+        if t["who"] and t["who"] not in ("self", "none"):
+            text.append(f"{t['name']} kjører.")
+        data = {"title": "Nå må dere gå!" if phase == "naa" or not minutes else f"Dere må gå om {minutes} min", "message": " ".join(self.mgr.tr(x) for x in text),
+                "data": {"tag": f"fo_gaa_{key}", "group": "familie_oppdrag", "url": "/familietavla", "clickAction": "/familietavla", "push": {"interruption-level": "time-sensitive"},
+                         "actions": [{"action": f"FO_GATT_{key}", "title": "Vi har gått"}]}}
+        self._told_leaving[key] = (e, phones)
+        await (self.mgr.tell_phones(phones, data) if phones else self.mgr.tell(data))
+
+    async def left(self, key: str) -> None:
+        """«Vi har gått», trykket i varselet."""
+        e, phones = self._told_leaving.pop(key, (None, []))
+        if e is None:
+            e = next((x for x in await self._agenda(dt_util.now().date()) if trips.token(trips.occasion(x)) == key), None)
+        if e is None:
+            return
+        async with self._lock:
+            self.board.tick(str(e["start"])[:10], key, True)
+            await self.save()
+        data = {"message": "clear_notification", "data": {"tag": f"fo_gaa_{key}"}}
+        await (self.mgr.tell_phones(phones, data) if phones else self.mgr.tell(data))
 
     async def _quietly(self, domain: str, service: str, data: dict[str, Any]) -> None:
         try:
@@ -1347,6 +1389,9 @@ class Hub:
                     raise EngineError("ukjent_person", "Ukjent person.")
                 person["phone"] = b["phone"] if any(x["id"] == b.get("phone") for x in self._phone_list()) else None
                 self._share_phones()
+            elif name in ("stay", "stay/swap", "stay/swap/delete"):
+                board.set_stay(name, b, dt_util.now().date())
+                self._set_ready()
             elif name == "person":
                 await self._save_person(b)
             elif name == "person/delete":

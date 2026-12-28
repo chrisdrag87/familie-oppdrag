@@ -7,7 +7,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import groceries, recipes, trips
+from . import groceries, recipes, stay, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
@@ -502,6 +502,13 @@ class Board:
             out[str(day)] = hours
         return out or None
 
+    def set_stay(self, name: str, body: dict[str, Any], today: date) -> None:
+        person = next((p for p in self.people if p["id"] == body.get("id")), None)
+        if person is None:
+            raise EngineError("ukjent_person", "Ukjent person.")
+        old = person.get("stay")
+        person["stay"] = stay.read(body, old) if name == "stay" else stay.add_swap(old, body, today) if name == "stay/swap" else stay.drop_swap(old, body.get("swap"))
+
     def delete_person(self, ident: Any) -> None:
         self.people = [p for p in self.people if p["id"] != ident]
         self.remember = [r for r in self.remember if r.get("person") != ident]
@@ -637,7 +644,16 @@ class Board:
             if self.marks and (mark := self.marked(day)) and not (red and doubles_key(mark) == doubles_key(red)):
                 out.append({"id": f"merk-{day}", "title": mark, "all_day": True, "people": [p["id"] for p in self.people], "start": day.isoformat(),
                             "end": (day + timedelta(days=1)).isoformat(), "mark": True})
+            for p in self.people:  # byttedagene, for barn med to hjem
+                if not p.get("stay") or not stay.here(p, day):
+                    continue
+                before, after = (stay.here(p, day + timedelta(days=n)) for n in (-1, 1))
+                if before != after:
+                    out.append({"id": f"bytte-{p['id']}-{day}", "title": f"{p['name']} kommer hit" if after else f"{p['name']} drar herfra", "all_day": True, "people": [p["id"]],
+                                "start": day.isoformat(), "end": (day + timedelta(days=1)).isoformat(), "mark": True, "swap": True})
             for p in pupils:
+                if not stay.here(p, day):
+                    continue
                 name, hours = self.off(day, p["id"]), p["school"].get(str(day.weekday()))
                 if name:
                     if not (red and self._same_as_red(day, p["id"], red)):
@@ -683,7 +699,7 @@ class Board:
         """Det som skal huskes en dag. Det som gjelder hver uke, hoppes over når personen har fri. 0 er mandag."""
         done = self.done.get(day.isoformat(), [])
         return [{"id": r["id"], "person": r["person"], "text": r["text"], "done": r["id"] in done} for r in self.remember
-                if r["date"] == day.isoformat() or (day.weekday() in r["days"] and not (r["person"] and self.off(day, r["person"])))]
+                if r["date"] == day.isoformat() or (day.weekday() in r["days"] and not (r["person"] and (self.off(day, r["person"]) or stay.gone(self.people, [r["person"]], day))))]
 
     def add_countdown(self, name: Any, day: Any, today: date) -> str:
         """Gir dagen det telles ned til. Har dagen vært, som en fødselsdag med årstallet fra i år, er det neste gang som gjelder."""

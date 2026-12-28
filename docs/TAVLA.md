@@ -132,6 +132,18 @@ Tavla husker hvor ruta kom fra, og ser etter ny én gang i uka. Sjekk alltid mot
 
 Søk etter holdeplassen, velg linjene du bryr deg om, og skriv hvor lenge dere går dit. Da viser tavla når dere må gå. I Norge kommer tidene fra Entur, og i andre land fra Transitous. Dekningen i andre land varierer.
 
+### Barn med to hjem
+
+Åpne **Foreldre → Familien → Når barna er her**, og trykk på barnet.
+
+- **Annenhver uke:** velg partallsuker eller oddetallsuker, og hvilken dag dere bytter. Bytter dere fredag, lørdag eller søndag, kommer barnet før uka begynner.
+- **Annenhver helg:** velg dagen barnet kommer og drar, og om det også er her en fast dag hver uke.
+- **Unntak:** legg inn ferier og andre dager som ikke følger planen. De går foran.
+
+Datoene under viser når barnet er her, så dere ser at det stemmer. Noen år har 53 uker, og da blir det to oddetallsuker etter hverandre. Tavla sier fra når det nærmer seg.
+
+Når barnet ikke er her, står det for eksempel **Kommer søndag** på tavla. Skole, faste ting å huske og nedtellingen når dere må gå, vises ikke. Oppdragene i huset går til de andre barna. Avtaler i kalenderen blir stående. Byttedagene står i kalenderen, og regnes som dager barnet er her.
+
 ### Posten
 
 Skriv postnummeret under **Foreldre → Buss, post og avfall**. Da står det en liten konvolutt i kalenderen de dagene posten kommer, og **Posten kommer i dag** på tavla den dagen. Trykk på den når posten er hentet.
@@ -156,6 +168,8 @@ Trykk på en avtale på tavla, og velg hvem som kjører. En liten bil på avtale
 Åpne **Foreldre → Ut døra**. Der står turene deres, med når dere må gå, hvem som kjører og hva som skal være med. Trykk på en tur for å endre den, eller på **Ny tur** for å velge skolen eller en avtale. Alt settes på samme sted, og gjelder hver gang. For skolen kommer huskelista for dagen med av seg selv. Dere kan også trykke på avtalen på tavla, og så **Sett opp turen**.
 
 Tjue minutter før kommer nedtellingen på tavla. Når det er ti minutter igjen, fyller den nettbrettet på veggen, med alt som skal være med. Trykk på tingene etter hvert som de er pakket, og på **Vi har gått** når dere går. Under **Slik sier tavla fra** på samme side kan dere endre hvor tidlig den begynner, la et lys blinke og få en høyttaler til å si fra.
+
+Slå på **Varsel på telefonen**, så får dem turen gjelder, og den som kjører, beskjed på sin egen telefon. Varselet har knappen **Vi har gått**. Har ingen av dem en telefon, går det til foreldrene. Hvem som har hvilken telefon, velges under **Foreldre → Familien**.
 
 Høyttaleren trenger en stemme i Home Assistant, for eksempel Piper eller Google Translate.
 

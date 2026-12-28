@@ -46,7 +46,7 @@ window.DRAKT = (function () {
       for (runde = 2; runde < 5; runde += 1) { st.people.forEach(function (p) { if (egne(p).length >= runde && (igjen > 0 || !fast)) { antall[p.id] = runde; igjen -= 1; } }); }
       var lappene = T.infoer(ned), avfall = lappene.filter(function (b) { return b.dunker; })[0], andre = lappene.filter(function (b) { return !b.dunker; }), klare = T.klare();
       function person(p) {
-        var l = egne(p), vis = l.slice(0, antall[p.id]), flere = l.length - vis.length, hvor = v.imorgen || p.home === undefined || p.home === null ? '' : p.home ? 'Hjemme' : p.where || 'Ute';
+        var l = egne(p), vis = l.slice(0, antall[p.id]), flere = l.length - vis.length, hvor = T.borte(p, v.dag) ? T.borte(p, v.dag) : v.imorgen || p.home === undefined || p.home === null ? '' : p.home ? 'Hjemme' : p.where || 'Ute';
         trengs += 40 + 34 * Math.max(1, vis.length);
         return h('div', { 'class': 'kperson' }, [hvem(T, p), h('div', null, [h('div', { 'class': 'knavn' }, [h('span', { raa: p.name }), h('small', { text: hvor }), flere ? h('button', { 'class': 'mer', onclick: function () { T.bytt('kalender'); }, text: 'Og ' + flere + ' til' }) : null])].concat(vis.map(function (e) { return linje(T, e); })).concat(!l.length ? [h('div', { 'class': 'klinje fri', text: v.imorgen ? 'Fri hele dagen' : 'Fri resten av dagen' })] : []))]);
       }

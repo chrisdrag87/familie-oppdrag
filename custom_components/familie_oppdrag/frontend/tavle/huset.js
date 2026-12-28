@@ -11,7 +11,7 @@ window.DRAKT = (function () {
   function scene(T, w, H, v) {
     var st = T.st(), n = T.naa(), t = v.imorgen ? 9 : n.getHours() + n.getMinutes() / 60, hm = himmel(t), natt = hm[2], s = arstid(n.getMonth()), f = AAR[s].map(function (c) { return bland(c, '#14213a', natt * .62); });
     var smal = w < 700, vaer = v.imorgen ? '' : (st.weather.now || {}).condition || '', graa = /cloud|rain|pour|snow|fog|light/.test(vaer) && vaer !== 'partlycloudy';
-    var hjemme = st.people.filter(function (p) { return v.imorgen || p.home !== false; }), ute = v.imorgen ? [] : st.people.filter(function (p) { return p.home === false; });
+    var hjemme = st.people.filter(function (p) { return !T.borte(p, v.dag) && (v.imorgen || p.home !== false); }), ute = v.imorgen ? [] : st.people.filter(function (p) { return p.home === false && !T.borte(p, v.dag); });
     var o = '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" aria-hidden="true"><defs><linearGradient id="hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (graa ? bland(hm[0], '#8c9aa6', .45) : hm[0]) + '"/><stop offset="1" stop-color="' + (graa ? bland(hm[1], '#c3ccd0', .45) : hm[1]) + '"/></linearGradient></defs><rect width="' + w + '" height="' + H + '" fill="url(#hi)"/>';
     var buss2 = smal && ute.length > 1, i, g = H - 66 - (buss2 ? 116 : 0), x;
     if (natt > .55) { for (i = 0; i < 46; i += 1) { o += '<circle cx="' + (i * 197 + 31) % w + '" cy="' + (i * 83 + 17) % (H * .55) + '" r="' + (1 + i % 3 * .6) + '" fill="#fff" opacity="' + (.35 + i % 4 * .16) + '"/>'; } }
@@ -53,6 +53,7 @@ window.DRAKT = (function () {
       if (inne) { o += '<g clip-path="url(#v' + nr + ')"><clipPath id="v' + nr + '"><rect x="' + X + '" y="' + Y + '" width="' + vw + '" height="' + vh + '"/></clipPath><circle cx="' + (X + vw / 2) + '" cy="' + (Y + vh + 12) + '" r="' + vh * .47 + '" fill="' + p.color + '"/><g transform="translate(' + (X + vw / 2 - vh * .43) + ' ' + (Y + 5) + ') scale(' + vh * .0086 + ')">' + T.dyr(p) + '</g></g>'; }
       else { o += '<path d="M' + X + ' ' + Y + 'h' + vw * .28 + 'q-4 ' + vh * .5 + ' -' + vw * .26 + ' ' + vh * .8 + 'zM' + (X + vw) + ' ' + Y + 'h-' + vw * .28 + 'q4 ' + vh * .5 + ' ' + vw * .26 + ' ' + vh * .8 + 'z" fill="' + hvit + '" opacity=".55"/>'; }
       o += '<text x="' + (X + vw / 2) + '" y="' + (Y + vh + (q.loft ? 18 : smal ? 21 : 25)) + '" text-anchor="middle" font-size="' + (q.loft ? Math.min(15, skrift) : skrift) + '" font-weight="600" fill="#fff">' + T.esc(p.name) + '</text>';
+      if (T.borte(p, v.dag) && !q.loft) { o += '<text x="' + (X + vw / 2) + '" y="' + (Y + vh - 9) + '" text-anchor="middle" font-size="' + Math.min(15, (vw - 4) / (T.t(T.borte(p, v.dag)).length * .54)) + '" font-weight="600" fill="' + bland('#22333a', '#ffffff', natt) + '">' + T.esc(T.t(T.borte(p, v.dag))) + '</text>'; }
     });
     // forgrunn og vei
     o += '<path d="M0 ' + (g + 14) + 'H' + w + 'V' + H + 'H0z" fill="' + f[2] + '"/><path d="M0 ' + (H - 40) + 'H' + w + 'v24H0z" fill="' + bland('#6d7680', '#1d2340', natt * .7) + '"/><path d="M10 ' + (H - 28) + 'H' + w + '" stroke="#fff" opacity=".6" stroke-width="3" stroke-dasharray="26 22"/>';
@@ -78,7 +79,7 @@ window.DRAKT = (function () {
   return {
     ikoner: true,
     idag: function (T) {
-      var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false; }).length;
+      var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false && !T.borte(p, v.dag); }).length;
       var H = smal ? 420 + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));
       var s = scene(T, w, H, v), v0 = st.weather.now, m = st.dinners[v.dag], husk = T.husk(v), ned = T.viktigst();
       // Plassen under huset deles: bussen tar det den trenger, og middagen får resten
