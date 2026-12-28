@@ -200,7 +200,7 @@ window.FORELDRE = (function () {
       return h('div', { 'class': 'post1' }, [h('span', { 'class': 'hva1' }, [h('b', { raa: x.label || T.navn(x.people) }), h('span', { raa: T.navn(x.people) })]), knapp('Slutt å hente', function () { send('free/forget', { id: x.id }); })]);
     })), knapp('Se etter nå', function () { send('free/check', {}, function (j) { return j.result ? 'Det er kommet nye dager.' : 'Ingenting nytt ennå.'; }); })) : null,
     boks('Merkedager', [bryter({ on: data.marks }, 'on', 'Vis dem i kalenderen', function () { send('marks', { on: !data.marks }); }), h('p', { 'class': 'svak', text: 'Dager som ikke er røde, for eksempel julaften, nyttårsaften, morsdag og farsdag.' })]),
-    boks('Vi gleder oss til', st.countdowns.map(function (c) { return h('div', { 'class': 'post1' }, [h('span', { 'class': 'hva1' }, [h('b', { text: c.name }), h('span', { text: T.datoTekst(c.date) + ', om ' + c.days + (c.days === 1 ? ' dag' : ' dager') + (c.free ? '. Kommer av seg selv fra fridagene' : '') })]), c.free ? null : knapp('Fjern', function () { send('countdown/delete', { id: c.id }); })]); }), knapp('Ny nedtelling', gledeArk))]);
+gledeBoks()]);
   }
   function datofelt(a, n, tekst) { var i = h('input', { type: 'date', 'class': 'liten', value: a[n] || '', 'aria-label': tekst }); i.addEventListener('change', function () { a[n] = i.value; if (n === 'first' && a.last < a.first) { a.last = a.first; T.tegn(); } }); return h('label', { 'class': 'datof' }, [h('span', { text: tekst }), i]); }
   function friArk(f) {
@@ -211,6 +211,15 @@ window.FORELDRE = (function () {
         h('div', { 'class': 'valg' }, elever.length ? [h('button', { 'class': a.people.length ? '' : 'paa', onclick: function () { a.people = []; T.tegn(); }, text: 'Alle på skolen' })].concat(elever.map(function (p) { var x = a.people.indexOf(p.id); return h('button', { 'class': x >= 0 ? 'paa' : '', onclick: function () { if (x >= 0) { a.people.splice(x, 1); } else { a.people.push(p.id); } T.tegn(); }, text: p.name }); })) : []),
         h('div', { 'class': 'rad' }, [knapp('Lagre', function () { T.lukk(); (f ? send('free/delete', { id: f.id }) : Promise.resolve(true)).then(function (j) { if (j) { send('free', a, (a.name || 'Fri') + ' er lagt inn.', lag); } }); }, true), knapp('Avbryt', T.lukk), f ? knapp('Slett', function () { T.lukk(); send('free/delete', { id: f.id }, f.name + ' er fjernet.'); }) : null])]);
     });
+  }
+  // Egne nedtellinger og feriene i samme liste. Bare de nærmeste vises, ellers blir det mye om ting langt fram
+  var alleNed = false;
+  function gledeBoks() {
+    var l = st.countdowns, vis = alleNed ? l : l.slice(0, 4), c = data.count;
+    return boks('Vi gleder oss til', [bryter({ on: c.auto }, 'on', 'Tell ned til feriene av seg selv', function () { send('countdown/auto', { on: !c.auto }); })].concat(vis.map(function (x) {
+      return h('div', { 'class': 'post1' }, [h('span', { 'class': 'hva1' }, [h('b', { text: x.name }), h('span', { text: T.datoTekst(x.date) + ', om ' + x.days + (x.days === 1 ? ' dag' : ' dager') })]), knapp('Fjern', function () { send('countdown/delete', { id: x.id }, x.free ? 'Nedtellingen er fjernet. Fridagene står fortsatt.' : 'Nedtellingen er fjernet.'); })]);
+    }), l.length > vis.length ? h('button', { 'class': 'lenke', onclick: function () { alleNed = true; T.tegn(); }, text: 'Vis alle ' + l.length }) : null, !l.length ? h('p', { 'class': 'svak', text: 'Ingen nedtellinger.' }) : null,
+      c.auto && c.hidden ? h('button', { 'class': 'lenke', onclick: function () { send('countdown/auto', {}, 'Feriene er tilbake.'); }, text: c.hidden === 1 ? 'Hent tilbake ferien dere fjernet' : 'Hent tilbake de ' + c.hidden + ' feriene dere fjernet' }) : null), knapp('Ny nedtelling', gledeArk));
   }
   function gledeArk() {
     var a = { name: '', date: '' };

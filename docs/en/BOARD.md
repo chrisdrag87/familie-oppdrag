@@ -108,7 +108,7 @@ The recipe and the photo are stored in your own Home Assistant, for your own use
 | **Approve** | Chores, books and savings that are waiting. Extra time and pocket money |
 | **Chores** | Create and edit chores for each child |
 | **Calendars** | Choose calendars, and get the board in your phone's calendar |
-| **Holidays** | Get school holidays, fill in the nursery's days, add other days off, and make countdowns |
+| **Holidays** | Get school holidays, fill in the nursery's days, add other days off, and make countdowns. Holidays count down automatically, but you can remove them one by one, or turn it off |
 | **Reminders** | Things to bring, once or every week, and messages to the family |
 | **Bus and bins** | Stops and collection days |
 | **Time to leave** | Who is driving, and the countdown when you need to leave |

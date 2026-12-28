@@ -555,7 +555,7 @@ class Hub:
                 "calendars": [{"id": e, "name": self.name(e)} for e in self._entities(CONF_CALENDARS)],
                 "all_calendars": self._all_calendars(), "hidden": hidden, "guide": self.board.guide, "feed": self._feed_view(),
                 "schools": [{k: s[k] for k in ("id", "kind", "label", "people", "offer")} for s in self.board.schools],
-                "house": self._house_view(), "marks": self.board.marks, "phone_list": self._phone_list(),
+                "house": self._house_view(), "marks": self.board.marks, "count": self.board.count_view(dt_util.now().date()), "phone_list": self._phone_list(),
                 "cook": {"on": self.board.cook["on"], "lead": self.board.cook["lead"], "phones": self.mgr.phones(), "missing": [p["name"] for p in self.board.people if not p.get("kid") and not self._phones_of(p)]},
                 "drive": {**{k: v for k, v in self.board.drive.items() if k != "sent"}, "phones": self.mgr.phones(), "voice": bool(self.hass.states.async_entity_ids("tts")),
                           "lights": self._choices("light"), "speakers": self._choices("media_player")},
@@ -1311,6 +1311,8 @@ class Hub:
                 board.set_theme(b.get("theme"))
             elif name == "countdown":
                 board.add_countdown(b.get("name"), b.get("date"))
+            elif name == "countdown/auto":
+                board.set_count(b.get("on"))
             elif name == "countdown/delete":
                 board.delete_countdown(b.get("id"))
             elif name == "stop":

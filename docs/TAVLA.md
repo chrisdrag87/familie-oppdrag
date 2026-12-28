@@ -108,7 +108,7 @@ Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken 
 | **Godkjenn** | Oppdrag, bøker og sparing som venter. Ekstra tid og ukepenger |
 | **Oppdrag** | Lag og endre oppdrag for hvert barn |
 | **Kalendere** | Velg kalendere, og få tavla i kalenderen på telefonen |
-| **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger |
+| **Ferie og fri** | Hent skoleruta, fyll inn barnehagens dager, legg inn andre fridager, og lag nedtellinger. Feriene telles ned av seg selv, men kan fjernes én og én, eller slås av |
 | **Husk og beskjeder** | Ting som skal være med, én gang eller hver uke, og beskjeder til familien |
 | **Buss og avfall** | Holdeplasser og tømmedager |
 | **Ut døra** | Hvem som kjører, og nedtellingen når dere må gå |

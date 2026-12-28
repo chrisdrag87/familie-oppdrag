@@ -530,3 +530,21 @@ def test_the_same_vegetable_on_the_right_shelf():
     }.items():
         for n in names.split(", "):
             assert g.place(n)[0] == section, (n, g.place(n))
+
+
+def test_a_holiday_can_leave_the_countdown():
+    days = [{"id": str(n), "name": name, "first": a, "last": b, "people": []} for n, (name, a, b) in enumerate((("Vinterferie", "2027-02-22", "2027-02-26"), ("Vinterferie", "2027-02-22", "2027-02-26"), ("Påskeferie", "2027-03-22", "2027-03-29")))]
+    b, today = board.Board({"free": days}), date(2026, 12, 28)
+    b.add_countdown("Tur", "2027-01-10")
+    names = lambda: [c["name"] for c in b.next_up(today)]  # noqa: E731
+    assert names() == ["Tur", "Vinterferie", "Påskeferie"]
+    b.delete_countdown(b.next_up(today)[1]["id"])
+    assert names() == ["Tur", "Påskeferie"] and len(b.free) == 3 and b.count_view(today) == {"auto": True, "hidden": 1}
+    b = board.Board({**b.dump(), "free": [{**f, "id": "ny" + f["id"]} for f in days]})  # skoleruta hentet på nytt
+    assert names() == ["Tur", "Påskeferie"]
+    b.set_count(False)
+    assert names() == ["Tur"]
+    b.set_count(True)
+    b.set_count()
+    b.delete_countdown(b.next_up(today)[0]["id"])
+    assert names() == ["Vinterferie", "Påskeferie"]

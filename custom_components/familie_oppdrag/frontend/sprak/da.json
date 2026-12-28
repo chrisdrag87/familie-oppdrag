@@ -1253,5 +1253,12 @@
  "La alt stå": "Lad det hele stå",
  "Handlelista er rettet.": "Indkøbslisten er rettet.",
  "Får ikke hentet handlelista. Prøv igjen om litt.": "Kan ikke hente indkøbslisten. Prøv igen om lidt.",
- "Rett handlelista": "Ret indkøbslisten"
+ "Rett handlelista": "Ret indkøbslisten",
+ "Tell ned til feriene av seg selv": "Tæl ned til ferierne automatisk",
+ "Nedtellingen er fjernet. Fridagene står fortsatt.": "Nedtællingen er fjernet. Fridagene står der stadig.",
+ "Nedtellingen er fjernet.": "Nedtællingen er fjernet.",
+ "Ingen nedtellinger.": "Ingen nedtællinger.",
+ "Feriene er tilbake.": "Ferierne er tilbage.",
+ "Hent tilbake ferien dere fjernet": "Hent ferien, I fjernede, tilbage",
+ "Hent tilbake de {0} feriene dere fjernet": "Hent de {0} ferier, I fjernede, tilbage"
 }

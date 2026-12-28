@@ -1307,5 +1307,12 @@
  "La alt stå": "Leave them all",
  "Handlelista er rettet.": "The shopping list is updated.",
  "Får ikke hentet handlelista. Prøv igjen om litt.": "Could not fetch the shopping list. Try again in a moment.",
- "Rett handlelista": "Update the list"
+ "Rett handlelista": "Update the list",
+ "Tell ned til feriene av seg selv": "Count down to the holidays automatically",
+ "Nedtellingen er fjernet. Fridagene står fortsatt.": "The countdown is removed. The days off are still there.",
+ "Nedtellingen er fjernet.": "The countdown is removed.",
+ "Ingen nedtellinger.": "No countdowns.",
+ "Feriene er tilbake.": "The holidays are back.",
+ "Hent tilbake ferien dere fjernet": "Bring back the holiday you removed",
+ "Hent tilbake de {0} feriene dere fjernet": "Bring back the {0} holidays you removed"
 }

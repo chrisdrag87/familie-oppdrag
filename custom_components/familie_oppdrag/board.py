@@ -106,6 +106,7 @@ class Board:
         self.remember: list[dict[str, Any]] = list(data.get("remember", []))
         self.messages: list[dict[str, Any]] = list(data.get("messages", []))
         self.countdowns: list[dict[str, Any]] = list(data.get("countdowns", []))
+        self.count: dict[str, Any] = {"auto": True, "hidden": [], **data.get("count", {})}  # nedtelling til feriene av seg selv, og de som er tatt bort
         self.people: list[dict[str, Any]] = list(data.get("people", []))
         self.free: list[dict[str, Any]] = list(data.get("free", []))
         self.done: dict[str, list[str]] = dict(data.get("done", {}))
@@ -135,7 +136,7 @@ class Board:
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -689,13 +690,32 @@ class Board:
         self.countdowns.append({"id": secrets.token_hex(4), "name": clean(name), "date": as_day(day)})
 
     def delete_countdown(self, ident: Any) -> None:
-        self.countdowns = [c for c in self.countdowns if c["id"] != ident]
+        """Egne slettes. En ferie telles bare ikke ned til lenger: fridagene står."""
+        if any(c["id"] == ident for c in self.countdowns):
+            self.countdowns = [c for c in self.countdowns if c["id"] != ident]
+        elif str(ident) in {self._holiday(f) for f in self.free}:
+            self.count["hidden"] = sorted({*self.count["hidden"], str(ident)})
+
+    def set_count(self, auto: Any = None) -> None:
+        """Slå nedtellingen til feriene av eller på, eller vis alle de skjulte igjen."""
+        if auto is None:
+            self.count["hidden"] = []
+        else:
+            self.count["auto"] = bool(auto)
+
+    @staticmethod
+    def _holiday(f: dict[str, Any]) -> str:
+        return f"{f['first']} {f['name']}"  # den samme også når skoleruta hentes på nytt
+
+    def count_view(self, today: date) -> dict[str, Any]:
+        coming = {self._holiday(f) for f in self.free if f["first"] > today.isoformat()}
+        return {"auto": self.count["auto"], "hidden": len(coming & set(self.count["hidden"]))}
 
     def next_up(self, today: date) -> list[dict[str, Any]]:
         """Nedtelling til det familien har lagt inn, og til neste ferie på minst tre dager."""
         items = [dict(c) for c in self.countdowns]
-        items += [{"id": f["id"], "name": f["name"], "date": f["first"], "free": True} for f in self.free
-                  if (date.fromisoformat(f["last"]) - date.fromisoformat(f["first"])).days >= 2]
+        holidays = {self._holiday(f): f for f in self.free if (date.fromisoformat(f["last"]) - date.fromisoformat(f["first"])).days >= 2}
+        items += [{"id": k, "name": f["name"], "date": f["first"], "free": True} for k, f in holidays.items() if self.count["auto"] and k not in self.count["hidden"]]
         out = [{**c, "days": (date.fromisoformat(c["date"]) - today).days} for c in items]
         return sorted((c for c in out if c["days"] > 0), key=lambda c: c["days"])
 
@@ -707,6 +727,7 @@ class Board:
         self.done = {d: v for d, v in self.done.items() if d >= (today - timedelta(days=7)).isoformat()}
         self.remember = [r for r in self.remember if not r["date"] or r["date"] >= today.isoformat()]
         self.free = [f for f in self.free if f["last"] >= old]
+        self.count["hidden"] = [k for k in self.count["hidden"] if k[:10] >= old]
         trips.prune(self, today)
         return {
             **trips.view(self),
