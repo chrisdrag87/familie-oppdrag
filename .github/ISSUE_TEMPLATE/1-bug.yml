@@ -1,0 +1,32 @@
+name: Something does not work
+description: Report a problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**This page is public.** Do not include names, addresses, photos or anything else private about your children. Blur or crop screenshots first."
+  - type: textarea
+    id: what
+    attributes: { label: "What happened?", description: "What did you press, what did you expect, and what did you see instead?" }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where?"
+      options: [The family board, The child's page, The parents' page, A notification on the phone, Setup or settings, Auto-stop of a screen, Something else]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Versions, description: "Familie-oppdrag and Home Assistant.", placeholder: "Familie-oppdrag 0.8.0, Home Assistant 2026.12" }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: "Which device and browser?", placeholder: "iPad (2018), Safari. Or the Home Assistant app on Android 15" }
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostics
+      description: "Go to Settings → Devices & services → Familie-oppdrag → the three dots → Download diagnostics, and drop the file here. Our part has only counts and choices, no names or addresses. Home Assistant adds a list of the custom integrations you have installed."
+  - type: textarea
+    id: log
+    attributes: { label: Log, description: "Settings → System → Logs, and search for familie_oppdrag. Check that it has nothing private.", render: text }

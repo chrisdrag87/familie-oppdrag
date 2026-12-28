@@ -1,0 +1,32 @@
+name: Noe virker ikke
+description: Meld fra om en feil
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Denne siden er åpen for alle.** Ikke ta med navn, adresser, bilder eller annet privat om barna. Skjul det på skjermbilder først."
+  - type: textarea
+    id: hva
+    attributes: { label: "Hva skjedde?", description: "Hva trykket du på, hva ventet du, og hva så du i stedet?" }
+    validations: { required: true }
+  - type: dropdown
+    id: hvor
+    attributes:
+      label: "Hvor?"
+      options: [Familietavla, Barnets side, Foreldresiden, Et varsel på telefonen, Oppsett eller innstillinger, Auto-stopp av en skjerm, Noe annet]
+    validations: { required: true }
+  - type: input
+    id: versjon
+    attributes: { label: Versjoner, description: "Familie-oppdrag og Home Assistant.", placeholder: "Familie-oppdrag 0.8.0, Home Assistant 2026.12" }
+    validations: { required: true }
+  - type: input
+    id: enhet
+    attributes: { label: "Hvilken enhet og nettleser?", placeholder: "iPad (2018), Safari. Eller Home Assistant-appen på Android 15" }
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Feilrapport
+      description: "Gå til Innstillinger → Enheter og tjenester → Familie-oppdrag, trykk på de tre prikkene, og last ned diagnostikk, og slipp filen her. Vår del har bare antall og valg, ikke navn eller adresser. Home Assistant legger selv ved en liste over egne integrasjoner du har installert."
+  - type: textarea
+    id: logg
+    attributes: { label: Logg, description: "Innstillinger → System → Logger, og søk etter familie_oppdrag. Se etter at det ikke står noe privat der.", render: text }

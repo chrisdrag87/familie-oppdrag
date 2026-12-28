@@ -506,7 +506,7 @@ def place_search(b) -> list[dict]:
     """Oppdiktede gater, så demoen ikke spør noen på nettet."""
     text = places.turned(b.get("text") or "").casefold()
     street, _, number = text.rpartition(" ") if text[-1:].isdigit() else (text, "", "")
-    names = W(["Fjordgata", "Fjellhaugveien", "Fjellveien", "Storgata", "Skolegata", "Nyveien", "Nybakken"]) if SET["country"] == "NO" else ["High Street", "Hill Road", "Station Road", "School Lane", "Park Avenue"]
+    names = W(["Fjordgata", "Fjellhaugveien", "Fjellveien", "Storgata", "Skolegata", "Nyveien", "Nybakken"]) if SET["country"] == "NO" else ["Storegade", "Skolegade", "Bakkevej", "Stationsvej", "Nygade"] if SET["country"] == "DK" else ["High Street", "Hill Road", "Station Road", "School Lane", "Park Avenue"]
     hits = [n for n in names if street.strip() and any(w.startswith(street.strip()) for w in (n.casefold(), *n.casefold().split(" ")))]
     return [{"text": f"{n} {number}, Fjellhaug" if number else f"{n}, Fjellhaug", "name": f"{n} {number}".strip(), "where": "Fjellhaug", "street": not number} for n in hits][:6]
 

@@ -3,6 +3,7 @@
 import base64
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -40,6 +41,12 @@ STAR = ('<path d="M128 46l24.6 50 55.2 8-40 39 9.5 55L128 172l-49.3 26 9.5-55-40
 ICON = f'<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><rect width="256" height="256" rx="58" fill="#1f6f5c"/>{STAR}</svg>'
 TAP = """e=>{const r=e.getBoundingClientRect(),d=document.createElement('div');d.id='tap';d.style.cssText=`position:fixed;z-index:99;pointer-events:none;
 left:${r.x+r.width/2-34}px;top:${r.y+r.height/2-34}px;width:68px;height:68px;border-radius:50%;background:#fbd35caa;border:5px solid #fbd35c;box-sizing:border-box`;document.body.appendChild(d)}"""
+
+
+def browser(pw):
+    """Klokkeslett og datoer i feltene følger språket til nettleseren, ikke siden."""
+    lang = {"nb": "nb_NO", "da": "da_DK"}.get(LANG, "en_GB")
+    return pw.chromium.launch(channel="chromium", args=["--lang=" + lang.replace("_", "-")], env={**os.environ, "LANGUAGE": lang, "LANG": lang + ".UTF-8"})
 
 
 def server():
@@ -168,7 +175,7 @@ def leaving_pictures():
     """Hvem kjører, og nedtellingen til familien må gå."""
     global EXTRA
     with sync_playwright() as pw:
-        b = pw.chromium.launch()
+        b = browser(pw)
         EXTRA = ["--kl=17:27"]
         s = server()
         try:
@@ -232,10 +239,66 @@ def page_pictures(b):
     sheet(b, "sider-utseender.png", "".join(frame(x, f"left:{25 + i % 5 * 312}px;top:{35 + i // 5 * 620}px;width:290px", "phone") for i, x in enumerate(shots)), 1600, 1270)
 
 
+def notice(rows):
+    """Varsler på en telefon, tegnet. Selve varselet ser litt ulikt ut på iPhone og Android."""
+    cards = "".join(f'''<div style="background:#fffffff2;border-radius:22px;padding:18px 20px;margin-top:14px;color:#16211f">
+      <div style="display:flex;align-items:center;font-size:15px;color:#5b6a65"><span style="width:26px;height:26px;margin-right:9px">{ICON}</span>Familie-oppdrag<span style="margin-left:auto">{at}</span></div>
+      <div style="font-size:20px;font-weight:700;margin-top:8px">{title}</div><div style="font-size:18px;line-height:1.35;margin-top:3px">{text}</div>
+      {"".join(f'<div style="border-top:1px solid #0002;margin:12px -20px -6px;padding:12px 20px 6px;font-size:18px;font-weight:600;color:#1f6f5c">{x}</div>' for x in buttons)}</div>''' for at, title, text, buttons in rows)
+    return f'''<div style="position:absolute;left:1190px;top:60px;width:370px;height:740px;box-sizing:border-box;padding:9px;background:#16211f;border-radius:46px;box-shadow:0 26px 60px #0b2d2459">
+      <div style="height:100%;box-sizing:border-box;border-radius:38px;padding:44px 14px;background:linear-gradient(160deg,#7fb6a4,#33695a)"><div style="text-align:center;color:#fff;font-size:68px;font-weight:700;line-height:1">13:20</div>{cards}</div></div>'''
+
+
+def new_pictures():
+    """Reisetid i avtalen med varselet på telefonen, og barn med to hjem."""
+    with sync_playwright() as pw:
+        b = browser(pw)
+        s = server()
+        try:
+            p = board(b, tab="Kalender", w=1180, h=860)
+            p.locator("button", has_text=W("Ny avtale")).last.click()
+            p.locator(".ark input").first.fill(W("Tannlege Alex fredag 14:30", "Dentist Alex Friday 14:30") if LANG != "da" else "Tandlæge Alex fredag 14:30")
+            where = p.get_by_label(W("Hvor?"))
+            where.click()
+            where.press_sequentially("12 Stor" if LANG != "en" else "12 High", delay=30)
+            p.wait_for_selector(".stedene button")
+            p.locator(".stedene button").first.click()
+            p.wait_for_selector(".ark .reise .bryter")
+            p.wait_for_timeout(300)
+            place = where.input_value()
+            title = {"nb": "Tannlege", "da": "Tandlæge", "en": "Dentist"}[LANG]
+            rows = [("13:20", {"nb": "Dra kl. 14:00", "da": "Tag af sted kl. 14:00", "en": "Leave at 14:00"}[LANG],
+                     {"nb": f"{title} kl. 14:30. Ca. 21 min med bil fra der du er nå.", "da": f"{title} kl. 14:30. Ca. 21 min i bil fra, hvor du er nu.", "en": f"{title} at 14:30. About 21 min by car from where you are now."}[LANG],
+                     (W("Veibeskrivelse"), W("Jeg drar nå")))]
+            assert place
+            sheet(b, "tavla-reise.png", frame(grab(p), "left:40px;top:40px;width:1090px") + notice(rows), 1600, 865)
+            p.close()
+            p = board(b, w=1180, h=860)
+            unlock(p)
+            p.click(f".foreldre nav >> text={W('Familien')}")
+            p.locator(".post1", has_text="Alex").first.click()
+            p.click(f".ark >> text={W('Annenhver uke')}")
+            p.wait_for_timeout(250)
+            p.click(f".ark >> text={W('Partallsuker')}")
+            p.wait_for_timeout(250)
+            p.locator(".ark .valg").nth(2).locator("button").first.click()  # mandag
+            p.wait_for_timeout(400)
+            one = grab(p)
+            p.click(f".ark >> text={W('Lukk')}")
+            p.click(f".faner >> text={W('Kalender')}")
+            p.wait_for_timeout(300)
+            p.locator(".topp button").nth(2).click()
+            p.wait_for_timeout(600)
+            sheet(b, "tavla-to-hjem.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 630)
+        finally:
+            s.kill()
+            s.wait()
+
+
 def start_pictures():
     """Slik ser tavla ut for en familie som nettopp har begynt, og valget av kalendere."""
     with sync_playwright() as pw:
-        b = pw.chromium.launch()
+        b = browser(pw)
         s = server()
         try:
             p = board(b, h=880)
@@ -261,12 +324,13 @@ def main():
             with sync_playwright() as pw:
                 s = server()
                 try:
-                    look_pictures(pw.chromium.launch(), bool(EXTRA))
+                    look_pictures(browser(pw), bool(EXTRA))
                 finally:
                     s.kill()
                     s.wait()
         EXTRA = []
         leaving_pictures()
+        new_pictures()
         make()
 
 
@@ -274,7 +338,7 @@ def make():
     OUT.mkdir(parents=True, exist_ok=True)
     BRAND.mkdir(exist_ok=True)
     with sync_playwright() as pw:
-        b = pw.chromium.launch()
+        b = browser(pw)
         for name, size in (("icon.png", 256), ("icon@2x.png", 512)):
             p = b.new_page(viewport={"width": size, "height": size})
             p.set_content(f"<style>body{{margin:0;background:transparent}}svg{{display:block;width:{size}px}}</style>{ICON}")

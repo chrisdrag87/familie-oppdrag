@@ -1,0 +1,15 @@
+name: Idea · Ønske
+description: Something your family is missing · Noe familien deres savner
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What would you like? · Hva ønsker dere dere?"
+      description: "Tell us about the situation at home, not only the button. · Fortell gjerne om situasjonen hjemme, ikke bare om knappen."
+    validations: { required: true }
+  - type: input
+    id: country
+    attributes:
+      label: "Country · Land"
+      description: "If it concerns buses, post, bins or school holidays. · Hvis det gjelder buss, post, avfall eller skoleferier."
