@@ -554,6 +554,13 @@ BOARD_CALLS = {
 }
 
 
+def board_month(first: str) -> dict:
+    t, day = now(), date.fromisoformat(first)
+    own = [{**e, "editable": True} for e in (*(e for n in range(6) for e in demo_board.events(t, day + timedelta(days=7 * n))), *MINE.values()) if e["id"] not in GONE]
+    shown = doubles.merge(own, [{**e, "editable": False} for e in BOARD.school_events(day, 42, OSLO)], BOARD.people)[0]
+    return {"first": first, "events": trips.add(BOARD, shown, demo_board.weather(t)["hours"]), "waste": pickups(day, 42), "mail": mail_days(day, 42)}
+
+
 def board_state(week: str | None = None, **extra) -> dict:
     t = now()
     monday = date.fromisoformat(week) if week else t.date() - timedelta(days=t.weekday())
@@ -637,6 +644,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in groceries.LISTS.get(SET["lang"], groceries.ENGLISH).items()])
         elif path == "/api/familie_oppdrag/tavle/state":
             self.reply(board_state(self.week()))
+        elif path == "/api/familie_oppdrag/tavle/maaned":
+            self.reply(board_month(parse_qs(urlsplit(self.path).query)["fra"][0]))
         else:
             self.reply({}, 404)
 

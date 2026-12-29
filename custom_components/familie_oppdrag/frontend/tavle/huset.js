@@ -80,7 +80,7 @@ window.DRAKT = (function () {
     ikoner: true,
     idag: function (T) {
       var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false && !T.borte(p, v.dag); }).length;
-      var H = smal ? 420 + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));
+      var H = smal ? 420 + (st.weather.now ? 36 : 0) + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));
       if (T.trangt()) { H = Math.max(280, H - T.trangt() - 2); }
       var s = scene(T, w, H, v), v0 = st.weather.now, m = st.dinners[v.dag], husk = T.husk(v), ned = T.viktigst();
       // Plassen under huset deles: bussen tar det den trenger, og middagen får resten
@@ -92,7 +92,7 @@ window.DRAKT = (function () {
       function hendelse(e) { return h('button', { 'class': 'hend', onclick: function () { T.visAvtale(e); } }, [h('span', { 'class': 'naar', text: e.all_day ? 'Hele' : T.kl(e.start) }), hoder(T, e), h('b', { text: e.title }), T.bil(e)]); }
       return h('div', { 'class': 'side huset', style: 'background:' + s.bakke }, [
         h('div', { 'class': 'scene' + (s.natt > .25 ? ' natt' : ''), style: 'height:' + H + 'px' }, [T.svg(s.svg),
-          h('div', { 'class': 'oppe' }, [h('div', null, [h('div', { 'class': 'klokke', id: 'klokke', raa: T.klokka(n) }), h('div', { 'class': 'dato' }, [h('span', { text: T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()] }), h('span', { 'class': 'ukenr', text: 'Uke ' + T.ukenr(n) })]), h('div', { 'class': 'grader', text: (v0 ? Math.round(v0.temperature) + '°' : '') + T.nedbor() })]), h('div', { 'class': 'oppvalg' }, [window.PLAN.knapp(), T.bytter()])])]),
+          h('div', { 'class': 'oppe' }, [h('div', null, [h('div', { 'class': 'klokke', id: 'klokke', raa: T.klokka(n) }), h('div', { 'class': 'dato' }, [h('span', { text: T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()] }), h('span', { 'class': 'ukenr', text: 'Uke ' + T.ukenr(n) })]), v0 ? window.VAERET.trykk(h('div', { 'class': 'grader' }, [T.ikon(v0.condition), h('b', { text: Math.round(v0.temperature) + '°' }), h('span', { text: T.stor(T.nedbor().replace(/^, /, '')) })])) : null]), h('div', { 'class': 'oppvalg' }, [window.PLAN.knapp(), T.bytter()])])]),
         h('div', { 'class': 'lapper' }, [
           h('section', { 'class': 'lapp bred' }, [h('h2', { text: v.imorgen ? 'I morgen' : vis.length ? 'Dette skjer videre' : T.avtaler(v.dag).length ? 'Ferdig for i dag' : 'I dag' })].concat(vis.length ? vis.map(hendelse) : [h('p', { text: v.imorgen || !T.avtaler(v.dag).length ? 'Ingen avtaler. Kos dere!' : 'Ingen flere avtaler. Kos dere!' })]).concat(liste.length > vis.length ? [h('button', { 'class': 'lenke', onclick: function () { T.bytt('kalender'); }, text: 'Og ' + (liste.length - vis.length) + ' til' })] : []).concat(visMorgen.length ? [h('h2', { 'class': 'neste', text: 'I morgen' })].concat(visMorgen.map(hendelse)) : [])),
           h('div', { 'class': 'midten' + (buss ? ' delt' : ''), style: bredt ? 'align-self:flex-start;height:' + Math.max(plass, buss ? buss.hoyde + 124 : 200) + 'px' : '' }, [h('button', { 'class': 'lapp middagen' + (stor ? ' stor' : ''), onclick: function () { T.velgMiddag(v.dag); } }, [h('h2', { text: 'Middag kl. ' + T.middagTid(v.dag) }), middagsbilde(), h('b', { text: m ? m.name : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' }), T.startTid(v.dag) ? h('span', { 'class': 'mstart', text: T.startTid(v.dag) }) : null, mh > 330 && mn ? h('span', { 'class': 'mneste', text: (v.imorgen ? 'Dagen etter: ' : 'I morgen: ') + mn.name }) : null]), buss]),
@@ -112,7 +112,7 @@ window.DRAKT = (function () {
         })(T.pluss(start, i));
       }
       ruter.push(h('button', { 'class': 'rute1 ny', onclick: function () { T.nyAvtale(); } }, [h('span', { text: '+' }), h('b', { text: 'Ny avtale' })]));
-      return h('div', { 'class': 'side huset flate2' }, [h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]), h('div', { 'class': 'ruter' }, ruter)]);
+      return h('div', { 'class': 'side huset flate2' }, [h('div', { 'class': 'topp ktopp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]), h('div', { 'class': 'ruter' }, ruter)]);
     },
     middag: function (T) {
       var h = T.h, i, k = [];

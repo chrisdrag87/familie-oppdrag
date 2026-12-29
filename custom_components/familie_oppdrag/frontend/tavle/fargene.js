@@ -12,7 +12,7 @@ window.DRAKT = (function () {
       var vaer = st.weather.hours.filter(function (x) { var d = new Date(x.time), t = d.getHours(); return T.iso(d) === v.dag && (v.imorgen ? t >= 8 : t > n.getHours()) && t % 2 === 0 && t <= 22; }).slice(0, window.innerWidth > 1100 ? 5 : 3);
       return h('div', { 'class': 'side' + (st.stops.length ? ' medbuss' : '') }, [
         h('div', { 'class': 'topp' }, [h('div', { 'class': 'bunnjust' }, [h('div', { 'class': 'klokke', id: 'klokke', raa: T.klokka(n) }), h('div', { 'class': 'dato' }, [T.stor(T.DAGER[n.getDay()]), h('small', { text: n.getDate() + '. ' + T.MND[n.getMonth()] }), h('span', { 'class': 'ukenr', text: 'Uke ' + T.ukenr(n) })])]),
-          h('div', { 'class': 'vaeret' }, [v0 && !v.imorgen ? h('div', null, [T.ikon(v0.condition), h('b', { text: Math.round(v0.temperature) + '°' }), h('span', { text: 'nå' })]) : null].concat(vaer.map(function (x) { return h('div', null, [T.ikon(x.condition), h('b', { text: Math.round(x.temperature) + '°' }), h('span', { text: 'kl. ' + T.to(new Date(x.time).getHours()) })]); }))), h('div', { 'class': 'oppvalg' }, [window.PLAN.knapp(), T.bytter()])]),
+          window.VAERET.trykk(h('div', { 'class': 'vaeret' }, [v0 && !v.imorgen ? h('div', null, [T.ikon(v0.condition), h('b', { text: Math.round(v0.temperature) + '°' }), h('span', { text: 'nå' })]) : null].concat(vaer.map(function (x) { return h('div', null, [T.ikon(x.condition), h('b', { text: Math.round(x.temperature) + '°' }), h('span', { text: 'kl. ' + T.to(new Date(x.time).getHours()) })]); })))), h('div', { 'class': 'oppvalg' }, [window.PLAN.knapp(), T.bytter()])]),
         h('div', { 'class': 'soyler' + (st.people.length > 5 ? ' mange' : '') }, st.people.map(function (p) {
           var alle = T.avtaler(v.dag).filter(function (e) { return e.people.indexOf(p.id) >= 0; }), igjen = T.videre(v.dag, !v.imorgen).filter(function (e) { return e.people.indexOf(p.id) >= 0; }), mine = husk.liste.filter(function (x) { return x.person === p.id; });
           var gjort = alle.filter(function (e) { return igjen.indexOf(e) < 0; });
@@ -36,7 +36,7 @@ window.DRAKT = (function () {
         var dag = T.iso(d), l = T.avtaler(dag).filter(function (e) { return e.people.indexOf(p.id) >= 0; }).sort(function (a, b) { return a.all_day !== b.all_day ? (a.all_day ? -1 : 1) : a.start < b.start ? -1 : 1; });
         return h('div', { 'class': 'celle' + (dag === idag ? ' idag' : dag < idag ? ' forbi' : ''), style: 'background-color:' + p.color, onclick: function (e) { if (e.target === e.currentTarget) { T.nyAvtale(dag, p.id); } } }, l.map(function (e) { return h('button', { onclick: function () { T.visAvtale(e); } }, [h('b', { text: e.title }), h('span', { text: e.all_day ? 'Hele dagen' : T.kl(e.start) }), T.bil(e)]); }));
       }
-      var topp = h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]);
+      var topp = h('div', { 'class': 'topp ktopp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]);
       if (T.mobil()) {
         return h('div', { 'class': 'side' }, [topp].concat(dager.map(function (d) { return h('div', { 'class': 'mdag' }, [h('h2', { text: T.stor(T.DAGER[d.getDay()]) + ' ' + d.getDate() + '.' })].concat(st.people.filter(function (p) { return T.avtaler(T.iso(d)).some(function (e) { return e.people.indexOf(p.id) >= 0; }); }).map(function (p) { return h('div', { 'class': 'mrad', style: stil(p) }, [T.hode(p), celle(p, d)]); }))); })));
       }

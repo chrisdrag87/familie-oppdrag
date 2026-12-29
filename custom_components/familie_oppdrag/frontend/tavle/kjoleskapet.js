@@ -57,7 +57,7 @@ window.DRAKT = (function () {
       return h('div', { 'class': 'side kjol' + (st.dark ? ' kveld' : '') }, [
         h('div', { 'class': 'frys' }, [h('div', { 'class': 'klokke', id: 'klokke' }, klokka(T, n)), window.PLAN.knapp(),
           h('div', { 'class': 'papir kdato' }, [h('b', { text: T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()] }), h('span', { text: 'Uke ' + T.ukenr(n) })]),
-          v0 ? h('div', { 'class': 'papir kvaer' }, [sky, h('div', null, [h('b', { text: Math.round(v0.temperature) + '°' }), h('span', { text: T.stor(T.nedbor().replace(/^, /, '')) })])]) : null, h('i', { 'class': 'haandtak', 'aria-hidden': 'true' })]),
+          v0 ? window.VAERET.trykk(h('div', { 'class': 'papir kvaer' }, [sky, h('div', null, [h('b', { text: Math.round(v0.temperature) + '°' }), h('span', { text: T.stor(T.nedbor().replace(/^, /, '')) })])])) : null, h('i', { 'class': 'haandtak', 'aria-hidden': 'true' })]),
         h('div', { 'class': 'dor', style: fast ? 'height:' + doer + 'px' : '' }, [h('i', { 'class': 'haandtak', 'aria-hidden': 'true' }),
           h('section', { 'class': 'papir ark1' }, [magnet(T, '#d63b2f'), h('div', { 'class': 'ktopp' }, [h('h2', { text: v.imorgen ? 'I morgen' : 'I dag' }), h('button', { 'class': 'kpluss', 'aria-label': 'Ny avtale', onclick: function () { T.nyAvtale(v.dag); }, text: '+' }), T.bytter()])].concat(felles.slice(0, 2).map(function (e) { return h('div', { 'class': 'kfelles' }, [linje(T, e, h('small', { text: 'Hele familien' }))]); })).concat(folka)),
           h('div', { 'class': 'kmidt' }, [h('button', { 'class': 'papir kmiddag', onclick: function () { T.velgMiddag(v.dag); } }, [magnet(T, '#1f6fb8'), fat, h('b', { text: m ? m.name + ' kl. ' + T.middagTid(v.dag) : 'Velg middag' }), h('span', { text: m && m.cook ? m.cook + ' lager' : '' }), T.startTid(v.dag) ? h('span', { 'class': 'mstart', text: T.startTid(v.dag) }) : null, mn && hoy > 720 ? h('span', { text: (v.imorgen ? 'Dagen etter: ' : 'I morgen: ') + mn.name }) : null]), buss,
@@ -76,7 +76,7 @@ window.DRAKT = (function () {
         })(T.pluss(start, i), i);
       }
       ruter.push(h('button', { 'class': 'papir gul kny', onclick: function () { T.nyAvtale(); } }, [h('span', { text: '+' }), h('b', { text: 'Ny avtale' })]));
-      return h('div', { 'class': 'side kjol flate2' }, [h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]), h('div', { 'class': 'kruter' }, ruter)]);
+      return h('div', { 'class': 'side kjol flate2' }, [h('div', { 'class': 'topp ktopp' }, [h('h1', { 'class': 'tittel', text: 'Uke ' + T.ukenr(start) }), T.ukevalg()]), h('div', { 'class': 'kruter' }, ruter)]);
     },
     middag: function (T) {
       var h = T.h, i, k = [];

@@ -251,6 +251,8 @@ class BoardView(HomeAssistantView):
         async def fn(hub, mgr):
             if path == "state":
                 return self.json(await hub.state(request.query.get("uke")))
+            if path == "maaned":
+                return self.json(await hub.month(request.query.get("fra")))
             if path == "varer":
                 return self.json([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in groceries.LISTS.get(mgr.tr.lang, groceries.ENGLISH).items()])
             if path == "vis":

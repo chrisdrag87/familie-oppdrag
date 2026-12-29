@@ -2,6 +2,11 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.3
+
+- **The weather forecast in one tap.** Tap the weather on the front page. The board tells you whether to take rain gear, and shows the weather for each event. **Hour by hour** shows temperature and rain, and the days ahead.
+- **The calendar as day, week or month.** Switch with the buttons at the top. Each screen remembers its own choice. The day shows everyone side by side, and the month has a dot for each person with something on.
+
 ## 0.8.2
 
 - **The weekly plan from school.** Add it as a PDF or a picture under **Parents → Weekly plans**, for this week, next week or every week. The children open it with one tap on the front page, in the calendar or on their own page. [How it works](docs/en/BOARD.md#weekly-plans)

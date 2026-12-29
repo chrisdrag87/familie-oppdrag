@@ -36,3 +36,4 @@ body { font-family: Bricolage, "Helvetica Neue", Arial, sans-serif; }
 @media (max-width: 760px) { .soyler.mange .soyle { min-width: 100%; } .baand .knapp { margin-top: 8px; } }
 @media (max-height: 800px) and (min-width: 761px) { .medbuss .soyle { padding-top: 12px; } .medbuss .soyler:not(.mange) .hodet { width: 54px; height: 54px; margin-right: 11px; } .medbuss .soyler:not(.mange) .hvemer { display: flex; align-items: center; } .medbuss .soyler:not(.mange) .hvemer h2 { font-size: 34px; margin: 0; } }
 .planknapp { background: #eeeae1; } .dato .ukenr { margin: 3px 0 0; font-stretch: 100%; } .topp .oppvalg .planknapp { margin-right: 8px; }
+.kalside .topp .knapp:not(.sterk), .kalside .bytt, .kalside .planknapp { background: #fff; } .mdagen .rad .knapp:not(.sterk), .vknapper .knapp:not(.sterk), .kferdig { background: #eee9df; } .vtimer { background: #f5f1e8; }

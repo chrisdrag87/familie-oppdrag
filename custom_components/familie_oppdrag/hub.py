@@ -29,7 +29,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cook, doubles, feed, groceries, house, mail, pictures, places, recipes, school, stay, transport, trips, waste
+from . import cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, school, stay, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -42,6 +42,7 @@ from .web import fetch
 _LOGGER = logging.getLogger(__name__)
 EVENTS_SECONDS = 60
 WEATHER_SECONDS = 600
+MONTH_DAYS = 42  # seks uker, så hele måneden alltid er med
 PNG = b"\x89PNG\r\n\x1a\n"
 MAX_PHOTO = 500_000
 WASTE_SECONDS = 43_200  # to ganger i døgnet
@@ -645,27 +646,25 @@ class Hub:
         entity = self.options.get(CONF_WEATHER) or next(iter(sorted(self.hass.states.async_entity_ids("weather"))), None)
         state = self.hass.states.get(entity) if entity else None
         if state is None or state.state in ("unavailable", "unknown"):
-            return {"now": None, "hours": []}
+            return {"now": None, "hours": [], "days": []}
 
-        async def get() -> list[dict[str, Any]]:
-            for kind in ("hourly", "daily"):
-                bit = 2 if kind == "hourly" else 1
-                if not (state.attributes.get("supported_features", 0) & bit):
+        async def get() -> dict[str, list[dict[str, Any]]]:
+            raw: dict[str, list[dict[str, Any]]] = {}
+            for kind, bit in (("hourly", 2), ("daily", 1), ("twice_daily", 4)):
+                if not (state.attributes.get("supported_features", 0) & bit) or (kind == "twice_daily" and raw.get("daily")):
                     continue
                 try:
                     res = await self._ask("weather", "get_forecasts", {"type": kind}, entity, answer=True)
                 except EngineError:
-                    return []
-                out = []
-                for f in res.get("forecast") or []:
-                    at = dt_util.parse_datetime(str(f.get("datetime")))
-                    if at and f.get("temperature") is not None:
-                        out.append({"time": dt_util.as_local(at).isoformat(), "temperature": f["temperature"], "condition": f.get("condition") or "cloudy"})
-                return out[:48] if kind == "hourly" else []
-            return []
-        hours = await self._cached(f"weather-{entity}", WEATHER_SECONDS, get)
-        temp = state.attributes.get("temperature")
-        return {"now": {"temperature": temp, "condition": state.state} if temp is not None else None, "hours": hours}
+                    continue
+                raw[kind] = [{**f, "at": dt_util.as_local(at)} for f in res.get("forecast") or [] if (at := dt_util.parse_datetime(str(f.get("datetime"))))]
+            unit = state.attributes.get("wind_speed_unit") or ""
+            hours = forecast.hours(raw.get("hourly", []), unit, self.hass.config.country)
+            return {"hours": hours, "days": forecast.days(raw.get("daily") or raw.get("twice_daily") or [], hours, dt_util.now().date())}
+        found = await self._cached(f"weather-{entity}", WEATHER_SECONDS, get)
+        temp, a = state.attributes.get("temperature"), state.attributes
+        return {"now": {"temperature": temp, "condition": state.state, "wind": forecast.wind(a.get("wind_speed"), a.get("wind_speed_unit") or "", self.hass.config.country)} if temp is not None else None,
+                "warm": forecast.is_fahrenheit(a.get("temperature_unit")), "rain_unit": a.get("precipitation_unit") or "mm", **found}
 
     # ---------- handleliste ----------
     async def _shopping(self) -> list[dict[str, Any]]:
@@ -793,10 +792,23 @@ class Hub:
             c.update(avatar=p.get("avatar"), color=p.get("color"), ready=k.get("ready", 0), minutes=k.get("minutes", 0) if k.get("screen_time") else None, kr=k.get("kr_week", 0))
         return {**snap, "look": self.board.look(on, kid), "own_look": self.board.looks.get(kid or "", ""), "dark": self.hass.states.is_state("sun.sun", "below_horizon")}
 
-    def _with_school(self, events: list[dict[str, Any]], first: date) -> tuple[list[dict[str, Any]], list[str]]:
-        return doubles.merge(events, [{**e, "editable": False} for e in self.board.school_events(first, 14, dt_util.get_default_time_zone())], self.board.people)
+    def _with_school(self, events: list[dict[str, Any]], first: date, days: int = 14) -> tuple[list[dict[str, Any]], list[str]]:
+        return doubles.merge(events, [{**e, "editable": False} for e in self.board.school_events(first, days, dt_util.get_default_time_zone())], self.board.people)
 
     # ---------- det tavla får ----------
+    async def month(self, first: str | None) -> dict[str, Any]:
+        """Hele månedsarket i kalenderen: seks uker fra en mandag."""
+        try:
+            day = date.fromisoformat(str(first))
+        except ValueError as err:
+            raise EngineError("ugyldig_dag", "Ukjent uke.") from err
+        day -= timedelta(days=day.weekday())
+        if abs((day - dt_util.now().date()).days) > 800:
+            raise EngineError("ugyldig_dag", "Så langt fram kan ikke tavla vise.")
+        events, pickups, weather = await asyncio.gather(self._events(day, MONTH_DAYS), self._waste(day, MONTH_DAYS), self._weather())
+        shown = trips.add(self.board, self._with_school(events, day, MONTH_DAYS)[0], weather["hours"])
+        return {"first": day.isoformat(), "events": shown, "waste": pickups, "mail": self._mail_days(day, MONTH_DAYS)}
+
     async def state(self, week: str | None = None, parent: bool = False) -> dict[str, Any]:
         now = dt_util.now()
         monday = now.date() - timedelta(days=now.weekday())

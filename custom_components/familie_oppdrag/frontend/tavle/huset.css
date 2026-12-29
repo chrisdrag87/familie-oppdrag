@@ -53,3 +53,7 @@ text { font-family: Fredoka, Arial, sans-serif; }
 .huset.trang .lapp { padding-top: 12px; padding-bottom: 8px; } .huset.trang .lapp .huskes { min-height: 36px; } .huset.trang .lapp .huskes .hodet { width: 30px; height: 30px; } .huset.trang .info { min-height: 36px; font-size: 16px; line-height: 1.15; }
 .huset .ukenr { background: rgba(255,255,255,.55); } .natt .ukenr { background: rgba(255,255,255,.2); }
 @media (max-width: 760px) { .huset .oppvalg { flex-direction: column-reverse; align-items: flex-end; } .huset .oppvalg .planknapp { margin: 8px 0 0; } .huset .dato .ukenr { display: table; margin: 4px 0 0; } }
+.huset .grader { margin: 12px 0 0; display: inline-flex; align-items: center; height: 48px; padding: 0 20px 0 11px; border-radius: 24px; background: var(--flate); color: var(--blekk) !important; font-size: 20px; line-height: 1; white-space: nowrap; }
+.huset .grader svg { width: 32px; height: 32px; flex: none; margin-right: 8px; } .huset .grader b { font-size: 24px; font-weight: 600; } .huset .grader span:not(:empty) { margin-left: 10px; font-weight: 500; }
+@media (max-width: 760px) { .huset .grader { height: 40px; margin-top: 9px; padding: 0 15px 0 8px; font-size: 16px; } .huset .grader svg { width: 26px; height: 26px; margin-right: 6px; } .huset .grader b { font-size: 20px; } .huset .grader span:not(:empty) { margin-left: 8px; } }
+@media (min-width: 761px) { .huset .oppe { padding-top: 20px; } .huset .dato { margin-top: 7px; } .huset .grader { margin-top: 8px; height: 44px; } }

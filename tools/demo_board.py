@@ -24,6 +24,11 @@ WEEK = [
     (5, 11, 13, "Kamp på Løkka", ["alex", "pappa"]), (5, 14, 16.5, "Bursdag hos Ella", ["sam"]), (6, 12, 15, "Tur til hytta", ["mamma", "pappa", "alex", "sam"]),
 ]
 
+# Andre uker har det faste, og noe eget. Uker fra nå: ukedag, fra, til, tittel, personer
+ONCE = ("Jobb", "Kor", "Fotball", "Svømming")
+OTHER = {-3: [(5, 10, 14, "Loppemarked", ["mamma", "pappa", "alex", "sam"])], -2: [(2, 18, 19.5, "Foreldremøte", ["mamma", "alex"]), (5, 19, 21.5, "Kino", ["mamma", "pappa"])], -1: [(5, 10, 14, "Loppemarked", ["mamma", "pappa", "alex", "sam"])],
+         1: [(4, 17, 18, "Frisør", ["sam"]), (5, 12, 17, "Farmor på besøk", ["mamma", "pappa", "alex", "sam"])], 2: [(6, 13, 15, "Kamp på Løkka", ["alex", "pappa"])]}
+
 REMEMBER = (("alex", "Gymtøy", [4]), ("alex", "Leksebok", [4]), ("sam", "Regntøy", [4]), ("alex", "Fotballsko", [1, 3]))
 TRIPS = (("Fotball", ["alex"], 25, ("Fotballsko", "Vannflaske", "Leggskinn"), "pappa"), ("Svømming", ["sam"], 20, ("Badetøy", "Håndkle"), None), ("Tannlege", ["alex"], 20, (), "mamma"))
 TEXTS = ("Høstferie", "Farmor kommer på besøk lørdag", "Mamma")
@@ -61,22 +66,25 @@ DETAILS = {
 
 
 def events(now: datetime, monday: date) -> list[dict]:
-    out = []
-    for n, (day, a, b, title, people) in enumerate(WEEK):
+    out, off = [], (monday - now.date() + timedelta(days=now.weekday())).days // 7
+    for n, (day, a, b, title, people) in enumerate(WEEK if not off else [x for x in WEEK if x[3] in ONCE] + OTHER.get(off, [])):
         at = datetime.combine(monday + timedelta(days=day), datetime.min.time(), now.tzinfo)
         out.append({"id": f"{monday}-{n}", "title": title, "all_day": False, "people": people, "start": (at + timedelta(hours=a)).isoformat(), "end": (at + timedelta(hours=b)).isoformat(), **DETAILS.get(title, {})})
     return out
 
 
 def weather(now: datetime) -> dict:
-    sky = {8: ("fog", 8), 10: ("cloudy", 10), 12: ("partlycloudy", 13), 14: ("sunny", 15), 16: ("partlycloudy", 14), 18: ("rainy", 12), 20: ("rainy", 10), 21: ("cloudy", 10)}
+    sky = {0: ("cloudy", 9, 0), 8: ("fog", 8, 0), 10: ("cloudy", 10, 0), 12: ("partlycloudy", 13, 0), 14: ("partlycloudy", 14, 0), 16: ("partlycloudy", 14, 0), 17: ("cloudy", 13, 0), 18: ("rainy", 12, .8), 19: ("rainy", 12, 1.4), 20: ("rainy", 11, 1.1), 21: ("rainy", 10, .5), 22: ("cloudy", 10, 0)}
     hours = []
-    for day in (0, 1):
-        for h in range(24):
-            c, t = sky[max((k for k in sky if k <= h), default=8)]
-            at = datetime.combine(now.date() + timedelta(days=day), datetime.min.time(), now.tzinfo) + timedelta(hours=h)
-            hours.append({"time": at.isoformat(), "temperature": t + day, "condition": c if day == 0 else ("sunny" if 9 < h < 19 else "partlycloudy")})
-    return {"now": {"temperature": 14, "condition": "partlycloudy"}, "hours": hours}
+    for n in range(48):
+        at = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=n)
+        c, t, rain = sky[max(k for k in sky if k <= at.hour)]
+        if at.date() != now.date():
+            c, t, rain = ("sunny" if 9 < at.hour < 19 else "partlycloudy"), t + 1, 0
+        hours.append({"time": at.isoformat(), "temperature": t, "condition": c, "rain": rain, "chance": None, "wind": {"speed": 4, "unit": "m/s"}})
+    ahead = (("rainy", 14, 8, 3.8), ("sunny", 16, 9, 0), ("partlycloudy", 16, 8, 0), ("rainy", 13, 9, 4.1), ("rainy", 12, 8, 6.2), ("partlycloudy", 12, 6, 0), ("sunny", 13, 5, 0))
+    return {"now": {"temperature": 14, "condition": "partlycloudy", "wind": {"speed": 4, "unit": "m/s"}}, "hours": hours, "warm": False, "rain_unit": "mm",
+            "days": [{"date": (now.date() + timedelta(days=n)).isoformat(), "condition": c, "high": a, "low": b, "rain": r} for n, (c, a, b, r) in enumerate(ahead)]}
 
 
 # avganger: minutter fra nå
@@ -145,6 +153,7 @@ ENGLISH = {
     "2 l melk": "2 l milk", "Brød": "Bread", "Bananer": "Bananas", "Kaffe": "Coffee", "Dopapir": "Toilet paper", "Norvegia": "Cheddar", "4 yoghurt naturell": "4 plain yoghurt", "Tannkrem": "Toothpaste", "Kattemat": "Cat food", "500 g kjøttdeig": "500 g mince",
     "kjøttdeig": "mince", "Smør": "Butter", "Tomater": "Tomatoes", "Pålegg": "Ham", "Vaskemiddel": "Laundry detergent", "Potetgull": "Crisps", "Vannflaska også!": "The water bottle too!", "Skattejakten på Måkeøya": "Treasure on Gull Island",
     "Mate katten": "Feed the cat", "En skje i skåla.": "One spoon in the bowl.", "Dyr": "Pets", "skole": "School", "stasjon": "Station", "Demobyen": "Demo Town",
+    "Loppemarked": "Flea market", "Foreldremøte": "Parents' evening", "Kino": "Cinema", "Frisør": "Hairdresser", "Farmor på besøk": "Grandma visiting",
 }
 
 
@@ -159,6 +168,7 @@ DANISH = {
     "2 l melk": "2 l mælk", "Brød": "Rugbrød", "Bananer": "Bananer", "Dopapir": "Toiletpapir", "Norvegia": "Skiveost", "4 yoghurt naturell": "4 yoghurt naturel", "Tannkrem": "Tandpasta", "Kattemat": "Kattemad", "500 g kjøttdeig": "500 g hakket oksekød",
     "kjøttdeig": "hakket oksekød", "Smør": "Smør", "Tomater": "Tomater", "Pålegg": "Pålæg", "Vaskemiddel": "Vaskemiddel", "Potetgull": "Chips", "Vannflaska også!": "Også drikkedunken!", "Skattejakten på Måkeøya": "Skattejagten på Mågeøen",
     "Mate katten": "Fodre katten", "En skje i skåla.": "Én skefuld i skålen.", "Dyr": "Dyr", "skole": "Skole", "stasjon": "Station", "Demobyen": "Demobyen",
+    "Loppemarked": "Loppemarked", "Foreldremøte": "Forældremøde", "Kino": "Biograf", "Frisør": "Frisør", "Farmor på besøk": "Farmor på besøg",
 }
 
 
@@ -177,7 +187,7 @@ def told_in(lang):
 
 def speak(lang: str) -> None:
     tell = told_in(lang)
-    for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "STOP", "LINES", "REMEMBER", "TRIPS", "TEXTS", "HOUSE", "WASHING"):
+    for name in ("PEOPLE", "MORE", "AWAY", "DISHES", "DINNERS", "WEEK", "ONCE", "OTHER", "STOP", "LINES", "REMEMBER", "TRIPS", "TEXTS", "HOUSE", "WASHING"):
         globals()[name] = tell(globals()[name])
 
 

@@ -2,6 +2,11 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.3
+
+- **Værmeldingen med ett trykk.** Trykk på været på forsiden. Tavla sier om dere bør ta med regntøy, og viser været til hver avtale. **Time for time** viser temperatur og nedbør, og dagene framover.
+- **Kalenderen som dag, uke eller måned.** Bytt med knappene øverst. Hver skjerm husker sitt valg. Dagen viser alle side om side, og måneden har en prikk til hver som skal noe.
+
 ## 0.8.2
 
 - **Ukeplanen fra skolen.** Legg inn ukeplanen som PDF eller bilde under **Foreldre → Ukeplaner**, for denne uka, neste uke eller hver uke. Barna åpner den med ett trykk på forsiden, i kalenderen eller på sin egen side. [Slik virker det](docs/TAVLA.md#ukeplaner)
