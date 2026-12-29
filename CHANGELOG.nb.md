@@ -6,6 +6,8 @@
 
 - **Værmeldingen med ett trykk.** Trykk på været på forsiden. Tavla sier om dere bør ta med regntøy, og viser været til hver avtale. **Time for time** viser temperatur og nedbør, og dagene framover.
 - **Kalenderen som dag, uke eller måned.** Bytt med knappene øverst. Hver skjerm husker sitt valg. Dagen viser alle side om side, og måneden har en prikk til hver som skal noe.
+- **Styring av huset.** Slå det på under **Foreldre → Styring**. Tavla lager rommene selv, av områdene i Home Assistant: lys, varme, musikk og dører, tegnet i stilen til hvert utseende. Det dere har skjult i Home Assistant, vises ikke. Å låse opp en dør eller åpne en port krever PIN.
+- **Velgeren.** «Bytt» nederst til høyre går mellom Familien og Styring. Er skjermen ikke i bruk, går den tilbake til Velgeren av seg selv, og foreslår det som passer nå.
 
 ## 0.8.2
 

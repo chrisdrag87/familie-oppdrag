@@ -22,14 +22,14 @@ from homeassistant.components.calendar.const import DATA_COMPONENT as CALENDARS
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, school, stay, transport, trips, waste
+from . import cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -839,6 +839,7 @@ class Hub:
             for x in await self._waste(now.date(), 90):
                 ahead.setdefault(x["kind"] if x["kind"] != "annet" else x["name"], x)
             out["voksen"] = {
+                "control": self._control_settings(),
                 "school": "skoleruta" if (self.hass.config.country or "NO") == "NO" else "openholidays" if self.hass.config.country in school.OPEN else None, "stops": self.board.stops, "address": self.address(),
                 "waste": {"address": self.board.waste["address"], "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
                           "kinds": [{"id": k, "name": v[0], "color": self.board.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)], "lookup": (self.hass.config.country or "NO") == "NO",
@@ -854,6 +855,59 @@ class Hub:
                           "lights": self._choices("light"), "speakers": self._choices("media_player")},
                 "trackers": sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("person")), key=lambda x: x["name"])}
         return out
+
+    # ---------- styring ----------
+    def _areas(self) -> list[dict[str, Any]]:
+        """Områdene i Home Assistant, med etasje og målingene som er valgt for dem."""
+        floors = fr.async_get(self.hass)
+
+        def value(entity: str | None) -> Any:
+            return s.state if entity and (s := self.hass.states.get(entity)) else None
+        out = []
+        for a in ar.async_get(self.hass).async_list_areas():
+            floor = floors.async_get_floor(a.floor_id) if a.floor_id else None
+            out.append({"id": a.id, "name": a.name, "floor": floor.name if floor else None, "level": floor.level if floor else None,
+                        "temperature": value(getattr(a, "temperature_entity_id", None)), "humidity": value(getattr(a, "humidity_entity_id", None))})
+        return out
+
+    def _things(self, domains: tuple[str, ...]) -> list[dict[str, Any]]:
+        """Det som ligger i et område. Det som er skjult i Home Assistant, og det tekniske, tas aldri med."""
+        devices, out = dr.async_get(self.hass), []
+        for e in er.async_get(self.hass).entities.values():
+            if e.domain not in domains or e.hidden_by or e.disabled_by or e.entity_category or not (state := self.hass.states.get(e.entity_id)):
+                continue
+            device = devices.async_get(e.device_id) if e.device_id else None
+            if area := e.area_id or (device.area_id if device else None):
+                out.append({"id": e.entity_id, "domain": e.domain, "area": area, "name": state.name, "state": state.state, "attributes": state.attributes})
+        return out
+
+    def _limits(self) -> dict[str, Any]:
+        """Grensene for varme er lagret i celsius."""
+        c = self.board.control
+        return {**c, **{k: round(c[k] * 1.8 + 32) for k in ("min", "max")}} if self.hass.config.units.temperature_unit == "°F" else c
+
+    def control_view(self) -> dict[str, Any]:
+        if not self.board.control["on"]:
+            raise EngineError("av", "Styring er slått av. En voksen slår det på under Foreldre.")
+        return rooms.build(self._areas(), self._things(("light", "switch", "climate", "media_player", "lock", "cover", "binary_sensor", "sensor")), self._limits())
+
+    async def control_act(self, body: dict[str, Any], adult: bool = False) -> None:
+        """Ett trykk på Styring. rooms.plan avgjør hva som er lov."""
+        for domain, service, data, ids in rooms.plan(self.control_view(), body, adult):
+            try:
+                async with asyncio.timeout(15):
+                    await self.hass.services.async_call(domain, service, {**data, "entity_id": ids}, blocking=True)
+            except TimeoutError as err:
+                raise EngineError("ikke_kontakt", f"{self.name(ids[0])} svarer ikke. Prøv igjen.") from err
+            except Exception as err:  # noqa: BLE001 - integrasjonene bak kan svikte på alle måter
+                _LOGGER.warning("%s.%s virket ikke for %s: %s", domain, service, ids, err)
+                raise EngineError("ikke_kontakt", f"Får ikke kontakt med {self.name(ids[0])} nå.") from err
+
+    def _control_settings(self) -> dict[str, Any]:
+        switches: dict[str, list[dict[str, str]]] = {}
+        for s in sorted(self._things(("switch",)), key=lambda x: x["name"].casefold()):
+            switches.setdefault(s["area"], []).append({"id": s["id"], "name": s["name"]})
+        return {**self.board.control, "fahrenheit": self.hass.config.units.temperature_unit == "°F", "areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "all": switches.get(a["id"], [])} for a in self._areas()]}
 
     def _choices(self, domain: str) -> list[dict[str, str]]:
         """Det familien kan velge mellom. Det som er skjult i Home Assistant, vises ikke."""
@@ -1592,6 +1646,13 @@ class Hub:
         from .api import parent_action
         board = self.board
         if name == "state":
+            return None
+        if name == "styring":
+            return await self.control_act(b, adult=True)
+        if name == "control":
+            async with self._lock:
+                board.control = rooms.settings(board.control, b, [a["id"] for a in self._areas()], [s["id"] for s in self._things(("switch",))])
+                await self.save()
             return None
         if name == "shop/empty":  # krever PIN, også når det gjøres fra handlelista
             async with self._lock:

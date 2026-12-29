@@ -2,7 +2,7 @@
 window.FORELDRE = (function () {
   'use strict';
   var T, h, st, nokkel = null, data = null, kode = '', feil = '', del = null, travelt = false, sist = 0, bekreft = null, hentet = null, oppdragBarn = null;
-  var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['planer', 'Ukeplaner'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss, post og avfall'], ['turer', 'Ut døra'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['utseende', 'Utseende']];
+  var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['planer', 'Ukeplaner'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss, post og avfall'], ['turer', 'Ut døra'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['styring', 'Styring'], ['utseende', 'Utseende']];
   var FARGER = ['#d6452f', '#c2410c', '#7a6a00', '#1c8a55', '#0f7f8c', '#1f78d1', '#4a5fc1', '#8a4fc4', '#c0307a', '#5f6b73'];
 
   function las() { nokkel = data = bekreft = hentet = rute = null; kode = feil = ''; del = null; }
@@ -455,6 +455,33 @@ gledeBoks()]);
     img.src = url;
   }
 
+  // ---------- Velgeren og Styring ----------
+  function styringDel() {
+    var c = data.control, F = function (n) { return c.fahrenheit ? Math.round(n * 1.8 + 32) : n; };
+    function lagre(n, v, ok) { return send('control', kopi({ on: c.on, back: c.back, hidden: c.hidden, join: c.join, switches: c.switches, min: c.min, max: c.max }, n, v), ok); }
+    function skjult(a) { return c.hidden.indexOf(a.id) >= 0; }
+    function grense(n, navn, fra, til) { return h('div', { 'class': 'teller' }, [h('span', { text: navn }), h('button', { 'class': 'rund', 'aria-label': 'Lavere', disabled: c[n] <= fra, onclick: function () { lagre(n, c[n] - 1); }, text: '–' }), h('b', { text: F(c[n]) + '°' }), h('button', { 'class': 'rund', 'aria-label': 'Høyere', disabled: c[n] >= til, onclick: function () { lagre(n, c[n] + 1); }, text: '+' })]); }
+    return [boks('Velgeren og Styring', [bryter({ p: c.on }, 'p', 'Vis Styring', function () { lagre('on', !c.on); }),
+      h('p', { 'class': 'svak', text: 'Styring lages av områdene i Home Assistant: rom, lys, varme, musikk og dører. «Bytt» nederst til høyre går til Velgeren, der dere velger mellom Familien og Styring.' }),
+      h('p', { 'class': 'svak', text: 'Er tavla åpen uten innlogging, kan alle på nettverket hjemme styre lys, varme og musikk herfra. Å låse opp en dør eller åpne en port krever alltid PIN.' })])].concat(!c.on ? [] : [
+      boks('Tilbake til Velgeren', [chips(c.back, [[0, 'Aldri'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [30, '30 min']], function (v) { lagre('back', v); }), h('p', { 'class': 'svak', text: 'Når ingen har brukt skjermen så lenge, og når bildene har vært framme. Rører noen skjermen da, åpnes det som passer best etter ti sekunder. Gjelder ikke på telefoner.' })]),
+      boks('Grenser for varme', [h('div', { 'class': 'tellere' }, [grense('min', 'Kaldest', 5, c.max - 1), grense('max', 'Varmest', c.min + 1, 35)]), h('p', { 'class': 'svak', text: 'Så langt kan varmen stilles fra tavla.' })]),
+      boks('Rommene', [h('p', { 'class': 'svak', text: 'Trykk på et rom for å skjule det, slå det sammen med et annet eller ta med brytere. Det som er skjult i Home Assistant, vises aldri.' })].concat(c.areas.map(function (a) {
+        var med = c.join[a.id] && c.areas.filter(function (x) { return x.id === c.join[a.id]; })[0], n = a.all.filter(function (s) { return c.switches.indexOf(s.id) >= 0; }).length;
+        return h('button', { 'class': 'post1' + (skjult(a) ? ' av' : ''), onclick: function () { romArk(a.id, lagre); } }, [h('span', { 'class': 'hva1' }, [h('b', { raa: a.name }), h('span', { text: skjult(a) ? 'Skjult' : med ? 'Sammen med ' + med.name : n ? n + (n === 1 ? ' bryter er med' : ' brytere er med') : a.floor || 'Ingen etasje' })])]);
+      })).concat([h('p', { 'class': 'svak', text: 'Har alle rommene en etasje i Home Assistant, tegnes huset etasje for etasje.' })]))]);
+  }
+  function romArk(id, lagre) {
+    T.visArk(function lag() {
+      var c = data.control, a = c.areas.filter(function (x) { return x.id === id; })[0], av = c.hidden.indexOf(id) >= 0;
+      function gjor(n, v) { lagre(n, v).then(function () { T.visArk(lag); }); }
+      function sammen(v) { var j = kopi(c.join, id, v); if (!v) { delete j[id]; } gjor('join', j); }
+      return T.bakgrunn([h('h2', { 'class': 'stor' }, [h('span', { raa: a.name })]), bryter({ p: !av }, 'p', 'Vis rommet', function () { gjor('hidden', av ? c.hidden.filter(function (x) { return x !== id; }) : c.hidden.concat([id])); })].concat(av ? [] : [
+        h('p', { 'class': 'ledetekst', text: 'Slå sammen med' }), chips(c.join[id] || '', [['', 'Eget rom']].concat(c.areas.filter(function (x) { return x.id !== id && c.hidden.indexOf(x.id) < 0 && !c.join[x.id]; }).map(function (x) { return [x.id, x.name]; })), sammen),
+        a.all.length ? h('p', { 'class': 'ledetekst', text: 'Brytere som skal være med' }) : null]).concat(av ? [] : a.all.map(function (s) { var paa = c.switches.indexOf(s.id) >= 0; return bryter({ p: paa }, 'p', s.name, function () { gjor('switches', paa ? c.switches.filter(function (x) { return x !== s.id; }) : c.switches.concat([s.id])); }); })).concat([h('div', { 'class': 'rad' }, [knapp('Lukk', T.lukk, true)])]));
+    });
+  }
+
   // ---------- kalendere ----------
   var LES = 'https://github.com/chrisdrag87/familie-oppdrag/blob/main/docs/', abo = null;
   function veiledning(nb, en) { return LES + (/^(nb|da)$/.test(window.FOSprak.lang) ? nb : 'en/' + en); }
@@ -586,7 +613,7 @@ gledeBoks()]);
     if (!nokkel || !data) { return pinSide(); }
     if (del === null) { del = data.guide.hidden || data.waiting.length ? 'godkjenn' : 'start'; }
     var antall = { godkjenn: data.waiting.length, ferie: data.schools.filter(function (x) { return x.offer.length; }).length };
-    var inn = { start: startDel, kalender: kalenderDel, godkjenn: godkjennDel, oppdrag: oppdragDel, ferie: ferieDel, husk: huskDel, planer: function () { return window.PLAN.del(send, boks); }, ute: uteDel, turer: turerDel, familien: familieDel, bilder: bilderDel, utseende: utseendeDel }[del]();
+    var inn = { start: startDel, kalender: kalenderDel, godkjenn: godkjennDel, oppdrag: oppdragDel, ferie: ferieDel, husk: huskDel, planer: function () { return window.PLAN.del(send, boks); }, ute: uteDel, turer: turerDel, familien: familieDel, bilder: bilderDel, styring: styringDel, utseende: utseendeDel }[del]();
     return h('div', { 'class': 'side flate2 foreldre' }, [h('nav', null, DELER.filter(function (d) { return d[0] !== 'start' || !data.guide.hidden || del === 'start'; }).map(function (d) { return h('button', { 'class': del === d[0] ? 'paa' : '', onclick: function () { del = d[0]; bekreft = null; sist = Date.now(); T.tegn(); } }, [d[1], antall[d[0]] ? h('span', { 'class': 'antall', text: String(antall[d[0]]) }) : null]); }).concat([h('button', { 'class': 'laas', onclick: function () { las(); T.tegn(); }, text: 'Lås' })])), h('div', { 'class': 'innhold', 'data-del': del }, inn)]);
   }
   return { side: side, las: las };

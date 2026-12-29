@@ -77,7 +77,7 @@ window.DRAKT = (function () {
   function hoder(T, e) { return T.h('span', { 'class': 'flere' }, e.people.slice(0, 4).map(function (i) { var p = T.person(i); return p ? T.hode(p) : null; })); }
 
   return {
-    ikoner: true,
+    ikoner: true, himmel: himmel, bland: bland, bakke: function (d) { return AAR[arstid(d.getMonth())]; }, vinter: function (d) { return arstid(d.getMonth()) === 0; },
     idag: function (T) {
       var h = T.h, st = T.st(), v = T.valgtDag(), n = T.naa(), w = window.innerWidth, hoy = window.innerHeight, smal = T.mobil(), bredt = w > 960, ute = v.imorgen ? 0 : st.people.filter(function (p) { return p.home === false && !T.borte(p, v.dag); }).length;
       var H = smal ? 420 + (st.weather.now ? 36 : 0) + (ute > 1 ? 116 : 0) + (st.people.length > 4 && st.people.length % 2 === 0 ? 24 : 0) : Math.max(hoy < 720 ? 320 : 370, Math.min(Math.max(520, Math.round(hoy * .44)), hoy - 370 - (st.stops.length ? (bredt ? 30 : 80) : T.hentes().length ? 14 : 0) - (T.posten().length ? 34 : 0)));

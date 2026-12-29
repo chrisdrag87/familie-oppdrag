@@ -143,6 +143,7 @@ def week_plan(person: str, lang: str) -> str:
 
 
 ENGLISH = {
+    "Stue": "Living room", "Kjøkken": "Kitchen", "Gang": "Hallway", "Bad": "Bathroom", "Soverom": "Bedroom", "Hage": "Garden", "Kontor": "Office", "Vaskerom": "Laundry", "Toalett": "Toilet", "Hovedsoverom": "Main bedroom", "Taklys": "Ceiling light", "Nattbord": "Bedside", "Pult": "Desk", "Vegglampe": "Wall light", "Hylle": "Shelf", "Benk": "Counter", "Vindu": "Window", "Speil": "Mirror", "Hagelys": "Garden light", "Inngang": "Entrance", "Varmepumpe": "Heat pump", "Gulvvarme": "Floor heating", "Panelovn": "Heater", "Høyttaler": "Speaker", "Kjøkkenradio": "Kitchen radio", "Kveldsmusikk": "Evening music", "Terrassedør": "Patio door", "Ytterdør": "Front door", "Garasjeport": "Garage door", "Rullegardin": "Blind", "Kaffetrakter": "Coffee maker", "Lader": "Charger", "Andre etasje": "Upstairs", "Første etasje": "Downstairs",
     "Vannflaske": "Water bottle", "Leggskinn": "Shin pads", "Badetøy": "Swimwear", "Håndkle": "Towel", "Lys i gangen": "Hall light", "Kjøkkenet": "Kitchen",
     "Mamma": "Mum", "Pappa": "Dad", "Bestefar": "Grandad", "Jobb": "Work", "Trening": "Practice", "Fiskegrateng": "Fish pie", "Kjøttkaker": "Meatballs", "Pannekaker": "Pancakes", "Laks og ris": "Salmon and rice", "Tomatsuppe": "Tomato soup",
     "Kor": "Choir", "Fotball": "Football", "Tannlege": "Dentist", "Bokklubb": "Book club", "Svømming": "Swimming", "Kamp på Løkka": "Match at the park", "Bursdag hos Ella": "Ella's birthday party", "Tur til hytta": "Trip to the cabin",
@@ -158,6 +159,7 @@ ENGLISH = {
 
 
 DANISH = {
+    "Stue": "Stue", "Kjøkken": "Køkken", "Gang": "Entré", "Bad": "Bad", "Soverom": "Soveværelse", "Hage": "Have", "Kontor": "Kontor", "Vaskerom": "Bryggers", "Toalett": "Toilet", "Hovedsoverom": "Stort værelse", "Taklys": "Loftslampe", "Nattbord": "Natbord", "Pult": "Skrivebord", "Vegglampe": "Væglampe", "Hylle": "Hylde", "Benk": "Køkkenbord", "Vindu": "Vindue", "Speil": "Spejl", "Hagelys": "Havelys", "Inngang": "Indgang", "Varmepumpe": "Varmepumpe", "Gulvvarme": "Gulvvarme", "Panelovn": "Panelovn", "Høyttaler": "Højttaler", "Kjøkkenradio": "Køkkenradio", "Kveldsmusikk": "Aftenmusik", "Terrassedør": "Terrassedør", "Ytterdør": "Hoveddør", "Garasjeport": "Garageport", "Rullegardin": "Rullegardin", "Kaffetrakter": "Kaffemaskine", "Lader": "Oplader", "Andre etasje": "Første sal", "Første etasje": "Stuen",
     "Vannflaske": "Drikkedunk", "Leggskinn": "Benskinner", "Badetøy": "Badetøj", "Håndkle": "Håndklæde", "Lys i gangen": "Lys i gangen", "Kjøkkenet": "Køkkenet",
     "Mamma": "Mor", "Pappa": "Far", "Bestefar": "Bedstefar", "Jobb": "Arbejde", "Trening": "Træning", "Fiskegrateng": "Fiskefrikadeller", "Kjøttkaker": "Frikadeller", "Pannekaker": "Pandekager", "Laks og ris": "Laks og ris", "Tomatsuppe": "Tomatsuppe", "Taco": "Tacos",
     "Fotball": "Fodbold", "Tannlege": "Tandlæge", "Bokklubb": "Bogklub", "Svømming": "Svømning", "Kamp på Løkka": "Kamp i parken", "Bursdag hos Ella": "Fødselsdag hos Ella", "Tur til hytta": "Tur i skoven",
@@ -351,3 +353,26 @@ ENGLISH.update({"Eksempel": "Example", "Vaskemaskin effekt": "Washing machine po
                 "Vaskemaskinen": "The washing machine", "Oppvaskmaskinen": "The dishwasher", "Henge opp klesvasken": "Hang up the washing", "Heng det pent, så slipper vi å stryke.": "Hang it neatly and we won't have to iron."})
 DANISH.update({"Eksempel": "Eksempel", "Vaskemaskin effekt": "Vaskemaskine effekt", "Oppvaskmaskin": "Opvaskemaskine", "Tørketrommel effekt": "Tørretumbler effekt", "Stua effekt": "Stuen effekt", "Kattedoen full": "Kattebakken er fuld", "Vi får gjester": "Vi får gæster",
                "Vaskemaskinen": "Vaskemaskinen", "Oppvaskmaskinen": "Opvaskemaskinen", "Henge opp klesvasken": "Hænge vasketøj op", "Heng det pent, så slipper vi å stryke.": "Hæng det pænt, så slipper vi for at stryge."})
+
+
+def house_things() -> tuple[list[dict], list[dict]]:
+    """Områdene og tingene i det oppdiktede huset, slik hub.py leser dem fra Home Assistant."""
+    up, down = "Andre etasje", "Første etasje"
+    areas = [{"id": i, "name": n, "floor": f, "level": lv, "temperature": t, "humidity": h} for i, n, f, lv, t, h in (
+        ("soverom", "Soverom", up, 2, 18, None), ("alex", "Alex", up, 2, 20.5, None), ("sam", "Sam", up, 2, 21, None), ("stue", "Stue", down, 1, 21.5, 34), ("kjokken", "Kjøkken", down, 1, 22, None),
+        ("gang", "Gang", down, 1, 19.5, None), ("bad", "Bad", down, 1, 24, 58), ("hage", "Hage", "Ute", 0, 9, None))]
+    dim, onoff = {"supported_color_modes": ["brightness"]}, {"supported_color_modes": ["onoff"]}
+
+    def x(ident, area, name, state, **a):
+        return {"id": ident, "domain": ident.split(".")[0], "area": area, "name": name, "state": state, "attributes": a}
+    things = [
+        x("light.soverom_tak", "soverom", "Taklys", "off", **dim), x("light.soverom_natt", "soverom", "Nattbord", "off", **dim), x("light.alex_tak", "alex", "Taklys", "off", **dim), x("light.alex_pult", "alex", "Pult", "on", brightness=102, **dim),
+        x("light.sam_tak", "sam", "Taklys", "off", **dim), x("light.stue_tak", "stue", "Taklys", "on", brightness=204, **dim), x("light.stue_vegg", "stue", "Vegglampe", "on", brightness=115, **dim), x("light.stue_hylle", "stue", "Hylle", "on", **onoff),
+        x("light.kjokken_tak", "kjokken", "Taklys", "on", brightness=153, **dim), x("light.kjokken_benk", "kjokken", "Benk", "on", brightness=153, **dim), x("light.kjokken_vindu", "kjokken", "Vindu", "off", **onoff), x("light.gang", "gang", "Taklys", "off", **dim),
+        x("light.bad", "bad", "Speil", "on", **onoff), x("light.hage", "hage", "Hagelys", "on", **onoff), x("light.port", "hage", "Inngang", "off", **onoff),
+        x("climate.stue", "stue", "Varmepumpe", "heat", temperature=22, current_temperature=21.5, min_temp=10, max_temp=30, target_temp_step=.5, hvac_action="heating"), x("climate.bad", "bad", "Gulvvarme", "heat", temperature=24, current_temperature=24, min_temp=5, max_temp=30, hvac_action="idle"),
+        x("climate.sam", "sam", "Panelovn", "heat", temperature=20, current_temperature=21, min_temp=5, max_temp=30, hvac_action="idle"),
+        x("media_player.stue", "stue", "Høyttaler", "playing", media_title="Kveldsmusikk", volume_level=.25, supported_features=1 | 4 | 16 | 32), x("media_player.kjokken", "kjokken", "Kjøkkenradio", "idle", supported_features=1 | 4 | 16 | 32 | 16384),
+        x("lock.stue", "stue", "Terrassedør", "locked"), x("lock.gang", "gang", "Ytterdør", "locked"), x("cover.garasje", "hage", "Garasjeport", "closed", device_class="garage"), x("cover.soverom", "soverom", "Rullegardin", "open", device_class="shutter"),
+        x("binary_sensor.sam", "sam", "Vindu", "on", device_class="window"), x("switch.kaffe", "kjokken", "Kaffetrakter", "off"), x("switch.lader", "gang", "Lader", "off")]
+    return areas, things

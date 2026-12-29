@@ -251,6 +251,8 @@ class BoardView(HomeAssistantView):
         async def fn(hub, mgr):
             if path == "state":
                 return self.json(await hub.state(request.query.get("uke")))
+            if path == "styring":
+                return self.json(hub.control_view())
             if path == "maaned":
                 return self.json(await hub.month(request.query.get("fra")))
             if path == "varer":
@@ -279,6 +281,12 @@ class BoardView(HomeAssistantView):
             user = request.get(KEY_HASS_USER)
             uid = user.id if user else None
             week = request.query.get("uke")
+            if path == "styring":
+                # Eget hode i forespørselen: andre nettsider får ikke sende det hit, så de kan ikke styre huset fra nettleseren til noen hjemme
+                if request.headers.get("X-Styring") != "1":
+                    return self._no("ugyldig", "Ugyldig forespørsel.", HTTPStatus.BAD_REQUEST)
+                await hub.control_act(body)
+                return self.json(hub.control_view())
             if path == "pin":
                 return self.json({"token": await self._unlock(mgr, uid, str(body.get("pin") or ""))})
             if path.startswith("voksen/"):
