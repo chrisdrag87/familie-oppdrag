@@ -14,6 +14,7 @@
 - **Roligere Foreldre-fane.** Den åpner med en oversikt i tre grupper, og viser kort hva som er satt opp. **Kom i gang** tar ett steg om gangen, og fire steg er nok. Inne på hver del er det viktigste åpent, og resten er foldet sammen til dere trenger det.
 - **Klar til i morgen?** Fra kl. 18 viser forsiden hva som mangler til neste dag: sjåfør, middag, ting i sekken og søpla som skal ut. Et trykk åpner lista, og der ordner dere alt på ett sted.
 - Nedtellingen «Dere må gå» ligger ikke lenger over knappene i Velgeren.
+- Mangler det telefoner for varsler, viser tavla hele veien til innstillingen i Home Assistant.
 
 ## 0.8.2
 

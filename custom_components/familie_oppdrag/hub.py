@@ -1741,7 +1741,7 @@ class Hub:
         now = dt_util.now()
         dinner = self.board.dinners.get(now.date().isoformat()) or {"name": self.mgr.tr("Middagen"), "dish": None, "cook": None}
         if not await self._tell_cook(now, dinner, self.board.dinner_time(now.date().isoformat(), self.usual_dinner()), self.board.dish_minutes(dinner["dish"]) or 45):
-            raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.")
+            raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i Home Assistant: Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Voksne, tilgang og varsler.")
 
     async def _remind(self, now: datetime, test: bool = False) -> bool:
         day = now.date() + timedelta(days=1)
@@ -1857,7 +1857,7 @@ class Hub:
             return await self._signal("naa", {"title": self.mgr.tr("Dette er en prøve"), "start": dt_util.now().isoformat(), "people": [], "trip": {"leave": dt_util.now().isoformat(), "bring": [], "name": None}}, test=True)
         if name == "remind/test":
             if not self.mgr.phones():
-                raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i innstillingene til Familie-oppdrag i Home Assistant.")
+                raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i Home Assistant: Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Voksne, tilgang og varsler.")
             return await self._remind(dt_util.now(), test=True)
         result = None
         async with self._lock:

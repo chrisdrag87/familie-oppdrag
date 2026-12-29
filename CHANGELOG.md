@@ -14,6 +14,7 @@
 - **A calmer Parents tab.** It opens with an overview in three groups, and shows briefly what is set up. **Get started** takes one step at a time, and four steps are enough. Inside each section the most important part is open, and the rest is folded away until you need it.
 - **Ready for tomorrow?** From 18:00 the front page shows what is still missing for the next day: a driver, dinner, things for the bag and the bins. One tap opens the list, where you can sort it all out in one place.
 - The “You need to leave” countdown no longer covers the buttons in the chooser.
+- If no phones are chosen for notifications, the board now shows the full path to the setting in Home Assistant.
 
 ## 0.8.2
 
