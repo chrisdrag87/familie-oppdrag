@@ -230,7 +230,7 @@ If you want to see how it turned out, you can ask for a photo. It is off by defa
 ### Collection days
 
 - **Most places:** install [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) from the Marketplace, and add your address there. The days show up on the board by themselves.
-- **Trondheim in Norway:** search for the address on the board.
+- **Trondheim, Molde, Hustadvika, Aukra, Gjemnes and Rauma in Norway:** search for the address on the board.
 - **If your place is not covered:** add the days yourself, for example every other Tuesday.
 
 Tap a bin to give it the same colour as yours. With the reminder on, the parents are told the evening before.

@@ -230,7 +230,7 @@ Vil dere se hvordan det ble, kan dere be om et bilde. Det er av fra før, og sl�
 
 ### Tømmedager
 
-- **Trondheim:** søk opp adressen.
+- **Trondheim, Molde, Hustadvika, Aukra, Gjemnes og Rauma:** søk opp adressen.
 - **Andre steder:** installer [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) fra Marketplace, og legg inn adressen der. Dagene kommer hit av seg selv.
 - **Finnes ikke stedet deres:** legg inn dagene selv, for eksempel hver andre tirsdag.
 

@@ -211,12 +211,12 @@ class Hub:
         return await self._cached(f"events-{first}-{days}", EVENTS_SECONDS, get)
 
     # ---------- ut på nettet ----------
-    async def _get(self, request: tuple[str, str, dict[str, Any]], headers: dict[str, str], who: str) -> Any:
+    async def _get(self, request: tuple[str, str, dict[str, Any]], headers: dict[str, str], who: str, plain: bool = False) -> Any:
         method, url, extra = request
         try:
             async with async_get_clientsession(self.hass).request(method, url, headers=headers, timeout=aiohttp.ClientTimeout(total=12), **extra) as r:
                 r.raise_for_status()
-                return await r.json(content_type=None)
+                return await r.text() if plain else await r.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             _LOGGER.debug("%s svarte ikke: %s", who, err)
             raise EngineError("ikke_kontakt", f"Får ikke kontakt med {who} nå. Prøv igjen om litt.") from err
@@ -490,13 +490,31 @@ class Hub:
         """De familien har valgt. Har de ikke valgt noen, brukes kalenderne til Waste Collection Schedule."""
         return self._entities(CONF_WASTE) or sorted(e.entity_id for e in er.async_get(self.hass).entities.values() if e.platform == WASTE_PLATFORM and e.domain == "calendar" and not e.disabled_by)
 
+    async def _waste_search(self, text: Any) -> list[dict[str, str]]:
+        """Alle som har oppslag, spørres samtidig. Svarer ikke én av dem, vises det de andre fant."""
+        asks = {"trv": (waste.trv_search(text), waste.read_trv_search), "rir": (waste.rir_search(text), waste.read_rir_search)}
+        got = await asyncio.gather(*(self._get(ask, transport.HEADERS[transport.TRANSITOUS], waste.WHO[k]) for k, (ask, _) in asks.items()), return_exceptions=True)
+        if failed := [x for x in got if isinstance(x, BaseException)]:
+            if len(failed) == len(got) or not isinstance(failed[0], EngineError):
+                raise failed[0]
+        return [{**x, "from": waste.WHO[k]} for (k, (_, read)), data in zip(asks.items(), got, strict=True) if not isinstance(data, BaseException) for x in read(data)]
+
+    async def _waste_days(self, ident: str, today: date) -> list[dict[str, str]]:
+        source, headers = waste.source_of(ident), transport.HEADERS[transport.TRANSITOUS]
+        if source == "rir":
+            days = await waste.rir_plan(ident, today, lambda ask: self._get(ask, headers, waste.WHO[source], plain=True))
+            if not days:
+                raise EngineError("ingen_dager", "Fant ingen tømmedager for adressen hos RIR.")
+            return days
+        return waste.read_trv_plan(await self._get(waste.trv_plan(ident, today), headers, waste.WHO[source]))
+
     async def _waste_fetch(self) -> None:
         address = self.board.waste["address"]
         if not address:
             return
         today = dt_util.now().date()
         try:
-            data = waste.read_trv_plan(await self._get(waste.trv_plan(address["id"], today), transport.HEADERS[transport.TRANSITOUS], "Trondheim Renholdsverk"))
+            data = await self._waste_days(address["id"], today)
         except EngineError as err:
             self._waste_next, self.problems["avfall"] = time.monotonic() + RETRY_SECONDS, err.message  # planen fra sist gjelder så lenge
             return
@@ -842,7 +860,7 @@ class Hub:
             out["voksen"] = {
                 "control": self._control_settings(), "central": self._central_settings(),
                 "school": "skoleruta" if (self.hass.config.country or "NO") == "NO" else "openholidays" if self.hass.config.country in school.OPEN else None, "stops": self.board.stops, "address": self.address(),
-                "waste": {"address": self.board.waste["address"], "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
+                "waste": {"address": (a := self.board.waste["address"]) and {**a, "from": waste.WHO[waste.source_of(a["id"])]}, "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
                           "kinds": [{"id": k, "name": v[0], "color": self.board.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)], "lookup": (self.hass.config.country or "NO") == "NO",
                           "remind": {k: self.board.remind[k] for k in ("on", "time")}, "phones": self.mgr.phones()},
                 "pictures": [{"id": i, "own": os.path.basename(p).startswith("tavle-")} for i, p in (await self._pictures()).items()],
@@ -1820,7 +1838,7 @@ class Hub:
         if name in ("mail/code", "mail/plan", "mail/off"):
             return await self._set_mail(name, b)
         if name == "waste/search":
-            return waste.read_trv_search(await self._get(waste.trv_search(b.get("text")), transport.HEADERS[transport.TRANSITOUS], "Trondheim Renholdsverk"))
+            return await self._waste_search(b.get("text"))
         if name in ("picture", "picture/delete"):
             await self.hass.async_add_executor_job(*((pictures.save, self.album, b.get("data")) if name == "picture" else (pictures.remove, self.album, str(b.get("id")))))
             self._cache.pop("bilder", None)

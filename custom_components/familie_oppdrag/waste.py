@@ -4,7 +4,9 @@ Dagene kommer fra en kalender i Home Assistant, fra renovasjonen der familien bo
 """
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
 from typing import Any
 
@@ -26,6 +28,9 @@ KINDS: dict[str, tuple[str, str, str]] = {
 }
 ORDER = ("rest", "mat", "papir", "plast", "glass", "hage", "farlig", "tekstil", "tre", "annet")  # slik de vises når familien velger
 TRV = "https://trv.no/wp-json/wasteplan/v2/"  # Trondheim Renholdsverk
+RIR = "https://www.rir.no/actions/rir/"  # Molde, Hustadvika, Aukra, Gjemnes og Rauma. Ikke et dokumentert grensesnitt, men det kalenderen på rir.no bruker
+WHO = {"trv": "Trondheim Renholdsverk", "rir": "RIR"}
+AHEAD, RIR_DAYS, RIR_MAX = 90, 42, 16
 MAX_PLANS = 12
 
 
@@ -65,6 +70,71 @@ def trv_plan(ident: str, today: date) -> tuple[str, str, dict[str, Any]]:
 def read_trv_plan(data: Any) -> list[dict[str, str]]:
     out = {(as_day(str(x.get("dato"))[:10]), tidy(x.get("fraksjon"))) for x in (data or {}).get("calendar") or []}
     return [{"date": d, "name": n} for d, n in sorted(out)]
+
+
+def source_of(ident: Any) -> str:
+    """Hvem adressen er fra. Det ses på formen: Trondheim bruker en UUID, RIR et langt tall."""
+    return "rir" if re.fullmatch(r"\d{10,30}", str(ident)) else "trv"
+
+
+def rir_search(text: Any) -> tuple[str, str, dict[str, Any]]:
+    return "GET", RIR + "location/get-address-suggestion", {"params": {"query": trv_search(text)[2]["params"]["s"]}}
+
+
+def read_rir_search(data: Any) -> list[dict[str, str]]:
+    found = (data or {}).get("Options") if isinstance(data, dict) else None
+    return [{"id": str(x["Id"]), "name": clean(x.get("Text"))} for x in found or [] if isinstance(x, dict) and re.fullmatch(r"\d{10,30}", str(x.get("Id")))][:10]
+
+
+def rir_days(ident: str, first: date, last: date) -> tuple[str, str, dict[str, Any]]:
+    if source_of(ident) != "rir":
+        raise EngineError("ukjent_adresse", "Ukjent adresse.")
+    return "GET", RIR + "content/get-pickup-dates-by-address-id", {"params": {"addressId": str(ident), "date": json.dumps({"title": "", "dateFrom": first.isoformat(), "date": last.isoformat()}, separators=(",", ":"))}}
+
+
+def read_rir_days(page: Any) -> list[dict[str, str]]:
+    """Svaret er et stykke av nettsiden deres: først hva som hentes, så dagen."""
+    text = str(page or "")
+    if "collectionCalendar" not in text:
+        raise EngineError("ikke_kontakt", "Får ikke kontakt med RIR nå. Prøv igjen om litt.")  # siden er bygget om, eller det er noe annet enn svaret
+    out: set[tuple[str, str]] = set()
+    names: list[str] = []
+    for part, value in re.findall(r'class="collectionCalendar__(fraction-text|date-text)"[^>]*>([^<]*)<', text):
+        value = value.strip(" ,\r\n\t")
+        if part == "fraction-text":
+            names.append(value)
+            continue
+        if m := re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})", value):
+            day = as_day(f"{int(m[3]) % 100 + 2000}-{int(m[2]):02d}-{int(m[1]):02d}")
+            out |= {(day, tidy(n)) for n in names if n}
+        names = []
+    return [{"date": d, "name": n} for d, n in sorted(out)]
+
+
+async def rir_plan(ident: str, today: date, ask: Callable[[tuple[str, str, dict[str, Any]]], Awaitable[Any]]) -> list[dict[str, str]]:
+    """RIR svarer med høyst to dager om gangen, og med ingenting når det bare er én dag i perioden.
+
+    Derfor spørres det om seks uker om gangen, videre fra den siste dagen som ble funnet. Et tomt svar prøves en gang til
+    med den siste dagen i perioden, så det er to. Lange perioder brukes ikke, for da kan en dag i midten mangle.
+    """
+    found: dict[tuple[str, str], dict[str, str]] = {}
+    end, start, last = today + timedelta(days=AHEAD), today, None
+    for _ in range(RIR_MAX):
+        got = read_rir_days(await ask(rir_days(ident, start, start + timedelta(days=RIR_DAYS))))
+        if not got:  # kan være én dag alene. Ta med dagen før, eller to uker til når det ikke er noen
+            first, length = (last, RIR_DAYS) if last else (start, RIR_DAYS + 14)
+            got = read_rir_days(await ask(rir_days(ident, first, first + timedelta(days=length))))
+        new = [x for x in got if x["date"] >= today.isoformat() and (last is None or x["date"] > last.isoformat())]
+        for x in new:
+            found[x["date"], x["name"]] = x
+        if new:
+            last = date.fromisoformat(max(x["date"] for x in new))
+            start = last + timedelta(days=1)
+        else:  # ingenting her: hopp videre
+            start, last = start + timedelta(days=RIR_DAYS), None
+        if start >= end:
+            break
+    return [found[k] for k in sorted(found) if k[0] <= end.isoformat()]
 
 
 def read_plan(body: dict[str, Any]) -> dict[str, Any]:

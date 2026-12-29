@@ -58,7 +58,7 @@ The integration has no server of its own and collects nothing. The board fetches
 | Travel time | The address is looked up as above. The route comes from [FOSSGIS](https://routing.openstreetmap.de/about.html) | The point you are going to, and your home rounded to about a hundred metres |
 | Travel time by bus | Entur in Norway, Transitous in other countries | The same, and when you need to be there |
 | Travel time from where the phone is (off until you turn it on) | FOSSGIS, or Entur and Transitous for buses | Where the phone is, rounded to about a hundred metres, and the point you are going to |
-| Collection days in Trondheim | Trondheim Renholdsverk | The address you search for |
+| Collection days where the board has a lookup | Trondheim Renholdsverk and RIR | The address you search for. The search goes to both, and the days come from the one you choose |
 | School holidays in Norway | skoleruta.com | The municipality or county |
 | School and public holidays in other countries | [OpenHolidays API](https://www.openholidaysapi.org/) | The country and region |
 | Recipes | The page you paste the link to | Only that somebody opens the page, when you fetch it |

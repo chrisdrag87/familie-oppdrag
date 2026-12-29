@@ -2,7 +2,7 @@
 import importlib.util
 import sys
 import types
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -559,6 +559,44 @@ def test_a_birthday_that_has_been_counts_to_the_next_one():
     assert [(c["name"], c["days"]) for c in b.next_up(today)][:2] == [("Fest", 0), ("Farmor", 1)]
     b.view(datetime(2026, 12, 29, 12, tzinfo=OSLO))
     assert [c["name"] for c in b.countdowns] == ["Emma fyller 5", "Farmor", "Skuddårsbarn"]
+
+
+def rir_page(days):
+    """Slik RIR svarer: et stykke av nettsiden."""
+    row = lambda d, names: '<div class="collectionCalendar__fraction-details">' + "".join(f'<span class="collectionCalendar__fraction-text">\n {", " if n else ""}{x} </span>' for n, x in enumerate(names)) + f'</div> <div class="collectionCalendar__date-text">{d:%d.%m.%y}</div>'  # noqa: E731
+    return '<section class="collectionCalendar"><h2 id="collection-days"></h2><div>' + ("".join(row(d, n) for d, n in days) or "Ingen resultater funnet") + "</div></section>"
+
+
+def test_waste_from_rir():
+    import asyncio
+    import json as j
+    ident, today = "15060870000010000000", date(2026, 12, 29)
+    assert waste.source_of(ident) == "rir" and waste.source_of("0a1b2c3d-0000-4000-8000-000000000000") == "trv"
+    assert waste.read_rir_search({"Options": [{"Id": ident, "Text": "Storgata 1, Molde"}, {"Id": "x/../y", "Text": "Feil"}], "TotalHits": 2}) == [{"id": ident, "name": "Storgata 1, Molde"}]
+    assert waste.read_rir_search({"Options": []}) == waste.read_rir_search(None) == []
+    assert waste.read_rir_days(rir_page([(date(2027, 1, 11), ["Restavfall", "Papir"])])) == [{"date": "2027-01-11", "name": "Papir"}, {"date": "2027-01-11", "name": "Restavfall"}]
+    with pytest.raises(EngineError):
+        waste.read_rir_days("<html>Vedlikehold</html>")
+
+    def plan(true_days):
+        asked = []
+
+        async def ask(request):
+            q = j.loads(request[2]["params"]["date"])
+            a, b = date.fromisoformat(q["dateFrom"]), date.fromisoformat(q["date"])
+            asked.append((a, b))
+            assert (b - a).days <= 56  # lange perioder kan hoppe over en dag
+            hit = [d for d in true_days if a <= d <= b]
+            return rir_page([(d, ["Restavfall"]) for d in hit[:2]] if len(hit) > 1 else [])  # høyst to, og ingenting når det er én
+        got = asyncio.run(waste.rir_plan(ident, today, ask))
+        return [date.fromisoformat(x["date"]) for x in got], len(asked)
+    for step in (7, 14, 21, 28):
+        days = [date(2027, 1, 11) + timedelta(days=step * n) for n in range(30)]
+        got, asked = plan(days)
+        assert got == [d for d in days if d <= today + timedelta(days=90)] and asked <= 16, step
+    assert plan([])[0] == []
+    uneven = [date(2026, 12, 30), date(2027, 1, 4), date(2027, 1, 5), date(2027, 2, 10), date(2027, 3, 20), date(2027, 3, 29), date(2027, 4, 20)]
+    assert plan(uneven)[0] == uneven[:5] + [date(2027, 3, 29)]
 
 
 def test_week_plans():

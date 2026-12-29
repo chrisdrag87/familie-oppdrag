@@ -58,7 +58,7 @@ Integrasjonen har ingen egen server og samler ikke inn noe. Tavla henter dette, 
 | Reisetid | Adressen søkes opp som over. Ruta kommer fra [FOSSGIS](https://routing.openstreetmap.de/about.html) | Punktet dere skal til, og punktet hjemme rundet av til rundt hundre meter |
 | Reisetid med buss | Entur i Norge, Transitous i andre land | Det samme, og når dere skal være framme |
 | Reisetid fra der telefonen er (av til dere slår det på) | FOSSGIS, eller Entur og Transitous for buss | Hvor telefonen er, rundet av til rundt hundre meter, og punktet dere skal til |
-| Tømmedager i Trondheim | Trondheim Renholdsverk | Adressen du søker opp |
+| Tømmedager der tavla har oppslag | Trondheim Renholdsverk og RIR | Adressen du søker opp. Søket går til begge, og dagene hentes fra den du velger |
 | Skoleferier i Norge | skoleruta.com | Kommunen eller fylket |
 | Skoleferier og røde dager i andre land | [OpenHolidays API](https://www.openholidaysapi.org/) | Landet og regionen |
 | Oppskrifter | Siden dere limer inn lenken til | Bare at noen åpner siden, idet dere henter den |
