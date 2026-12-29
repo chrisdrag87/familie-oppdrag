@@ -526,21 +526,26 @@ class Board:
         self.plans = [p for p in self.plans if p["person"] != ident]
 
     # ---------- ukeplaner ----------
-    def save_plan(self, person: Any, week: Any, pages: int, today: date) -> dict[str, Any]:
-        """Én plan for hvert barn og hver uke. Uten uke gjelder den hver uke, som en timeplan. En ny tar plassen til den gamle."""
+    def save_plan(self, person: Any, week: Any, pages: int, today: date, month: Any = None) -> dict[str, Any]:
+        """Én plan for hvert barn og hver uke eller måned. Uten noen av dem gjelder den hver uke, som en timeplan. En ny tar plassen til den gamle."""
         if not any(p["id"] == person for p in self.people):
             raise EngineError("ukjent_person", "Ukjent person.")
         if not 1 <= pages <= MAX_PAGES:
-            raise EngineError("for_mange_sider", f"En ukeplan kan ha opptil {MAX_PAGES} sider.")
-        if week:
+            raise EngineError("for_mange_sider", f"En plan kan ha opptil {MAX_PAGES} sider.")
+        if month:  # barnehagen gir gjerne ut én plan for hele måneden
+            day = date.fromisoformat(as_day(f"{month}-01"))
+            if not 0 <= (day.year - today.year) * 12 + day.month - today.month <= 2:
+                raise EngineError("ugyldig_dag", "Ukjent måned.")
+            week, month = None, day.isoformat()[:7]
+        elif week:
             day = date.fromisoformat(as_day(week))
             week = (day - timedelta(days=day.weekday())).isoformat()
             if abs((day - today).days) > 60:
                 raise EngineError("ugyldig_dag", "Ukjent uke.")
-        self.plans = [p for p in self.plans if (p["person"], p["week"]) != (person, week or None)]
+        self.plans = [p for p in self.plans if (p["person"], p["week"], p.get("month")) != (person, week or None, month or None)]
         if len(self.plans) >= MAX_PLANS:
-            raise EngineError("fullt", f"Det er plass til {MAX_PLANS} ukeplaner. Slett en dere ikke bruker.")
-        plan = {"id": secrets.token_hex(6), "person": person, "week": week or None, "pages": pages}
+            raise EngineError("fullt", f"Det er plass til {MAX_PLANS} planer. Slett en dere ikke bruker.")
+        plan = {"id": secrets.token_hex(6), "person": person, "week": week or None, "month": month or None, "pages": pages}
         self.plans.append(plan)
         return plan
 
@@ -548,9 +553,9 @@ class Board:
         self.plans = [p for p in self.plans if p["id"] != ident]
 
     def tidy_plans(self, today: date) -> None:
-        """Forrige ukes plan er ute av bruk når uka er over."""
-        monday = (today - timedelta(days=today.weekday())).isoformat()
-        self.plans = [p for p in self.plans if not p["week"] or p["week"] >= monday]
+        """En plan er ute av bruk når uka eller måneden er over."""
+        monday, month = (today - timedelta(days=today.weekday())).isoformat(), today.isoformat()[:7]
+        self.plans = [p for p in self.plans if (p["week"] or monday) >= monday and (p.get("month") or month) >= month]
 
     # ---------- ferie og fri ----------
     def add_free(self, name: Any, first: Any, last: Any, people: Any = None, source: str = "egen") -> dict[str, Any] | None:
@@ -790,7 +795,7 @@ class Board:
         trips.prune(self, today)
         self.tidy_plans(today)
         return {
-            "plans": sorted(self.plans, key=lambda p: p["week"] or "9"),
+            "plans": sorted(self.plans, key=lambda p: (0, p["week"]) if p["week"] else (1, p["month"]) if p.get("month") else (2, "")),
             **trips.view(self),
             "dinners": self.dinners, "dinner_at": self.dinner_at, "dinner_days": self.dinner_days,
             "dishes": [{**d, "minutes": self.dish_minutes(d["id"]), "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}

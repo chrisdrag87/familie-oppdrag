@@ -6,6 +6,7 @@
 
 - **The weather forecast in one tap.** Tap the weather on the front page. The board tells you whether to take rain gear, and shows the weather for each event. **Hour by hour** shows temperature and rain, and the days ahead.
 - **The calendar as day, week or month.** Switch with the buttons at the top. Each screen remembers its own choice. The day shows everyone side by side, and the month has a dot for each person with something on.
+- **Plans for a whole month.** Kindergartens often hand out one plan for the month. You can now add it under **Parents → Plans**, for this month or the next, just like the weekly plan.
 - **Control your home.** Turn it on under **Parents → Controls**. The board builds the rooms itself from your areas in Home Assistant: lights, heating, music and doors, drawn in the style of each look. Anything hidden in Home Assistant stays hidden. Unlocking a door or opening a gate needs the PIN.
 - **The chooser.** “Switch” at the bottom right goes between Family and Controls. When nobody is using the screen, it returns to the chooser by itself and suggests the best match.
 

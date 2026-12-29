@@ -581,7 +581,23 @@ def test_week_plans():
     b.tidy_plans(date(2026, 9, 21))
     assert b.plans == [always, coming]
     assert [p["id"] for p in b.view(datetime(2026, 9, 21, 8, tzinfo=OSLO))["plans"]] == [coming["id"], always["id"]]
+    old = {"id": "gammel", "person": "s", "week": None, "pages": 1}  # lagret før månedsplanene kom
+    b.plans.append(old)
+    late = date(2026, 12, 29)
+    now, ahead = b.save_plan("s", None, 1, late, "2026-12"), b.save_plan("s", "2026-12-28", 1, late, "2027-01")
+    assert (now["month"], now["week"], ahead["month"], ahead["week"]) == ("2026-12", None, "2027-01", None)
+    again = b.save_plan("s", None, 2, late, "2026-12")
+    assert now not in b.plans and again in b.plans and old in b.plans  # bytter bare ut den samme måneden
+    for bad in ("2026-11", "2027-04", "2026-13", "tull"):
+        with pytest.raises(EngineError):
+            b.save_plan("s", None, 1, late, bad)
+    b.tidy_plans(date(2026, 12, 31))
+    assert again in b.plans
+    b.tidy_plans(date(2027, 1, 1))
+    assert again not in b.plans and ahead in b.plans and old in b.plans
+    assert [p["id"] for p in b.view(datetime(2027, 1, 1, 8, tzinfo=OSLO))["plans"]][0] == ahead["id"]
     b.delete_plan(coming["id"])
+    b.delete_person("s")
     b.delete_person("a")
     assert b.plans == []
 

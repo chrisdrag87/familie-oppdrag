@@ -1818,13 +1818,13 @@ class Hub:
         """Sidene er alt gjort om til bilder i nettleseren, så gamle nettbrett kan vise dem."""
         raw, people = b.get("pages"), [str(i) for i in b.get("people") or []]
         if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_PAGES:
-            raise EngineError("for_mange_sider", f"En ukeplan kan ha opptil {MAX_PAGES} sider.")
+            raise EngineError("for_mange_sider", f"En plan kan ha opptil {MAX_PAGES} sider.")
         if not people:
-            raise EngineError("ukjent_person", "Velg hvem ukeplanen er til.")
+            raise EngineError("ukjent_person", "Velg hvem planen er til.")
         pages = [await self.hass.async_add_executor_job(pictures.page, x) for x in raw]
         async with self._lock:
             for person in people:
-                plan = self.board.save_plan(person, b.get("week"), len(pages), dt_util.now().date())
+                plan = self.board.save_plan(person, b.get("week"), len(pages), dt_util.now().date(), b.get("month"))
                 for n, page in enumerate(pages):
                     await self.hass.async_add_executor_job(self._write_photo, f"plan-{plan['id']}-{n}", page)
             await self.save()

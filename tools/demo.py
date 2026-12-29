@@ -355,7 +355,7 @@ PLANS: dict[str, list[str]] = {}
 
 def save_plan(b) -> None:
     for person in b["people"]:
-        PLANS[BOARD.save_plan(person, b.get("week"), len(b["pages"]), now().date())["id"]] = b["pages"]
+        PLANS[BOARD.save_plan(person, b.get("week"), len(b["pages"]), now().date(), b.get("month"))["id"]] = b["pages"]
 
 GATE = {"token": None, "until": 0.0, "fails": 0}
 

@@ -77,7 +77,7 @@ def page(data: Any) -> bytes:
         raw = b""
     small = shrink(raw, "plan") if raw.startswith(b"\xff\xd8\xff") and len(raw) <= MAX_UPLOAD else None
     if small is None:
-        raise EngineError("ugyldig_plan", "Klarte ikke å bruke ukeplanen. Prøv en annen fil.")
+        raise EngineError("ugyldig_plan", "Klarte ikke å bruke planen. Prøv en annen fil.")
     return small
 
 

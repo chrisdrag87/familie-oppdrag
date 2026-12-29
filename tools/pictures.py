@@ -297,7 +297,7 @@ def new_pictures():
             m.goto(f"{U}/tavle/?drakt=huset")
             m.wait_for_selector(".faner")
             unlock(m)
-            m.click(f".foreldre nav >> text={W('Ukeplaner')}")
+            m.click(f".foreldre nav >> text={W('Planer')}")
             m.wait_for_timeout(250)
             sheet(b, "tavla-ukeplan.png", frame(grab(q), "left:40px;top:40px;width:1080px") + frame(grab(m), "left:1180px;top:40px;width:380px", "phone"), 1600, 860)
             sheet(b, "tavla-to-hjem.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 630)
