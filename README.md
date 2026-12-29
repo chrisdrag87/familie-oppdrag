@@ -242,6 +242,8 @@ python3 tools/demo.py --sprak=en --land=US --valuta=USD
 
 The code and its comments are in Norwegian. Issues and ideas are welcome in English or Norwegian in [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Diagnostics from the integration help a lot, and have no names or addresses. Please leave out names, pictures and anything else private about children. The changes in each release are in [CHANGELOG.md](CHANGELOG.md).
 
+Would you like to support the work? It is entirely optional, and much appreciated: [Buy Me a Coffee](https://buymeacoffee.com/chrisdrag).
+
 ## License
 
 [MIT](LICENSE)
