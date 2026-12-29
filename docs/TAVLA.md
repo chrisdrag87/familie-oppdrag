@@ -12,21 +12,20 @@ Det tar rundt ti minutter, og alt gjøres på tavla.
 
 1. Åpne **Familien** i sidemenyen til Home Assistant. Ser du den ikke, slår du på tavla under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familietavla**.
 2. Trykk **Foreldre** nederst til høyre, og velg en PIN.
-3. Følg **Kom i gang**. Den viser hva som er gjort, og hva som er neste:
+3. Følg **Kom i gang**. Den tar ett steg om gangen, og det er bare fire:
 
-![Kom i gang-siden med sju steg](img/tavla-start.png)
+![Kom i gang på tavla](img/tavla-start.png)
 
 | Steg | Hva dere gjør |
 |---|---|
 | Hvem bor her? | Legger inn de voksne. Barna er der fra før |
-| Barnehage og skole | Trykker på hvert barn, og setter sted og tider |
-| Velg kalender | Google, iCloud, eller en ny på tavla med ett trykk. [Hvilken passer oss?](KALENDERE.md) |
-| Ferier og fridager | Henter skoleruta, eller fyller inn barnehagens dager |
-| Søpla | Får tømmedagene på tavla |
-| Bussen | Søker opp holdeplassen |
+| Barnehage eller skole? | Trykker på hvert barn, og setter sted og tider |
+| Hvilken kalender bruker dere? | Google, iCloud, eller en ny på tavla med ett trykk. [Hvilken passer oss?](KALENDERE.md) |
 | Velg utseende | Velger mellom fem |
 
-Rekkefølgen er valgfri, og dere kan hoppe over det dere ikke trenger. Til slutt setter dere tavla på [nettbrettet eller veggen](NETTBRETT.md).
+Dere kan hoppe over steg, eller gå rett til oversikten. Ferier, søppel, buss, bilder og resten legger dere inn når dere har lyst. I oversikten står det **Ikke satt opp** på det som gjenstår.
+
+Til slutt setter dere tavla på [nettbrettet eller veggen](NETTBRETT.md).
 
 ### Dette skjer av seg selv
 
@@ -104,9 +103,10 @@ Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken 
 
 ![Foreldre-fanen: godkjenning, ferie, buss og avfall, og skole](img/tavla-foreldre.png)
 
+Fanen åpner med en oversikt i tre grupper: **Hver dag**, **Familien og dagene** og **Skjermen og huset**. Under hvert navn står det kort hva som er satt opp. Inne på en del er det viktigste åpent, og resten er foldet sammen. Trykk på en linje for å åpne den. **Kom i gang på nytt** ligger nederst i oversikten.
+
 | Under | Hva |
 |---|---|
-| **Kom i gang** | Stegene for å sette opp tavla. Kan skjules |
 | **Godkjenn** | Oppdrag, bøker og sparing som venter. Ekstra tid og ukepenger |
 | **Oppdrag** | Lag og endre oppdrag for hvert barn |
 | **Kalendere** | Velg kalendere, og få tavla i kalenderen på telefonen |
@@ -118,6 +118,8 @@ Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken 
 | **Familien** | Hvem som bor her, barnehage eller skole, når barna er her, og hvem som har hvilken telefon |
 | **Bilder** | Bilder når ingen bruker tavla, og mørk skjerm om natta |
 | **Utseende** | [Huset, Kjøleskapet, Fargene, Døgnet eller Tidslinja](UTSEENDER.md) |
+| **Styring** | Lys, varme, musikk og dører i huset, laget av områdene i Home Assistant |
+| **Hjemmesentral** | Dashbordet for de voksne: hva som vises, og hvem som kommer inn |
 
 ### Barnehage og skole
 

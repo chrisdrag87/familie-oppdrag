@@ -11,6 +11,7 @@
 - **Home centre, a dashboard for the adults.** Clock, weather, energy, music, doors and every room on one screen. Set it up under **Parents → Home centre**. The board first checks that things are in the right area, then asks whether to fill it in for you or let you choose everything. If it fills it in, you can see what was left out, and why. You can change everything later. You can require the PIN to open it, turn it off on single screens, and include cameras. Camera pictures are only shown on screens that are signed in to Home Assistant.
 - **Collection days from RIR.** If you live in Molde, Hustadvika, Aukra, Gjemnes or Rauma in Norway, you can now look up your address under **Parents → Bus, post and bins**. Thanks to @knutiv4r for the idea and the thorough write-up ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
 - **The chooser.** “Switch” at the bottom right goes between Family, Controls and Home centre. When nobody is using the screen, it returns to the chooser by itself and suggests the best match.
+- **A calmer Parents tab.** It opens with an overview in three groups, and shows briefly what is set up. **Get started** takes one step at a time, and four steps are enough. Inside each section the most important part is open, and the rest is folded away until you need it.
 
 ## 0.8.2
 

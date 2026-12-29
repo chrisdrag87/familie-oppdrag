@@ -12,21 +12,20 @@ It takes about ten minutes, and everything is done on the board.
 
 1. Open **Family** in the Home Assistant sidebar. If it is not there, turn on the board under **Settings → Devices & services → Familie-oppdrag → the gear → Family board**.
 2. Press **Parents** at the bottom right, and choose a PIN.
-3. Follow **Get started**. It shows what is done, and what is next:
+3. Follow **Get started**. It takes one step at a time, and there are only four:
 
-![The Get started page with seven steps](../img/en/tavla-start.png)
+![Get started on the board](../img/en/tavla-start.png)
 
 | Step | What you do |
 |---|---|
 | Who lives here? | Add the adults. The children are already there |
-| Nursery and school | Tap each child, and set the place and the hours |
-| Choose a calendar | Google, iCloud, or a new one on the board with one tap. [Which one suits us?](CALENDARS.md) |
-| Holidays and days off | Get the school holidays, or fill in the nursery's days |
-| The bins | Get the collection days on the board |
-| The bus | Search for your stop |
-| Look | Choose between five |
+| Nursery or school? | Tap each child, and set the place and the hours |
+| Which calendar do you use? | Google, iCloud, or a new one on the board with one tap. [Which one suits us?](CALENDARS.md) |
+| Choose a look | Choose between five |
 
-The order is up to you, and you can skip what you don't need. Finally, put the board on a [tablet or on the wall](TABLET.md).
+You can skip steps, or go straight to the overview. Add holidays, bins, buses, photos and the rest whenever you like. The overview says **Not set up** on anything that is left.
+
+Finally, put the board on a [tablet or on the wall](TABLET.md).
 
 ### What happens by itself
 
@@ -104,9 +103,10 @@ The recipe and the photo are stored in your own Home Assistant, for your own use
 
 ![The Parents tab: approval, reminders, bus and bins, and school](../img/en/tavla-foreldre.png)
 
+The tab opens with an overview in three groups: **Every day**, **The family and your days** and **The screen and the house**. Below each name you see briefly what is set up. Inside a section the most important part is open, and the rest is folded away. Tap a line to open it. **Start the guide again** is at the bottom of the overview.
+
 | Under | What |
 |---|---|
-| **Get started** | The steps to set up the board. Can be hidden |
 | **Approve** | Chores, books and savings that are waiting. Extra time and pocket money |
 | **Chores** | Create and edit chores for each child |
 | **Calendars** | Choose calendars, and get the board in your phone's calendar |
@@ -118,6 +118,8 @@ The recipe and the photo are stored in your own Home Assistant, for your own use
 | **Family** | Who lives here, nursery or school, and school hours |
 | **Photos** | Photos when nobody is using the board, and a dark screen at night |
 | **Look** | [The house, The fridge, The colours, The day or The line](LOOKS.md) |
+| **Controls** | Lights, heating, music and doors in the house, built from your areas in Home Assistant |
+| **Home centre** | The dashboard for the adults: what it shows, and who gets in |
 
 ### Nursery and school
 

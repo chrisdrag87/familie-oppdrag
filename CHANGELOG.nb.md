@@ -11,6 +11,7 @@
 - **Hjemmesentral, et dashbord for de voksne.** Klokke, vær, strøm, musikk, dører og alle rommene på én skjerm. Sett det opp under **Foreldre → Hjemmesentral**. Tavla sjekker først at tingene ligger i riktig område, og spør så om den skal fylle ut selv eller om dere vil velge alt. Fyller den ut selv, ser dere hva som er utelatt, og hvorfor. Alt kan endres etterpå. Dere kan kreve PIN for å åpne det, slå det av på enkelte skjermer, og ta med kameraer. Kamerabildene vises bare på skjermer som er logget inn i Home Assistant.
 - **Tømmedager fra RIR.** Bor dere i Molde, Hustadvika, Aukra, Gjemnes eller Rauma, kan dere nå søke opp adressen under **Foreldre → Buss, post og avfall**. Takk til @knutiv4r for forslaget og den grundige beskrivelsen ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
 - **Velgeren.** «Bytt» nederst til høyre går mellom Familien, Styring og Hjemmesentral. Er skjermen ikke i bruk, går den tilbake til Velgeren av seg selv, og foreslår det som passer nå.
+- **Roligere Foreldre-fane.** Den åpner med en oversikt i tre grupper, og viser kort hva som er satt opp. **Kom i gang** tar ett steg om gangen, og fire steg er nok. Inne på hver del er det viktigste åpent, og resten er foldet sammen til dere trenger det.
 
 ## 0.8.2
 

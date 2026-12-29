@@ -118,21 +118,21 @@ def board_pictures(b):
     p.click(f".taster >> text={W('Åpne')}")
     parents = []
     for tab in ("Godkjenn", "Ferie og fri" if LANG != "en" else "Husk og beskjeder", "Buss, post og avfall"):
-        p.click(f".foreldre nav >> text={W(tab)}")
+        section(p, tab)
         parents.append(grab(p))
-    p.click(f".foreldre nav >> text={W('Familien')}")
+    section(p, 'Familien')
     p.click(".folka >> text=Alex")
     p.locator(".ark .skoledag").first.scroll_into_view_if_needed()
     parents.append(grab(p))
     p.click(f".ark >> text={W('Avbryt')}")
-    p.click(f".foreldre nav >> text={W('Bilder')}")
+    section(p, 'Bilder')
     p.click(f"text={W('Vis nå')}")
     p.wait_for_selector(".visbilde.paa")
     p.wait_for_timeout(1500)
     shots.append(grab(p))
     k = board(b, h=880)
     unlock(k)
-    k.click(f".foreldre nav >> text={W('Kalendere')}")
+    section(k, 'Kalendere')
     k.wait_for_timeout(200)
     sheet(b, "tavla-kalendere.png", frame(grab(k), "left:60px;top:50px;width:1080px"), 1200, 1040)
     e = board(b, tab="Kalender")
@@ -144,6 +144,16 @@ def board_pictures(b):
     sheet(b, "tavla-avtale.png", frame(first, "left:40px;top:40px;width:740px") + frame(grab(e), "left:820px;top:40px;width:740px"), 1600, 645)
     sheet(b, "tavla-faner.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:740px") for x, (l, y) in zip(shots, pos)), 1600, 1250)
     sheet(b, "tavla-foreldre.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:740px") for x, (l, y) in zip(parents, pos)), 1600, 1250)
+
+
+def section(p, name):
+    """En del av Foreldre. Fra en annen del går veien om oversikten."""
+    if name == "Kom i gang":
+        p.click(f"text={W('Kom i gang på nytt')}")
+        return
+    if p.locator(".ftilb").count():
+        p.click(".ftilb")
+    p.locator(".fkort b").get_by_text(W(name), exact=True).click()
 
 
 def unlock(p):
@@ -168,7 +178,7 @@ def pocket(b):
     """Foreldre på en telefon, klar til å godkjenne."""
     p = board(b, w=390, h=800)
     unlock(p)
-    p.click(f".foreldre nav >> text={W('Godkjenn')}")
+    section(p, 'Godkjenn')
     return p
 
 
@@ -276,7 +286,7 @@ def new_pictures():
             p.close()
             p = board(b, w=1180, h=860)
             unlock(p)
-            p.click(f".foreldre nav >> text={W('Familien')}")
+            section(p, 'Familien')
             p.locator(".post1", has_text="Alex").first.click()
             p.click(f".ark >> text={W('Annenhver uke')}")
             p.wait_for_timeout(250)
@@ -297,7 +307,7 @@ def new_pictures():
             m.goto(f"{U}/tavle/?drakt=huset")
             m.wait_for_selector(".faner")
             unlock(m)
-            m.click(f".foreldre nav >> text={W('Planer')}")
+            section(m, 'Planer')
             m.wait_for_timeout(250)
             sheet(b, "tavla-ukeplan.png", frame(grab(q), "left:40px;top:40px;width:1080px") + frame(grab(m), "left:1180px;top:40px;width:380px", "phone"), 1600, 860)
             sheet(b, "tavla-to-hjem.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 630)
@@ -314,7 +324,7 @@ def start_pictures():
         try:
             p = board(b, h=880)
             unlock(p)
-            p.click(f".foreldre nav >> text={W('Kom i gang')}")
+            section(p, 'Kom i gang')
             p.wait_for_timeout(200)
             sheet(b, "tavla-start.png", frame(grab(p), "left:60px;top:50px;width:1080px"), 1200, 1040)
         finally:
