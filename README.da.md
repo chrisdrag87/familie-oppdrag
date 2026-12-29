@@ -15,6 +15,7 @@ Demoen kører den rigtige tavle med en opdigtet familie. Du skal ikke installere
 | | |
 |---|---|
 | **[Familietavle](#familietavle)** | Hvem der er hjemme, kalender, aftensmad, indkøbsliste, bus, skrald, huskeliste og billeder på én side |
+| **[Huset](#styr-huset)** | Lys, varme, musik og døre fra den samme skærm, og et særskilt dashboard til de voksne |
 | **[Opgaver](#opgaver-og-lommepenge)** | Barnet melder fra, en voksen godkender, og det bliver til skærmtid og lommepenge |
 | **[Autostop](#autostop)** | Switch, PlayStation, Xbox, Apple TV og tv stopper, når tiden er gået |
 | **Let at sætte op** | En side på tavlen fører jer igennem det på omkring ti minutter |
@@ -22,7 +23,7 @@ Demoen kører den rigtige tavle med en opdigtet familie. Du skal ikke installere
 
 Navnet er norsk og betyder »familieopgaver«. Alt i appen findes på dansk. De lange vejledninger er på norsk eller engelsk.
 
-**På denne side:** [Installer](#installer) · [I Danmark](#i-danmark) · [Familietavle](#familietavle) · [Opgaver og lommepenge](#opgaver-og-lommepenge) · [Autostop](#autostop) · [Vejledninger](#vejledninger) · [Fejlfinding](#fejlfinding) · [Privatliv](#privatliv)
+**På denne side:** [Installer](#installer) · [I Danmark](#i-danmark) · [Familietavle](#familietavle) · [Styr huset](#styr-huset) · [Opgaver og lommepenge](#opgaver-og-lommepenge) · [Autostop](#autostop) · [Vejledninger](#vejledninger) · [Fejlfinding](#fejlfinding) · [Privatliv](#privatliv)
 
 ## Installer
 
@@ -58,7 +59,9 @@ Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](ht
 Én side til hele familien, til tabletten i køkkenet, telefonen eller en skærm på væggen.
 
 - **I dag:** hvem der er hjemme, hvad der sker, aftensmaden, næste bus, skraldet og det, der skal med i morgen.
-- **Kalender:** synkroniser begge veje med Google, eller brug iCloud eller en kalender på tavlen. Skriv »Tandlæge Alex fredag 14:30«, så udfyldes resten. Tryk på en aftale for at se adresse og beskrivelse.
+- **Klar til i morgen?** Om aftenen kan I se, hvad der mangler: chauffør, aftensmad, idrætstøj eller skraldet. Klar det hele ét sted.
+- **Vejret:** tryk på det, og se, om I har brug for regntøj, og hvornår.
+- **Kalender:** dag, uge eller måned. Synkroniser begge veje med Google, eller brug iCloud eller en kalender på tavlen. Skriv »Tandlæge Alex fredag 14:30«, så udfyldes resten. Tryk på en aftale for at se adresse og beskrivelse.
 - **Hvem kører:** vælg, hvem der kører til fodbold. Har ingen sagt ja, får forældrene besked aftenen før.
 - **Nå det:** skriv adressen, og se, hvor lang tid turen tager i bil, med bus, på cykel eller til fods. Tavlen tæller ned, når I skal gå, og viser, hvad der skal med.
 - **Besked, når du skal af sted:** beregnet fra, hvor du er, med rutevejledningen ét tryk væk.
@@ -78,6 +81,22 @@ Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](ht
 Der er fem udseender: Huset, Køleskabet, Farverne, Døgnet og Tidslinjen. De gælder også børnenes sider og forældresiden, og barnet kan vælge sit eget med paletten øverst på sin side.
 
 ![Huset, Køleskabet, Farverne, Døgnet og Tidslinjen](docs/img/da/tavla-utseender.png)
+
+## Styr huset
+
+![Styring og Hjemmecentral i Vælgeren](docs/img/da/velgeren.png)
+
+Den samme skærm kan styre huset. Tryk **Skift**, og vælg mellem Familien, Styring og Hjemmecentral. Når ingen bruger skærmen, går den selv tilbage til valget. Begge dele er slået fra, indtil I slår dem til under **Forældre**.
+
+- **Styring, til hele familien:** lys, varme, musik og døre. Rummene laves ud fra jeres områder i Home Assistant og tegnes i samme stil som det udseende, I har valgt.
+- **Hjemmecentral, til de voksne:** ur, vejr, strøm, musik, døre, aftaler og alle rummene på én skærm. Lad tavlen udfylde den, eller vælg det hele selv.
+- **Trygt:** at låse en dør op eller åbne en port kræver PIN hver gang. Kameraer vises kun på skærme, der er logget ind i Home Assistant.
+
+> **Er tavlen åben uden login hjemme?** Så kan alle på jeres netværk styre lys, varme og musik, når Styring er slået til. Slå **Kræv PIN** til i Hjemmecentral, hvis andre bruger netværket.
+
+![Huset i Styring, og et af rummene](docs/img/da/styring.png)
+
+![Forsiden i Hjemmecentral, og siden for strøm](docs/img/da/hjemmesentral.png)
 
 ## Opgaver og lommepenge
 
@@ -127,6 +146,8 @@ Guiden for konsoller viser, hvordan du får dem ind i Home Assistant: [norsk](do
 |---|---|
 | Installation, beskeder, PIN og barnets side | [Dansk](docs/da/INSTALL.md) |
 | Familietavlen trin for trin | [Norsk](docs/TAVLA.md) · [Engelsk](docs/en/BOARD.md) |
+| Vælgeren og Styring | [Norsk](docs/STYRING.md) · [Engelsk](docs/en/CONTROLS.md) |
+| Hjemmecentral | [Norsk](docs/HJEMMESENTRAL.md) · [Engelsk](docs/en/HOME-CENTRE.md) |
 | Google, iCloud og kalenderen på telefonen | [Norsk](docs/KALENDERE.md) · [Engelsk](docs/en/CALENDARS.md) |
 | Tablets og skærm på væggen | [Norsk](docs/NETTBRETT.md) · [Engelsk](docs/en/TABLET.md) |
 | Konsoller og autostop | [Norsk](docs/KONSOLLER.md) · [Engelsk](docs/en/CONSOLES.md) |

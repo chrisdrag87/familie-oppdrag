@@ -37,6 +37,23 @@ Turn it off if others than the family use the network, for example in shared hou
 
 Parents with the PIN can choose which of the calendars in Home Assistant are shown. Calendars set to only show "Busy" are sent to the board without title, place and description. The browser never gets them. Who is busy is shown, also when the name is only in the title. Events you write on the board never end up in such a calendar.
 
+## Controls and Home centre
+
+Both are off until you turn them on. If the board opens without login at home, everyone on your network can use them, just like the rest of the board.
+
+| What | Who |
+|---|---|
+| Lights, heating and music, locking and closing, covers | Everyone who can open the board |
+| Unlock a door or open a gate | Only with the PIN, every time |
+| Open Home centre | Everyone who can open the board, or only with the PIN if you turn it on |
+| Camera pictures | Only screens that are logged in to Home Assistant, never an open board. Off to begin with |
+
+- The board can only control what it shows. Hidden things, and things without an area, can't be controlled from here. The server checks this.
+- The heating can only be set within your limits.
+- Other websites can't control the house through the browser of someone at home.
+- Home centre shows who is home, whether the doors are locked, and the energy use. Turn on the PIN if others use the network.
+- **Show on this screen** is for tidiness, not security. The choice is kept in the browser. Use the PIN to keep someone out.
+
 ## The phone subscription
 
 The subscription is off from the start. If you turn it on, a long, random link is made. Google and Apple cannot log in, so the link itself is the key, also from outside.

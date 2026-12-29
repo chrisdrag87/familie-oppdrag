@@ -6,6 +6,8 @@
 |---|---|---|
 | Install and set up access | [Installation](en/INSTALL.md) | [Installasjon](INSTALL.md) |
 | The family board, step by step | [Family board](en/BOARD.md) | [Familietavla](TAVLA.md) |
+| Lights, heating, music and doors | [The chooser and Controls](en/CONTROLS.md) | [Velgeren og Styring](STYRING.md) |
+| The dashboard for the adults | [Home centre](en/HOME-CENTRE.md) | [Hjemmesentral](HJEMMESENTRAL.md) |
 | Driver, countdown and travel time | [Get there on time](en/TRIPS.md) | [Rekke det](TURER.md) |
 | Google, iCloud and your phone | [Calendars](en/CALENDARS.md) | [Kalendere](KALENDERE.md) |
 | The five looks | [Looks](en/LOOKS.md) | [Utseender](UTSEENDER.md) |

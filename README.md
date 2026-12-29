@@ -15,6 +15,7 @@ The demo runs the real thing with a made-up family. Nothing to install, and noth
 | | |
 |---|---|
 | **[Family board](#family-board)** | Who is home, calendar, dinner, shopping list, bus, bins, reminders and photos on one page |
+| **[The house](#control-the-house)** | Lights, heating, music and doors from the same screen, and a separate dashboard for the adults |
 | **[Chores](#chores-and-pocket-money)** | The child reports, an adult approves, and it becomes screen time and pocket money |
 | **[Auto-stop](#auto-stop)** | Switch, PlayStation, Xbox, Apple TV and TV stop when the time is up |
 | **Easy to set up** | A page on the board takes you through it in about ten minutes |
@@ -22,7 +23,7 @@ The demo runs the real thing with a made-up family. Nothing to install, and noth
 
 The name is Norwegian for "family chores". Everything is available in English, Norwegian and Danish, and you can [add your own language](docs/en/TRANSLATE.md).
 
-**On this page:** [Install](#install) · [Family board](#family-board) · [Chores and pocket money](#chores-and-pocket-money) · [Auto-stop](#auto-stop) · [All the guides](#all-the-guides) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [For developers](#for-developers)
+**On this page:** [Install](#install) · [Family board](#family-board) · [Control the house](#control-the-house) · [Chores and pocket money](#chores-and-pocket-money) · [Auto-stop](#auto-stop) · [All the guides](#all-the-guides) · [Troubleshooting](#troubleshooting) · [Privacy](#privacy) · [For developers](#for-developers)
 
 ## Install
 
@@ -45,7 +46,9 @@ The sidebar gets one item with each child's name, and **Parents** for the adults
 One page for the whole family, for the kitchen tablet, your phone or a screen on the wall.
 
 - **Today:** who is home, what is happening, dinner, the next bus, the bins and what to bring tomorrow.
-- **Calendar:** sync both ways with Google, or use iCloud or a calendar on the board. School disappears by itself on days off. Type "Dentist Alex Friday 2:30 pm" and the rest is filled in. Tap an event to see its address and description.
+- **Ready for tomorrow?** In the evening you see what is missing: a driver, dinner, the gym kit or the bins. Sort it all out in one place.
+- **The weather:** tap it, and see whether you need rain gear, and when.
+- **Calendar:** by day, week or month. Sync both ways with Google, or use iCloud or a calendar on the board. School disappears by itself on days off. Type "Dentist Alex Friday 2:30 pm" and the rest is filled in. Tap an event to see its address and description.
 - **Who is driving:** choose a driver for football practice. If nobody has said yes, the parents are asked the evening before.
 - **There on time:** type the address, and see how long the trip takes by car, bus, bike or on foot. The board counts down when you need to leave, and shows what to bring.
 - **A notification when to leave:** worked out from where you are, with directions one tap away.
@@ -67,6 +70,20 @@ There are [five looks](docs/en/LOOKS.md). The house is the one shown in this gui
 ![The house, The fridge, The colours, The day and The line](docs/img/en/tavla-utseender.png)
 
 **[Get started with the board](docs/en/BOARD.md)** · [Get there on time](docs/en/TRIPS.md) · [Calendars](docs/en/CALENDARS.md) · [Tablets and wall screens](docs/en/TABLET.md)
+
+## Control the house
+
+![Controls and Home centre in the chooser](docs/img/en/velgeren.png)
+
+The same screen can control the house. Press **Switch**, and choose between Family, Controls and Home centre. When nobody is using the screen, it goes back to the choice by itself. Both are off until you turn them on.
+
+- **[Controls](docs/en/CONTROLS.md), for the whole family:** lights, heating, music and doors. The rooms are built from the areas you have in Home Assistant, and drawn in the style of the look you have chosen.
+- **[Home centre](docs/en/HOME-CENTRE.md), for the adults:** clock, weather, energy, music, doors, events and every room on one screen. Let the board fill it in, or choose everything yourself.
+- **Safe:** unlocking a door or opening a gate needs the PIN every time. Cameras are only shown on screens that are logged in to Home Assistant.
+
+![The house in Controls, and one of the rooms](docs/img/en/styring.png)
+
+![The front page of Home centre, and the energy page](docs/img/en/hjemmesentral.png)
 
 ## Chores and pocket money
 
@@ -154,6 +171,8 @@ The **[guide for consoles](docs/en/CONSOLES.md)** shows how to get Switch, PlayS
 |---|---|
 | [Installation](docs/en/INSTALL.md) | Marketplace, adults, notifications, PIN and the child's page |
 | [Family board](docs/en/BOARD.md) | Setup step by step, all the tabs, and what the parents control |
+| [The chooser and Controls](docs/en/CONTROLS.md) | Lights, heating, music and doors from the board |
+| [Home centre](docs/en/HOME-CENTRE.md) | The dashboard for the adults: setup, pages, cameras and energy |
 | [Get there on time](docs/en/TRIPS.md) | Driver, countdown, travel time, and a notification when to leave |
 | [Calendars](docs/en/CALENDARS.md) | Google, iCloud, sync with your phones, and the board in your phone's calendar |
 | [Looks](docs/en/LOOKS.md) | The five looks, day and evening |

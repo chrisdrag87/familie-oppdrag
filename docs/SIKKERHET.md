@@ -37,6 +37,23 @@ Slå det av hvis andre enn familien bruker nettverket, for eksempel i bofellessk
 
 Foreldre med PIN kan velge hvilke av kalenderne i Home Assistant som vises. Kalendere som er satt til å bare vise «Opptatt», sendes til tavla uten tittel, sted og beskrivelse. Nettleseren får dem aldri. Hvem som er opptatt, vises, også når navnet bare står i tittelen. Avtaler dere skriver på tavla, havner aldri i en slik kalender.
 
+## Styring og Hjemmesentral
+
+Begge er av til dere slår dem på. Er tavla åpen uten innlogging hjemme, kan alle på nettverket deres bruke dem, akkurat som resten av tavla.
+
+| Hva | Hvem |
+|---|---|
+| Lys, varme og musikk, låse og lukke, gardiner | Alle som kan åpne tavla |
+| Låse opp en dør eller åpne en port | Bare med PIN, hver gang |
+| Åpne Hjemmesentral | Alle som kan åpne tavla, eller bare med PIN hvis dere slår det på |
+| Kamerabilder | Bare skjermer som er logget inn i Home Assistant, aldri en åpen tavle. Av fra start |
+
+- Tavla kan bare styre det den viser. Skjulte ting, og ting uten område, kan ikke styres herfra. Det kontrolleres på serveren.
+- Varmen kan bare stilles innenfor grensene dere har satt.
+- Andre nettsider kan ikke styre huset gjennom nettleseren til noen hjemme.
+- Hjemmesentral viser hvem som er hjemme, om dørene er låst, og strømforbruket. Slå på PIN hvis andre bruker nettverket.
+- **Vis på denne skjermen** er for ryddighet, ikke sikkerhet. Valget ligger i nettleseren. Bruk PIN for å holde noen ute.
+
 ## Abonnementet til telefonen
 
 Abonnementet er av fra start. Slår dere det på, lages en lang, tilfeldig lenke. Google og Apple kan ikke logge inn, så lenken er selve nøkkelen, også utenfra.

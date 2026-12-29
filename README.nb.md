@@ -15,12 +15,13 @@ Demoen kjører den ekte tavla med en oppdiktet familie. Du trenger ikke installe
 | | |
 |---|---|
 | **[Familietavla](#familietavla)** | Hvem som er hjemme, kalender, middag, handleliste, buss, søppel, huskeliste og bilder på én side |
+| **[Huset](#styr-huset)** | Lys, varme, musikk og dører fra den samme skjermen, og et eget dashbord for de voksne |
 | **[Oppdrag](#oppdrag-og-ukepenger)** | Barnet melder fra, en voksen godkjenner, og det blir skjermtid og ukepenger |
 | **[Auto-stopp](#auto-stopp)** | Switch, PlayStation, Xbox, Apple TV og TV stopper når tiden er ute |
 | **Lett å sette opp** | En side på tavla leder dere gjennom det på rundt ti minutter |
 | **Deres eget** | Alt lagres i deres eget Home Assistant. Laget for gamle nettbrett også, helt ned til Safari 12 |
 
-**På denne siden:** [Installer](#installer) · [Familietavla](#familietavla) · [Oppdrag og ukepenger](#oppdrag-og-ukepenger) · [Auto-stopp](#auto-stopp) · [All veiledning](#all-veiledning) · [Feilsøking](#feilsøking) · [Personvern](#personvern) · [For utviklere](#for-utviklere)
+**På denne siden:** [Installer](#installer) · [Familietavla](#familietavla) · [Styr huset](#styr-huset) · [Oppdrag og ukepenger](#oppdrag-og-ukepenger) · [Auto-stopp](#auto-stopp) · [All veiledning](#all-veiledning) · [Feilsøking](#feilsøking) · [Personvern](#personvern) · [For utviklere](#for-utviklere)
 
 ## Installer
 
@@ -43,7 +44,9 @@ Sidemenyen får ett punkt med navnet til hvert barn, og **Foreldre** for de voks
 Én side for hele familien, til nettbrettet på kjøkkenet, telefonen eller en skjerm på veggen.
 
 - **I dag:** hvem som er hjemme, hva som skjer, middagen, neste buss, søpla og det som skal være med i morgen.
-- **Kalender:** synk begge veier med Google, eller bruk iCloud eller en kalender på tavla. Skolen forsvinner av seg selv på fridager og røde dager. Skriv «Tannlege Alex fredag 14:30», så fylles resten ut. Trykk på en avtale for å se adresse og beskrivelse.
+- **Klar til i morgen?** Om kvelden ser dere hva som mangler: sjåfør, middag, gymtøy eller søpla. Ordne alt på ett sted.
+- **Været:** trykk på det, og se om dere trenger regntøy, og når.
+- **Kalender:** dag, uke eller måned. Synk begge veier med Google, eller bruk iCloud eller en kalender på tavla. Skolen forsvinner av seg selv på fridager og røde dager. Skriv «Tannlege Alex fredag 14:30», så fylles resten ut. Trykk på en avtale for å se adresse og beskrivelse.
 - **Hvem kjører:** velg sjåfør til fotballtreningen. Har ingen sagt ja, får foreldrene spørsmål kvelden før.
 - **Rekke det:** skriv adressen, og se hvor lang tid turen tar med bil, buss, sykkel eller til fots. Tavla teller ned når dere må gå, og viser hva som skal med.
 - **Varsel når du må dra:** regnet fra der du er, med veibeskrivelsen ett trykk unna.
@@ -65,6 +68,20 @@ Det finnes [fem utseender](docs/UTSEENDER.md), og de gjelder barnas sider og for
 ![Huset, Kjøleskapet, Fargene, Døgnet og Tidslinja](docs/img/tavla-utseender.png)
 
 **[Kom i gang med tavla](docs/TAVLA.md)** · [Rekke det](docs/TURER.md) · [Kalendere](docs/KALENDERE.md) · [Nettbrett og skjerm på veggen](docs/NETTBRETT.md)
+
+## Styr huset
+
+![Styring og Hjemmesentral i Velgeren](docs/img/velgeren.png)
+
+Den samme skjermen kan styre huset. Trykk **Bytt**, og velg mellom Familien, Styring og Hjemmesentral. Når ingen bruker skjermen, går den tilbake til valget av seg selv. Begge deler er av til dere slår dem på.
+
+- **[Styring](docs/STYRING.md), for hele familien:** lys, varme, musikk og dører. Rommene lages av områdene dere har i Home Assistant, og tegnes i stilen til utseendet dere har valgt.
+- **[Hjemmesentral](docs/HJEMMESENTRAL.md), for de voksne:** klokke, vær, strøm, musikk, dører, avtaler og alle rommene på én skjerm. La tavla fylle den ut, eller velg alt selv.
+- **Trygt:** å låse opp en dør eller åpne en port krever PIN hver gang. Kameraer vises bare på skjermer som er logget inn i Home Assistant.
+
+![Huset i Styring, og ett av rommene](docs/img/styring.png)
+
+![Forsiden i Hjemmesentral, og siden for strøm](docs/img/hjemmesentral.png)
 
 ## Oppdrag og ukepenger
 
@@ -150,6 +167,8 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 |---|---|
 | [Installasjon](docs/INSTALL.md) | Marketplace, voksne, varsler, PIN og barnets side |
 | [Familietavla](docs/TAVLA.md) | Oppsett steg for steg, alle fanene, og det foreldrene styrer |
+| [Velgeren og Styring](docs/STYRING.md) | Lys, varme, musikk og dører fra tavla |
+| [Hjemmesentral](docs/HJEMMESENTRAL.md) | Dashbordet for de voksne: oppsett, sider, kameraer og strøm |
 | [Rekke det](docs/TURER.md) | Sjåfør, nedtelling, reisetid og varsel når dere må dra |
 | [Kalendere](docs/KALENDERE.md) | Google, iCloud, synk med telefonene, og tavla i telefonens kalender |
 | [Utseender](docs/UTSEENDER.md) | De fem utseendene, dag og kveld |

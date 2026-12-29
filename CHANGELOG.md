@@ -4,17 +4,71 @@
 
 ## 0.8.3
 
-- **The weather forecast in one tap.** Tap the weather on the front page. The board tells you whether to take rain gear, and shows the weather for each event. **Hour by hour** shows temperature and rain, and the days ahead.
-- **The calendar as day, week or month.** Switch with the buttons at the top. Each screen remembers its own choice. The day shows everyone side by side, and the month has a dot for each person with something on.
-- **Plans for a whole month.** Kindergartens often hand out one plan for the month. You can now add it under **Parents → Plans**, for this month or the next, just like the weekly plan.
-- **Control your home.** Turn it on under **Parents → Controls**. The board builds the rooms itself from your areas in Home Assistant: lights, heating, music and doors, drawn in the style of each look. Anything hidden in Home Assistant stays hidden. Unlocking a door or opening a gate needs the PIN.
-- **Home centre, a dashboard for the adults.** Clock, weather, energy, music, doors and every room on one screen. Set it up under **Parents → Home centre**. The board first checks that things are in the right area, then asks whether to fill it in for you or let you choose everything. If it fills it in, you can see what was left out, and why. You can change everything later. You can require the PIN to open it, turn it off on single screens, and include cameras. Camera pictures are only shown on screens that are signed in to Home Assistant.
-- **Collection days from RIR.** If you live in Molde, Hustadvika, Aukra, Gjemnes or Rauma in Norway, you can now look up your address under **Parents → Bus, post and bins**. Thanks to @knutiv4r for the idea and the thorough write-up ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
-- **The chooser.** “Switch” at the bottom right goes between Family, Controls and Home centre. When nobody is using the screen, it returns to the chooser by itself and suggests the best match.
-- **A calmer Parents tab.** It opens with an overview in three groups, and shows briefly what is set up. **Get started** takes one step at a time, and four steps are enough. Inside each section the most important part is open, and the rest is folded away until you need it.
-- **Ready for tomorrow?** From 18:00 the front page shows what is still missing for the next day: a driver, dinner, things for the bag and the bins. One tap opens the list, where you can sort it all out in one place.
-- The “You need to leave” countdown no longer covers the buttons in the chooser.
-- If no phones are chosen for notifications, the board now shows the full path to the setting in Home Assistant.
+The board is no longer just for the family. The same screen can now control lights, heating, music and doors, and the adults get a dashboard of their own. The rest of the release makes the evening easier and the setup shorter.
+
+**Upgrading?** Everything you have added stays, and Controls, Home centre and cameras are off until you turn them on. Read [When you upgrade to 0.8.3](#when-you-upgrade-to-083) at the bottom, especially if the board opens without login.
+
+### Control the house
+
+- **Controls.** Lights, heating, music and doors from the board. Turn it on under **Parents → Controls**. The rooms are built from the areas you already have in Home Assistant, and drawn in the style of each of the five looks. You can hide rooms, merge two rooms, include switches, and set limits for how warm and cold it can be set. [How it works](docs/en/CONTROLS.md)
+- **Home centre, a dashboard for the adults.** Clock, weather, energy, music, doors, events and every room on one screen, with separate pages for rooms, security, weather, energy, music and calendar. [How it works](docs/en/HOME-CENTRE.md)
+  - **The setup starts by checking your areas,** so things end up in the right room. Things without an area are listed.
+  - **You choose how it is filled:** the board does it for you, or you choose everything yourself. If the board fills it in, you see what was left out, and why: switches, indicator lights, duplicates, and sensors that don't measure the air in the room.
+  - **Everything can be changed later:** rooms, their order, every single thing, the pages in the menu and the energy meters.
+  - **A PIN to open it** if you like. It can also be turned off on individual screens.
+  - **Good night:** hold the button, and all the lights turn off and the music pauses.
+- **Cameras** in Home centre, if you turn them on. The pictures are only shown on screens that are logged in to Home Assistant, never on a board that opens without login. [Read more](docs/en/HOME-CENTRE.md#cameras)
+- **The chooser.** When Controls or Home centre is on, there is a **Switch** button at the bottom right. That is where you choose between Family, Controls and Home centre. When the screen is not in use, it goes back there by itself, and suggests what fits right now. You choose how long it should wait. [How it works](docs/en/CONTROLS.md#the-chooser)
+- **The PIN every time** someone wants to unlock a door or open a gate. This applies to both dashboards, and can't be turned off.
+
+### Every day on the board
+
+- **Ready for tomorrow?** From 18:00 the front page shows what is missing for the next day: a driver, dinner, things for the bag and the bins. One tap opens the list, where you sort it all out in one place. [How it works](docs/en/BOARD.md#ready-for-tomorrow)
+- **The weather with one tap.** Tap the weather on the front page. The board says whether to bring rain gear, when the rain starts and stops, and what to wear to each event. **Hour by hour** shows temperature and rain, and the days ahead. [How it works](docs/en/BOARD.md#the-weather)
+- **The calendar by day, week or month.** Switch with the buttons at the top. The day shows everyone side by side, and the month has a dot for each person who has something on. Each screen remembers its own choice. [How it works](docs/en/BOARD.md#day-week-or-month)
+- **A plan for a whole month.** Nurseries often give out one plan for the month. You can now add it for this month or the next, as a PDF or a picture. That is why it is called **Plans** under **Parents**, and no longer Weekly plans. [How it works](docs/en/BOARD.md#weekly-plans)
+- **Collection days from RIR** in Norway. If you live in Molde, Hustadvika, Aukra, Gjemnes or Rauma, you can search for your address under **Parents → Bus, post and bins**. Thanks to @knutiv4r for the suggestion and the thorough description ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
+
+### Easier to set up
+
+- **A new overview under Parents.** The side menu with all the sections is gone. Instead the tab opens with three groups: **Every day**, **The family and your days** and **The screen and the house**. Below each name you see briefly what is set up.
+- **Get started is four steps, not seven,** one at a time: who lives here, nursery or school, calendar and look. Add the rest when it suits you.
+- **Less on the screen at once.** Inside each section the most important part is open, and the rest is folded away. No settings have been removed.
+- **The full path to the setting.** If no phones are chosen for notifications, the board now shows exactly where to do it in Home Assistant.
+
+### Fixed
+
+- "Every 3 weeks", "Every 4 weeks" and similar on the collection days were shown in Norwegian even when the board was in English or Danish.
+
+### Guides
+
+- Two new pages: [The chooser and Controls](docs/en/CONTROLS.md) and [Home centre](docs/en/HOME-CENTRE.md).
+- The [board guide](docs/en/BOARD.md) now covers the weather, the calendar, Ready for tomorrow and the new overview. All the pictures are new.
+- The [security page](docs/en/SECURITY.md#controls-and-home-centre) explains who can control what.
+
+### When you upgrade to 0.8.3
+
+1. Take a [backup](docs/en/BACKUP.md), as you should before every upgrade.
+2. Update in the Marketplace, and restart Home Assistant.
+3. Reload the page on every screen. If it looks old on a computer, press Ctrl and F5.
+
+| What you notice right away | What is off until you turn it on |
+|---|---|
+| The line **Ready for tomorrow?** from 18:00 | Controls |
+| The new overview under **Parents** | Home centre, and the PIN to open it |
+| Day, week and month in the calendar | Cameras |
+| The forecast when you tap the weather | The chooser and **Switch**, which come with Controls or Home centre |
+
+- **Does the board open without login at home?** If you turn on Controls, everyone on your network can control lights, heating and music. If you turn on Home centre, they can also see who is home, whether the doors are locked, and your energy use. Use **Require PIN to open**, or require login, if others use the network. [Read about security](docs/en/SECURITY.md#controls-and-home-centre)
+- **Look over your areas in Home Assistant** before you turn on Controls or Home centre. It saves you most of the tidying afterwards.
+- **New from the internet:** only the collection days from RIR, and only if you search for your address. When you search, the address is sent to both Trondheim Renholdsverk and RIR. [See what is sent](docs/en/SECURITY.md#what-is-fetched-from-the-internet)
+
+**Tested:** Controls and the chooser in Safari on a real iPad, and everything in a separate test installation of Home Assistant and in Safari's browser engine.
+**Not tested yet:** Home centre on a real iPad or iPhone, and the new parts on tablets that only have Safari 12. We would love to hear how it goes.
+
+### Coming in 0.9.0
+
+Control of Spotify, radio, Music Assistant, YouTube Music and more, with a speaker picker.
 
 ## 0.8.2
 

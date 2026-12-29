@@ -489,7 +489,7 @@ if "--mange" in sys.argv:  # flere rom, og et med mange lys
         (("stue", "Juletre", "on"), ("stue", "Leselampe ved vinduet", "on"), ("stue", "Planter", "off"), ("stue", "TV-benk", "on"), ("stue", "Ananas", "unavailable"), ("kontor", "Skrivebord", "on"), ("vask", "Taklys", "off"), ("toalett", "Taklys", "off"), ("hoved", "Taklys", "off")))]
 for _x in AREAS:
     _x["floor"] = _x["floor"] and W(_x["floor"])
-BOARD.control["on"] = "--ny" not in sys.argv
+BOARD.control["on"] = not {"--ny", "--uten-styring"} & set(sys.argv)
 
 
 def control_view() -> dict:

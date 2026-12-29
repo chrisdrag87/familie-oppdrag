@@ -4,7 +4,7 @@
 
 **English** · [Norsk](../TAVLA.md)
 
-**On this page:** [Get started](#get-started) · [The tabs](#the-tabs) · [Recipes](#recipes) · [What the parents control](#what-the-parents-control) · [Children with two homes](#children-with-two-homes) · [Who is driving, and when do you leave?](#who-is-driving-and-when-do-you-leave) · [The house keeps an eye out](#the-house-keeps-an-eye-out) · [When something does not work](#when-something-does-not-work)
+**On this page:** [Get started](#get-started) · [The tabs](#the-tabs) · [Recipes](#recipes) · [The weather](#the-weather) · [Ready for tomorrow?](#ready-for-tomorrow) · [What the parents control](#what-the-parents-control) · [Children with two homes](#children-with-two-homes) · [Who is driving, and when do you leave?](#who-is-driving-and-when-do-you-leave) · [The house keeps an eye out](#the-house-keeps-an-eye-out) · [When something does not work](#when-something-does-not-work)
 
 ## Get started
 
@@ -39,11 +39,22 @@ Finally, put the board on a [tablet or on the wall](TABLET.md).
 | Tab | What you do there |
 |---|---|
 | **Today** | See the day. Press **Tomorrow** for the next one. Tap dinner to choose a dish, and the bus for all departures |
-| **Calendar** | See the week and add events |
+| **Calendar** | See [the day, the week or the month](#day-week-or-month), and add events |
 | **Dinner** | Choose dinners for the days ahead. Each dish remembers its items, and can have a [recipe](#recipes) |
 | **Shopping list** | Type "2 l milk, bread, eggs". Items are sorted by section. **Empty the list** removes everything, and needs the parents' PIN |
 | **Chores** | The kids open their own page |
 | **Parents** | Everything that needs an adult |
+| **Switch** | Goes to [the chooser](CONTROLS.md#the-chooser). Shown when [Controls](CONTROLS.md) or [Home centre](HOME-CENTRE.md) is on |
+
+### Day, week or month
+
+![The calendar as a day and as a month](../img/en/tavla-kalender.png)
+
+Switch with the buttons at the top of the calendar. Each screen remembers its own choice, so the tablet can show the week and your phone the day.
+
+- **Day:** everyone side by side, with dinner and a line that shows where you are in the day.
+- **Week:** as before, drawn in its own way in each of the five looks.
+- **Month:** a dot in the colour of each person who has something on. Tap a day to see the events. Work, school and nursery have no dot, because they are there almost every day and hide what you are looking for.
 
 ### Events
 
@@ -99,9 +110,31 @@ The recipe is remembered under **Our dishes**. Next time, tap a day and choose i
 
 The recipe and the photo are stored in your own Home Assistant, for your own use. The link to the page it came from is always shown. The board only fetches pages on the internet, never anything on your home network.
 
+## The weather
+
+![What to wear, and the weather hour by hour](../img/en/tavla-vaer.png)
+
+Tap the weather on the front page. At the top it says whether to bring rain gear, and when the rain starts and stops.
+
+- **When you go out** shows the weather for each event, with a suggestion for what to wear. The children get rain gear, and the adults an umbrella.
+- **Hour by hour** shows temperature and rain through the day, and the days ahead.
+
+The weather comes from the weather service you have in Home Assistant. Some services only give days and not hours, and then the board shows what there is. You choose which one to use under **the gear → Family board**.
+
 ## Ready for tomorrow?
 
-From 18:00 there is a line at the top of the reminders with what is missing for the next day. Tap it to choose a driver and dinner, tick off what is in the bag, and say that the bins are out. When everything is done, it says **All set for tomorrow**. Dinner is only included if you use the dinner plan.
+![The line on the front page, and the list where you sort everything out](../img/en/tavla-morgen.png)
+
+From 18:00 there is a line at the top of the reminders with what is missing for the next day. Tap it, and sort everything out in one place:
+
+| What is missing | How to sort it out | When it is included |
+|---|---|---|
+| **A driver** | Tap the person who is driving | The event needs a driver, and nobody has said yes |
+| **Dinner** | Tap **Choose dinner** | You use the dinner plan |
+| **Things for the bag** | Tick them off as you go | There is something to [remember](#what-the-parents-control) for the next day |
+| **Bins out** | Tick when the bins are out | Something is collected the next day |
+
+When everything is done, it says **All set for tomorrow**. If space is tight, the things for the bag are only shown inside the list, so the front page still fits without scrolling. **Add reminder** adds a new thing.
 
 ## What the parents control
 
@@ -122,8 +155,8 @@ The tab opens with an overview in three groups: **Every day**, **The family and 
 | **Family** | Who lives here, nursery or school, and school hours |
 | **Photos** | Photos when nobody is using the board, and a dark screen at night |
 | **Look** | [The house, The fridge, The colours, The day or The line](LOOKS.md) |
-| **Controls** | Lights, heating, music and doors in the house, built from your areas in Home Assistant |
-| **Home centre** | The dashboard for the adults: what it shows, and who gets in |
+| **Controls** | [Lights, heating, music and doors](CONTROLS.md) in the house, built from your areas in Home Assistant |
+| **Home centre** | [The dashboard for the adults](HOME-CENTRE.md): what it shows, and who gets in |
 
 ### Nursery and school
 

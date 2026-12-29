@@ -4,17 +4,71 @@
 
 ## 0.8.3
 
-- **Værmeldingen med ett trykk.** Trykk på været på forsiden. Tavla sier om dere bør ta med regntøy, og viser været til hver avtale. **Time for time** viser temperatur og nedbør, og dagene framover.
-- **Kalenderen som dag, uke eller måned.** Bytt med knappene øverst. Hver skjerm husker sitt valg. Dagen viser alle side om side, og måneden har en prikk til hver som skal noe.
-- **Plan for en hel måned.** Barnehagen gir gjerne ut én plan for måneden. Nå kan den legges inn under **Foreldre → Planer**, for denne eller neste måned, på samme måte som ukeplanen.
-- **Styring av huset.** Slå det på under **Foreldre → Styring**. Tavla lager rommene selv, av områdene i Home Assistant: lys, varme, musikk og dører, tegnet i stilen til hvert utseende. Det dere har skjult i Home Assistant, vises ikke. Å låse opp en dør eller åpne en port krever PIN.
-- **Hjemmesentral, et dashbord for de voksne.** Klokke, vær, strøm, musikk, dører og alle rommene på én skjerm. Sett det opp under **Foreldre → Hjemmesentral**. Tavla sjekker først at tingene ligger i riktig område, og spør så om den skal fylle ut selv eller om dere vil velge alt. Fyller den ut selv, ser dere hva som er utelatt, og hvorfor. Alt kan endres etterpå. Dere kan kreve PIN for å åpne det, slå det av på enkelte skjermer, og ta med kameraer. Kamerabildene vises bare på skjermer som er logget inn i Home Assistant.
-- **Tømmedager fra RIR.** Bor dere i Molde, Hustadvika, Aukra, Gjemnes eller Rauma, kan dere nå søke opp adressen under **Foreldre → Buss, post og avfall**. Takk til @knutiv4r for forslaget og den grundige beskrivelsen ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
-- **Velgeren.** «Bytt» nederst til høyre går mellom Familien, Styring og Hjemmesentral. Er skjermen ikke i bruk, går den tilbake til Velgeren av seg selv, og foreslår det som passer nå.
-- **Roligere Foreldre-fane.** Den åpner med en oversikt i tre grupper, og viser kort hva som er satt opp. **Kom i gang** tar ett steg om gangen, og fire steg er nok. Inne på hver del er det viktigste åpent, og resten er foldet sammen til dere trenger det.
-- **Klar til i morgen?** Fra kl. 18 viser forsiden hva som mangler til neste dag: sjåfør, middag, ting i sekken og søpla som skal ut. Et trykk åpner lista, og der ordner dere alt på ett sted.
-- Nedtellingen «Dere må gå» ligger ikke lenger over knappene i Velgeren.
-- Mangler det telefoner for varsler, viser tavla hele veien til innstillingen i Home Assistant.
+Tavla er ikke lenger bare for familien. Den samme skjermen kan nå styre lys, varme, musikk og dører, og de voksne får sitt eget dashbord. Resten av utgaven gjør kvelden enklere og oppsettet kortere.
+
+**Oppdaterer dere?** Alt dere har lagt inn, blir med videre, og Styring, Hjemmesentral og kameraer er av til dere slår dem på. Les [Når dere oppdaterer til 0.8.3](#når-dere-oppdaterer-til-083) nederst, særlig hvis tavla er åpen uten innlogging.
+
+### Styr huset
+
+- **Styring.** Lys, varme, musikk og dører fra tavla. Slå det på under **Foreldre → Styring**. Rommene lages av områdene dere alt har i Home Assistant, og tegnes i stilen til hvert av de fem utseendene. Dere kan skjule rom, slå sammen to rom, ta med brytere, og sette grenser for hvor varmt og kaldt det kan stilles. [Slik virker det](docs/STYRING.md)
+- **Hjemmesentral, et dashbord for de voksne.** Klokke, vær, strøm, musikk, dører, avtaler og alle rommene på én skjerm, med egne sider for rom, sikkerhet, vær, strøm, musikk og kalender. [Slik virker det](docs/HJEMMESENTRAL.md)
+  - **Oppsettet begynner med å sjekke områdene,** så ting havner i riktig rom. Ting uten område listes opp.
+  - **Dere velger hvordan den fylles:** tavla gjør det for dere, eller dere velger alt selv. Fyller tavla ut, ser dere hva som er utelatt, og hvorfor: brytere, signallys, det som finnes dobbelt, og målere som ikke måler lufta i rommet.
+  - **Alt kan endres etterpå:** rom, rekkefølge, hver enkelt ting, sidene i menyen og strømmålerne.
+  - **PIN for å åpne** hvis dere vil. Den kan også slås av på enkelte skjermer.
+  - **God natt:** hold knappen inne, så slås alle lysene av og musikken settes på pause.
+- **Kameraer** i Hjemmesentral, hvis dere slår det på. Bildene vises bare på skjermer som er logget inn i Home Assistant, aldri på en tavle som er åpen uten innlogging. [Les mer](docs/HJEMMESENTRAL.md#kameraer)
+- **Velgeren.** Er Styring eller Hjemmesentral på, står det **Bytt** nederst til høyre. Der velger dere mellom Familien, Styring og Hjemmesentral. Er skjermen ikke i bruk, går den tilbake dit av seg selv, og foreslår det som passer nå. Dere velger hvor lenge den skal vente. [Slik virker det](docs/STYRING.md#velgeren)
+- **PIN hver gang** noen vil låse opp en dør eller åpne en port. Det gjelder begge dashbordene, og kan ikke slås av.
+
+### Hverdagen på tavla
+
+- **Klar til i morgen?** Fra kl. 18 viser forsiden hva som mangler til neste dag: sjåfør, middag, ting i sekken og søpla som skal ut. Et trykk åpner lista, og der ordner dere alt på ett sted. [Slik virker det](docs/TAVLA.md#klar-til-i-morgen)
+- **Været med ett trykk.** Trykk på været på forsiden. Tavla sier om dere bør ta med regntøy, når regnet kommer og gir seg, og hva dere bør ha på til hver avtale. **Time for time** viser temperatur og nedbør, og dagene framover. [Slik virker det](docs/TAVLA.md#været)
+- **Kalenderen som dag, uke eller måned.** Bytt med knappene øverst. Dagen viser alle side om side, og måneden har en prikk til hver som skal noe. Hver skjerm husker sitt valg. [Slik virker det](docs/TAVLA.md#dag-uke-eller-måned)
+- **Plan for en hel måned.** Barnehager gir ofte ut én plan for måneden. Nå kan den legges inn for denne eller neste måned, som PDF eller bilde. Derfor heter det **Planer** under **Foreldre**, og ikke lenger Ukeplaner. [Slik virker det](docs/TAVLA.md#ukeplaner)
+- **Tømmedager fra RIR.** Bor dere i Molde, Hustadvika, Aukra, Gjemnes eller Rauma, kan dere søke opp adressen under **Foreldre → Buss, post og avfall**. Takk til @knutiv4r for forslaget og den grundige beskrivelsen ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
+
+### Enklere å sette opp
+
+- **Ny oversikt under Foreldre.** Sidemenyen med alle delene er borte. I stedet åpner fanen med tre grupper: **Hver dag**, **Familien og dagene** og **Skjermen og huset**. Under hvert navn står det kort hva som er satt opp.
+- **Kom i gang er fire steg, ikke sju,** og tar ett om gangen: hvem som bor her, barnehage eller skole, kalender og utseende. Resten legger dere inn når det passer.
+- **Mindre på skjermen om gangen.** Inne på hver del er det viktigste åpent, og resten er foldet sammen. Ingen innstillinger er fjernet.
+- **Hele veien til innstillingen.** Er det ikke valgt telefoner for varsler, viser tavla nå nøyaktig hvor dere gjør det i Home Assistant.
+
+### Rettet
+
+- «Hver 3. uke», «Hver 4. uke» og lignende på tømmedagene sto på norsk også når tavla var på dansk eller engelsk.
+
+### Veiledning
+
+- To nye sider: [Velgeren og Styring](docs/STYRING.md) og [Hjemmesentral](docs/HJEMMESENTRAL.md).
+- [Tavleguiden](docs/TAVLA.md) har fått med været, kalenderen, Klar til i morgen og den nye oversikten. Alle bildene er tatt på nytt.
+- [Sikkerhetssiden](docs/SIKKERHET.md#styring-og-hjemmesentral) forklarer hvem som kan styre hva.
+
+### Når dere oppdaterer til 0.8.3
+
+1. Ta en [sikkerhetskopi](docs/BACKUP.md), slik dere bør før alle oppdateringer.
+2. Oppdater i Marketplace, og start Home Assistant på nytt.
+3. Last siden på nytt på hver skjerm. Ser den gammel ut på en datamaskin, trykk Ctrl og F5.
+
+| Dette merker dere med en gang | Dette er av til dere slår det på |
+|---|---|
+| Linja **Klar til i morgen?** fra kl. 18 | Styring |
+| Den nye oversikten under **Foreldre** | Hjemmesentral, og PIN for å åpne den |
+| Dag, uke og måned i kalenderen | Kameraer |
+| Værmeldingen når dere trykker på været | Velgeren og **Bytt**, som kommer med Styring eller Hjemmesentral |
+
+- **Er tavla åpen uten innlogging hjemme?** Slår dere på Styring, kan alle på nettverket deres styre lys, varme og musikk. Slår dere på Hjemmesentral, kan de også se hvem som er hjemme, om dørene er låst, og strømforbruket. Bruk **Krev PIN for å åpne**, eller krev innlogging, hvis andre bruker nettverket. [Les om sikkerheten](docs/SIKKERHET.md#styring-og-hjemmesentral)
+- **Se over områdene i Home Assistant** før dere slår på Styring eller Hjemmesentral. Det sparer dere for mest rydding etterpå.
+- **Nytt fra nettet:** bare tømmedagene fra RIR, og bare hvis dere søker opp adressen. Når dere søker, sendes adressen til både Trondheim Renholdsverk og RIR. [Se hva som sendes](docs/SIKKERHET.md#hva-som-hentes-fra-nettet)
+
+**Prøvd:** Styring og Velgeren i Safari på en ekte iPad, og alt i et eget prøveoppsett av Home Assistant og i nettlesermotoren til Safari.
+**Ikke prøvd ennå:** Hjemmesentral på en ekte iPad eller iPhone, og noe av det nye på nettbrett som bare har Safari 12. Si gjerne fra hvordan det går.
+
+### Kommer i 0.9.0
+
+Styring av Spotify, radio, Music Assistant, YouTube Music med mer, med høyttalervelger.
 
 ## 0.8.2
 

@@ -50,7 +50,7 @@ def browser(pw):
 
 
 def server():
-    p = subprocess.Popen([sys.executable, "tools/demo.py", "8098", "--kl=15:20", *PLACE[LANG], *EXTRA], stdout=subprocess.DEVNULL)
+    p = subprocess.Popen([sys.executable, "tools/demo.py", "8098", "--kl=15:20", *PLACE[LANG], *EXTRA, *([] if {"--sentral", "--styring"} & set(EXTRA) else ["--uten-styring"])], stdout=subprocess.DEVNULL)
     time.sleep(1.2)
     return p
 
@@ -156,12 +156,18 @@ def section(p, name):
     p.locator(".fkort b").get_by_text(W(name), exact=True).click()
 
 
+def unfold(p, name):
+    """Åpner en boks som er foldet sammen."""
+    p.locator(".foldtopp", has_text=W(name)).first.click()
+    p.wait_for_timeout(200)
+
+
 def unlock(p):
     p.click(f".faner >> text={W('Foreldre')}")
     for k in "2468":
         p.click(f".taster >> text={k}")
     p.click(f".taster >> text={W('Åpne')}")
-    p.wait_for_selector(".foreldre nav")
+    p.wait_for_selector(".foreldre nav, .veiviser")
 
 
 def child(b, name):
@@ -287,7 +293,8 @@ def new_pictures():
             p = board(b, w=1180, h=860)
             unlock(p)
             section(p, 'Familien')
-            p.locator(".post1", has_text="Alex").first.click()
+            unfold(p, "Når barna er her")
+            p.locator(".post1:visible", has_text="Alex").first.click()
             p.click(f".ark >> text={W('Annenhver uke')}")
             p.wait_for_timeout(250)
             p.click(f".ark >> text={W('Partallsuker')}")
@@ -298,7 +305,7 @@ def new_pictures():
             p.click(f".ark >> text={W('Lukk')}")
             p.click(f".faner >> text={W('Kalender')}")
             p.wait_for_timeout(300)
-            p.locator(".ukevalg button").nth(3).click()
+            p.locator(".ukevalg button", has_text="›").click()
             p.wait_for_timeout(600)
             q = board(b)
             q.locator(".planknapp").click()
@@ -316,17 +323,122 @@ def new_pictures():
             s.wait()
 
 
+def to(p, who):
+    """Fra Velgeren til et av dashbordene. Midt på flata kan et annet lag ligge over, så det trykkes øverst til venstre."""
+    r = p.locator(f".til-{who}").first.bounding_box()
+    x = r["width"] - 60 if who == "styring" else r["width"] / 2 if who == "familien" else 60
+    p.locator(f".til-{who}").first.click(position={"x": x, "y": r["height"] * (0.75 if who == "familien" else 0.5)})
+    p.wait_for_timeout(900)
+
+
+def house_pictures():
+    """Velgeren, Styring, Hjemmesentral, været, kalenderen og I morgen-kortet."""
+    global EXTRA
+    two = ((40, 40), (820, 40))
+    pos = ((30, 40), (550, 40), (1070, 40), (290, 460), (810, 460))
+
+    def pair(b, name, one, other):
+        sheet(b, name, "".join(frame(x, f"left:{l}px;top:{y}px;width:740px") for x, (l, y) in zip((one, other), two)), 1600, 645)
+
+    def blank(b, look="huset", **k):
+        p = b.new_page(viewport={"width": 1024, "height": 768}, device_scale_factor=1.5, locale={"nb": "nb-NO", "da": "da-DK"}.get(LANG, "en-GB"))
+        p.goto(f"{U}/tavle/?drakt={look}")
+        p.wait_for_timeout(1300)
+        return p
+
+    with sync_playwright() as pw:
+        b = browser(pw)
+        EXTRA = ["--kl=19:10", "--sentral", "--begge", "--kamera"]
+        s = server()
+        try:
+            p = blank(b)
+            choose = grab(p)
+            to(p, "sentral")
+            home = grab(p)
+            p.locator('.nav [data-id="strom"]').click()
+            p.wait_for_timeout(700)
+            pair(b, "hjemmesentral.png", home, grab(p))
+            q = blank(b)
+            to(q, "styring")
+            house = grab(q)
+            q.locator('[data-gjor="rom"][data-id="stue"]').last.click()
+            q.wait_for_timeout(600)
+            pair(b, "styring.png", house, grab(q))
+            shots = []
+            for look in ALL_LOOKS:
+                q = blank(b, look)
+                to(q, "styring")
+                shots.append(grab(q))
+            sheet(b, "styring-utseender.png", "".join(frame(x, f"left:{l}px;top:{y}px;width:500px") for x, (l, y) in zip(shots, pos)), 1600, 880)
+        finally:
+            s.kill()
+            s.wait()
+        EXTRA = ["--kl=19:10", "--styring"]
+        s = server()
+        try:
+            pair(b, "velgeren.png", choose, grab(blank(b)))
+        finally:
+            s.kill()
+            s.wait()
+        EXTRA = ["--kl=16:10"]
+        s = server()
+        try:
+            p = board(b)
+            unlock(p)
+            section(p, "Hjemmesentral")
+            p.click(f"text={W('Sett opp')}")
+            p.wait_for_timeout(700)
+            one = grab(p)
+            p.locator(".boks button", has_text=W("Rommene stemmer")).click()
+            p.locator(".storvalg").first.click()
+            p.wait_for_timeout(400)
+            p.locator(".post1", has_text=W("Stue", "Living room") if LANG != "da" else "Stue").first.click()
+            p.wait_for_timeout(300)
+            pair(b, "hjemmesentral-oppsett.png", one, grab(p))
+            w = board(b)
+            w.locator(".grader").first.click()
+            w.wait_for_timeout(400)
+            one = grab(w)
+            w.locator(".ark button", has_text=W("Time for time")).first.click()
+            w.wait_for_timeout(400)
+            pair(b, "tavla-vaer.png", one, grab(w))
+            k = board(b, tab="Kalender")
+            k.locator("button").get_by_text(W("Dag"), exact=True).first.click()
+            k.wait_for_timeout(500)
+            one = grab(k)
+            k.locator("button").get_by_text(W("Måned"), exact=True).first.click()
+            k.wait_for_timeout(700)
+            pair(b, "tavla-kalender.png", one, grab(k))
+        finally:
+            s.kill()
+            s.wait()
+        EXTRA = ["--kl=18:20", "--mangler"]
+        s = server()
+        try:
+            p = board(b)
+            p.wait_for_selector(".mklar")
+            one = grab(p)
+            p.click(".mklar")
+            p.wait_for_timeout(300)
+            pair(b, "tavla-morgen.png", one, grab(p))
+        finally:
+            s.kill()
+            s.wait()
+
+
 def start_pictures():
     """Slik ser tavla ut for en familie som nettopp har begynt, og valget av kalendere."""
     with sync_playwright() as pw:
         b = browser(pw)
         s = server()
         try:
-            p = board(b, h=880)
+            p = board(b)
             unlock(p)
-            section(p, 'Kom i gang')
-            p.wait_for_timeout(200)
-            sheet(b, "tavla-start.png", frame(grab(p), "left:60px;top:50px;width:1080px"), 1200, 1040)
+            p.wait_for_timeout(300)
+            one = grab(p)
+            p.click(f"text={W('Gå til oversikten')}")
+            p.wait_for_timeout(300)
+            sheet(b, "tavla-start.png", frame(one, "left:40px;top:40px;width:740px") + frame(grab(p), "left:820px;top:40px;width:740px"), 1600, 645)
         finally:
             s.kill()
             s.wait()
@@ -349,6 +461,7 @@ def main():
                 finally:
                     s.kill()
                     s.wait()
+        house_pictures()
         EXTRA = []
         leaving_pictures()
         new_pictures()

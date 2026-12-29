@@ -4,7 +4,7 @@
 
 **Norsk** · [English](en/BOARD.md)
 
-**På denne siden:** [Kom i gang](#kom-i-gang) · [Fanene](#fanene) · [Oppskrifter](#oppskrifter) · [Det foreldrene styrer](#det-foreldrene-styrer) · [Barn med to hjem](#barn-med-to-hjem) · [Hvem kjører, og når må dere gå?](#hvem-kjører-og-når-må-dere-gå) · [Huset følger med](#huset-følger-med) · [Når noe ikke virker](#når-noe-ikke-virker)
+**På denne siden:** [Kom i gang](#kom-i-gang) · [Fanene](#fanene) · [Oppskrifter](#oppskrifter) · [Været](#været) · [Klar til i morgen?](#klar-til-i-morgen) · [Det foreldrene styrer](#det-foreldrene-styrer) · [Barn med to hjem](#barn-med-to-hjem) · [Hvem kjører, og når må dere gå?](#hvem-kjører-og-når-må-dere-gå) · [Huset følger med](#huset-følger-med) · [Når noe ikke virker](#når-noe-ikke-virker)
 
 ## Kom i gang
 
@@ -39,11 +39,22 @@ Til slutt setter dere tavla på [nettbrettet eller veggen](NETTBRETT.md).
 | Fane | Hva du gjør der |
 |---|---|
 | **I dag** | Ser dagen. Trykk **I morgen** for å se neste dag. Trykk på middagen for å velge rett, og på bussen for alle avganger |
-| **Kalender** | Ser uka og legger inn avtaler |
+| **Kalender** | Ser [dagen, uka eller måneden](#dag-uke-eller-måned), og legger inn avtaler |
 | **Middag** | Velger middag for dagene som kommer. Hver rett husker varene sine, og kan ha en [oppskrift](#oppskrifter) |
 | **Handleliste** | Skriver «2 l melk, brød, egg». Varene sorteres etter avdeling. **Tøm lista** tar bort alt, og krever PIN-koden til foreldrene |
 | **Oppdrag** | Barna åpner sin egen side |
 | **Foreldre** | Alt som krever en voksen |
+| **Bytt** | Går til [Velgeren](STYRING.md#velgeren). Vises når [Styring](STYRING.md) eller [Hjemmesentral](HJEMMESENTRAL.md) er på |
+
+### Dag, uke eller måned
+
+![Kalenderen som dag og som måned](img/tavla-kalender.png)
+
+Bytt med knappene øverst i kalenderen. Hver skjerm husker sitt valg, så nettbrettet kan vise uka og telefonen dagen.
+
+- **Dag:** alle side om side, med middagen og en strek som viser hvor dere er i dagen.
+- **Uke:** som før, tegnet på hver sin måte i de fem utseendene.
+- **Måned:** en prikk i fargen til hver som skal noe. Trykk på en dag for å se avtalene. Jobb, skole og barnehage har ikke prikk, for de står nesten hver dag og skjuler det dere leter etter.
 
 ### Avtaler
 
@@ -99,9 +110,31 @@ Oppskriften huskes under **Rettene våre**. Neste gang trykker dere på en dag o
 
 Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken til siden den kom fra, følger alltid med. Tavla henter bare sider på internett, aldri noe på nettverket hjemme.
 
+## Været
+
+![Hva dere bør ha på, og været time for time](img/tavla-vaer.png)
+
+Trykk på været på forsiden. Øverst står det om dere bør ta med regntøy, og når regnet kommer og gir seg.
+
+- **Når dere skal ut** viser været til hver avtale, med forslag til klær. Barna får regntøy, og de voksne paraply.
+- **Time for time** viser temperatur og nedbør utover dagen, og dagene framover.
+
+Været kommer fra den værtjenesten dere har i Home Assistant. Noen tjenester gir bare dager og ikke timer, og da viser tavla det som finnes. Hvilken som brukes, velger dere under **tannhjulet → Familietavla**.
+
 ## Klar til i morgen?
 
-Fra kl. 18 står det en linje øverst ved huskelista med det som mangler til neste dag. Trykk på den for å velge sjåfør og middag, krysse av det som er lagt i sekken, og si at søpla er satt ut. Er alt gjort, står det **Alt er klart til i morgen**. Middag er bare med hvis dere bruker middagsplanen.
+![Linja på forsiden, og lista der alt kan ordnes](img/tavla-morgen.png)
+
+Fra kl. 18 står det en linje øverst ved huskelista, med det som mangler til neste dag. Trykk på den, så ordner dere alt på ett sted:
+
+| Dette mangler | Slik ordner dere det | Når det er med |
+|---|---|---|
+| **Sjåfør** | Trykk på den som kjører | Avtalen trenger sjåfør, og ingen har sagt ja |
+| **Middag** | Trykk på **Velg middag** | Dere bruker middagsplanen |
+| **Ting i sekken** | Kryss av etter hvert | Det er lagt inn noe å [huske](#det-foreldrene-styrer) til neste dag |
+| **Søpla ut** | Kryss av når dunkene er satt ut | Noe hentes neste dag |
+
+Er alt gjort, står det **Alt er klart til i morgen**. Er det trangt på skjermen, står tingene i sekken bare inne i lista, så forsiden fortsatt får plass uten å rulle. **Husk noe** legger til en ny ting.
 
 ## Det foreldrene styrer
 
@@ -122,8 +155,8 @@ Fanen åpner med en oversikt i tre grupper: **Hver dag**, **Familien og dagene**
 | **Familien** | Hvem som bor her, barnehage eller skole, når barna er her, og hvem som har hvilken telefon |
 | **Bilder** | Bilder når ingen bruker tavla, og mørk skjerm om natta |
 | **Utseende** | [Huset, Kjøleskapet, Fargene, Døgnet eller Tidslinja](UTSEENDER.md) |
-| **Styring** | Lys, varme, musikk og dører i huset, laget av områdene i Home Assistant |
-| **Hjemmesentral** | Dashbordet for de voksne: hva som vises, og hvem som kommer inn |
+| **Styring** | [Lys, varme, musikk og dører](STYRING.md) i huset, laget av områdene i Home Assistant |
+| **Hjemmesentral** | [Dashbordet for de voksne](HJEMMESENTRAL.md): hva som vises, og hvem som kommer inn |
 
 ### Barnehage og skole
 
@@ -268,7 +301,7 @@ Velg en person fra Home Assistant på hvert familiemedlem. Er de borte, viser ta
 - **Siden ser gammel ut etter en oppdatering:** start Home Assistant på nytt, og last siden på nytt. På en datamaskin trykker du Ctrl og F5.
 - **Kalenderen er tom, eller tar ikke imot avtaler:** se [Når kalenderen ikke gjør som du vil](KALENDERE.md#når-kalenderen-ikke-gjør-som-du-vil).
 - **Tavla åpner seg ikke på nettbrettet:** se [Når siden ikke åpner seg](NETTBRETT.md#når-siden-ikke-åpner-seg).
-- **Varselet kommer ikke:** se etter at telefonen er valgt under **Foreldre → Familien → Telefoner**, og at Home Assistant-appen har lov til å sende varsler.
+- **Varselet kommer ikke:** se etter at telefonen er valgt under **Foreldre → Familien → Telefoner**, og at Home Assistant-appen har lov til å sende varsler. Godkjenning av oppdrag går til telefonene under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Voksne, tilgang og varsler**.
 - **Reisetiden mangler:** velg adressen fra forslagene, og se etter at hjemstedet er riktig i Home Assistant under **Innstillinger → System → Generelt**. Tavla gjetter ikke når stedet ikke finnes på kartet, for eksempel «Hos Ella».
 
 Hjelper ikke det, kan du [melde fra](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Legg ved diagnostikk: **Innstillinger → Enheter og tjenester → Familie-oppdrag**, trykk på de tre prikkene, og last ned. Vår del har bare antall og valg, aldri navn, adresser eller avtaler.
