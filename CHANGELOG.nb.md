@@ -12,6 +12,8 @@
 - **Tømmedager fra RIR.** Bor dere i Molde, Hustadvika, Aukra, Gjemnes eller Rauma, kan dere nå søke opp adressen under **Foreldre → Buss, post og avfall**. Takk til @knutiv4r for forslaget og den grundige beskrivelsen ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
 - **Velgeren.** «Bytt» nederst til høyre går mellom Familien, Styring og Hjemmesentral. Er skjermen ikke i bruk, går den tilbake til Velgeren av seg selv, og foreslår det som passer nå.
 - **Roligere Foreldre-fane.** Den åpner med en oversikt i tre grupper, og viser kort hva som er satt opp. **Kom i gang** tar ett steg om gangen, og fire steg er nok. Inne på hver del er det viktigste åpent, og resten er foldet sammen til dere trenger det.
+- **Klar til i morgen?** Fra kl. 18 viser forsiden hva som mangler til neste dag: sjåfør, middag, ting i sekken og søpla som skal ut. Et trykk åpner lista, og der ordner dere alt på ett sted.
+- Nedtellingen «Dere må gå» ligger ikke lenger over knappene i Velgeren.
 
 ## 0.8.2
 

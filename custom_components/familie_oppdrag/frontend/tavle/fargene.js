@@ -26,7 +26,7 @@ window.DRAKT = (function () {
         })),
         T.bussrad(T.mobil() ? 2 : 3),
         h('div', { 'class': 'baand' }, [h('button', { 'class': 'mida', onclick: function () { T.velgMiddag(v.dag); } }, [T.rettbilde(m), h('span', null, [h('small', { text: 'Middag kl. ' + T.middagTid(v.dag) }), h('b', { text: m ? m.name : 'Velg middag' }), m && m.cook ? h('small', { text: m.cook + ' lager' }) : null, T.startTid(v.dag) ? h('small', { 'class': 'mstart', text: T.startTid(v.dag) }) : null])]),
-          h('div', { 'class': 'nytt' }, husk.liste.filter(function (x) { return !x.person; }).map(function (x) { return { fet: 'Husk:', tekst: x.text }; }).concat(b).map(function (x) { return T.beskjed(x); })), h('button', { 'class': 'knapp', onclick: function () { T.nyHusk(husk.dag); }, text: 'Husk noe' })])
+          h('div', { 'class': 'nytt' }, [window.MORGEN.rad()].concat(husk.liste.filter(function (x) { return !x.person; }).map(function (x) { return { fet: 'Husk:', tekst: x.text }; }).concat(b).map(function (x) { return T.beskjed(x); }))), h('button', { 'class': 'knapp', onclick: function () { T.nyHusk(husk.dag); }, text: 'Husk noe' })])
       ]);
     },
     kalender: function (T) {

@@ -90,6 +90,10 @@ h1, h2, p, ul { margin: 0; padding: 0; font-weight: inherit; font-size: inherit;
 input::placeholder { color: var(--svak); opacity: 1; }
 
 /* Husk */
+.medklar { flex: none; } .mklar { display: flex; align-items: center; width: 100%; min-height: 54px; margin: 0 0 8px; padding: 6px 10px; border-radius: 14px; background: var(--middagsvak); color: var(--blekk); text-align: left; }
+.mtall { flex: none; width: 34px; height: 34px; margin-right: 10px; border-radius: 50%; background: var(--middag); color: #26363b; font-size: 19px; font-weight: 700; line-height: 34px; text-align: center; } .mklar.alt .mtall { background: #2e8b57; } .mtall svg { display: block; width: 22px; height: 22px; margin: 6px; }
+.mtekst { flex: 1; min-width: 0; } .mtekst b { display: block; font-size: 18px; line-height: 1.2; font-weight: 600; } .mtekst small { display: block; font-size: 15px; line-height: 1.25; color: var(--svak); } .mpil { flex: none; width: 22px; height: 22px; margin-left: 6px; color: var(--svak); } .mpil svg { display: block; width: 100%; height: 100%; }
+.mtur { display: flex; flex-wrap: wrap; align-items: center; width: 100%; min-height: 56px; text-align: left; } .mtur .hodet, .mtur .mat, .mtur .opfoto { width: 44px; height: 44px; margin-right: 12px; } .mtur .valg { margin: 0; } .mtur .mtekst { flex: 1 1 130px; min-width: 130px; } .sammen .husktopp, .sammen .huskes { display: none !important; }
 .husktopp { display: flex; align-items: center; justify-content: space-between; min-height: 44px; } .husktopp h2 { margin: 0; }
 .rund { width: 44px; height: 44px; border-radius: 50%; background: var(--bak); font-size: 28px; line-height: 40px; text-align: center; font-weight: 500; flex: none; }
 .huskes { display: flex; align-items: center; width: 100%; min-height: 48px; font-size: 20px; line-height: 1.15; } .huskes .hodet { width: 38px; height: 38px; margin-right: 10px; } .huskt { flex: 1; min-width: 0; }
@@ -430,3 +434,6 @@ div.barepost.barepost.barepost { background: none; border: 0; padding: 0 2px; ma
 .h12 .knaa { width: 92px; } .h12 .vnaar { width: 104px; }
 @media (max-width: 960px) and (min-width: 761px) { .ktopp .tittel { font-size: 27px; } .kvalg .bytt button { padding: 0 12px; } .kvalg .bytt, .kvalg .planknapp { margin-right: 6px; } }
 @media (max-width: 960px) { .dato small.lrad { flex-wrap: wrap; white-space: normal; } }
+
+/* I Velgeren står navnene nederst, så nedtellingen legger seg midt på */
+.utliten.utmidt { bottom: auto; top: 46%; }

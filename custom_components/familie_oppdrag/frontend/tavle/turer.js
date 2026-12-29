@@ -128,10 +128,11 @@ window.TURER = (function () {
     if (m <= 10 && !lukket[nr] && !apnet[nr] && !T.mobil() && T.ledig()) { apnet[nr] = true; }
     stor = !!apnet[nr];
     if (!stor && T.fane() === 'foreldre') { if (boks) { boks.parentNode.removeChild(boks); } sist = ''; return; }  // der trengs plassen
-    var alt = JSON.stringify([m, nr, stor, l.map(function (e) { return e.trip; })]);
+    var velger = !!document.querySelector('.velger, .sen.delt');  // der står knappene nederst
+    var alt = JSON.stringify([m, nr, stor, velger, l.map(function (e) { return e.trip; })]);
     if (alt === sist && boks) { return; }
     sist = alt;
-    var ny = h('div', { id: 'utdora', 'class': (stor ? 'utstor' : 'utliten') + (m <= 0 ? ' naa1' : m <= 5 ? ' fem' : ''), role: 'status' }, stor ? storside(l, m, nr) : [
+    var ny = h('div', { id: 'utdora', 'class': (stor ? 'utstor' : 'utliten' + (velger ? ' utmidt' : '')) + (m <= 0 ? ' naa1' : m <= 5 ? ' fem' : ''), role: 'status' }, stor ? storside(l, m, nr) : [
       h('button', { 'class': 'utknapp', onclick: function () { apnet[nr] = true; lukket[nr] = false; mal(); } }, [hoder(l), h('span', null, [h('b', { text: tekst(m) }), h('small', { text: l.map(function (e) { return e.title; }).join(' og ') })])]),
       h('button', { 'class': 'utgatt', onclick: function () { gatt(l); }, text: 'Vi har gått' })]);
     if (boks) { boks.parentNode.replaceChild(ny, boks); } else { document.body.appendChild(ny); }

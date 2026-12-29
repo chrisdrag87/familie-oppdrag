@@ -99,6 +99,10 @@ The recipe is remembered under **Our dishes**. Next time, tap a day and choose i
 
 The recipe and the photo are stored in your own Home Assistant, for your own use. The link to the page it came from is always shown. The board only fetches pages on the internet, never anything on your home network.
 
+## Ready for tomorrow?
+
+From 18:00 there is a line at the top of the reminders with what is missing for the next day. Tap it to choose a driver and dinner, tick off what is in the bag, and say that the bins are out. When everything is done, it says **All set for tomorrow**. Dinner is only included if you use the dinner plan.
+
 ## What the parents control
 
 ![The Parents tab: approval, reminders, bus and bins, and school](../img/en/tavla-foreldre.png)

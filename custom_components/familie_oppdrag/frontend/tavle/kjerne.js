@@ -312,7 +312,8 @@
     var p = b.m && st.people.filter(function (x) { return x.name === b.m.who; })[0];
     return h(b.m || b.post ? 'button' : 'p', { 'class': 'info' + (b.ekstra ? ' ekstra' : ''), onclick: function () { if (b.m) { visBeskjed(b.m); } else if (b.post) { postHentet(); } } }, [h('span', { 'class': 'infobilde' }, b.post ? [brev()] : b.dunker ? b.dunker.slice(0, 2).map(dunk) : b.dager !== undefined ? [h('span', { 'class': 'dagtall', text: b.dager ? String(b.dager) : '🎉' })] : p ? [hode(p)] : [h('span', { 'class': 'hodet alle', 'aria-hidden': 'true', text: '!' })]), h('span', null, [h('b', { text: b.fet }), ' ' + b.tekst])]);
   }
-  function infoer(ned) { return posten().concat(hentes()).concat(st.messages.map(somInfo)).concat(!ned ? [] : gleder().map(function (x, i) { return { fet: x.name, tekst: omDager(x.days), dager: x.days, ekstra: x !== ned, forst: !i }; })); }
+  function hentesVis() { return hentes().filter(function (x) { return x.idag || !window.MORGEN.vises(); }); }  // om kvelden står morgendagens dunker i I morgen-kortet
+  function infoer(ned) { return posten().concat(hentesVis()).concat(st.messages.map(somInfo)).concat(!ned ? [] : gleder().map(function (x, i) { return { fet: x.name, tekst: omDager(x.days), dager: x.days, ekstra: x !== ned, forst: !i }; })); }
   // Barn med to hjem: hva som står i stedet for «Hjemme» når de ikke er her
   function borte(p, dag) {
     if (!p.away || p.away[dag] === undefined) { return ''; }
@@ -332,7 +333,9 @@
   function passSiden() {
     var side = rot.querySelector('.side'), kort = side.querySelector('.lapp.bred'), husk = side.querySelector('.huskelapp'), under = null, l, x;
     function full() { return side.scrollHeight > side.clientHeight + 4; }
-    side.className += ' skjulrull';
+    side.className += ' skjulrull'; var boks = side.querySelector('.krull');
+    // Er det trangt om kvelden, står det som skal huskes, bare inne i I morgen-kortet
+    if (side.querySelector('.medklar') && (full() || boks && boks.scrollHeight > boks.clientHeight + 4)) { side.className += ' sammen'; }
     if (kort && husk && window.innerWidth > 960) {
       l = [].slice.call(husk.querySelectorAll('.info:not(.ekstra)'));
       if (full()) { passGleder(); }
@@ -355,7 +358,7 @@
   function idagSide() {
     var n = naa(), sent = n.getHours() >= 20, imorgen = dagvalg === null ? sent : dagvalg, d = pluss(n, imorgen ? 1 : 0), dag = iso(d);
     var w = st.weather.now, mid = middagEtter(dag), husk = st.pack[dag] || [], ned = viktigst();
-    var avfall = posten().concat(hentes());
+    var avfall = posten().concat(hentesVis());
     // Etter middag er det sekken til i morgen som teller
     var huskI = !imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : dag;
     husk = st.pack[huskI] || [];
@@ -700,7 +703,8 @@
   }
   function huskeTopp(v) {
     var x = T.husk(v);
-    return h('div', { 'class': 'husktopp' }, [h('h2', { text: x.tittel }), h('button', { 'class': 'rund', 'aria-label': 'Husk noe nytt', onclick: function () { nyHusk(x.dag); }, text: '+' })]);
+    var topp = h('div', { 'class': 'husktopp' }, [h('h2', { text: x.tittel }), h('button', { 'class': 'rund', 'aria-label': 'Husk noe nytt', onclick: function () { nyHusk(x.dag); }, text: '+' })]), klar = window.MORGEN.rad();
+    return klar ? h('div', { 'class': 'medklar' }, [klar, topp]) : topp;
   }
   function nyHusk(dag) { ark = { type: 'husk', tekst: '', person: null, hver: false, dager: [], dag: dag || iso(naa()) }; tegn(); fokus(); }
   function dagvelger(a, mal) {
@@ -1129,7 +1133,7 @@
     /* Det som gjenstår av dagen, tidligst først */
     videre: function (dag, erIdag) { var n = naa().getTime(); return avtaler(dag).filter(function (e) { return e.all_day || !erIdag || Date.parse(e.end) > n; }).sort(function (a, b) { return a.all_day !== b.all_day ? (a.all_day ? -1 : 1) : a.start < b.start ? -1 : 1; }); },
     husk: function (v) { var n = naa(), i = !v.imorgen && n.getHours() >= 15 ? iso(pluss(n, 1)) : v.dag; return { dag: i, tittel: i === iso(n) ? 'Husk i dag' : 'Husk til i morgen', liste: st.pack[i] || [] }; },
-    beskjeder: function () { return husetKort().concat(posten()).concat(hentes()).concat(st.messages.map(somInfo)); }
+    beskjeder: function () { return husetKort().concat(posten()).concat(hentesVis()).concat(st.messages.map(somInfo)); }
   };
 
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });
@@ -1143,7 +1147,7 @@
   setInterval(function () { if (fane === 'handle' && !ark && !document.hidden) { hent(); } }, 4000);  // flere handler gjerne samtidig
   // Barnesiden ligger i en ramme og låner tegningene herfra
   window.TAVLE = { hode: function (id) { var k = st.kids.filter(function (x) { return x.id === id; })[0]; return k ? hode(barnPerson(k)) : null; }, bilde: gjorBilde, bytt: function () { barnet = null; tegn(); }, flere: function () { return st.kids.length > 1; }, rort: function () { sist = Date.now(); }, nytt: hent, plan: function (id) { var p = st.people.filter(function (x) { return x.kid === id; })[0]; return p && window.PLAN.har(p.id) ? function () { window.PLAN.vis(p.id); } : null; } };
-  window.TURER.start(T); window.OPPSKRIFT.start(T); window.PLAN.start(T); window.VAERET.start(T); window.KALENDER.start(T); window.STYRING.start(T);
+  window.TURER.start(T); window.OPPSKRIFT.start(T); window.PLAN.start(T); window.VAERET.start(T); window.MORGEN.start(T); window.KALENDER.start(T); window.STYRING.start(T);
   var start = /#(\w+)/.exec(location.hash);
   if (start && FANER.some(function (f) { return f[0] === start[1]; })) { fane = start[1]; }
   merk();

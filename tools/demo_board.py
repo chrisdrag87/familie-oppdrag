@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+import sys
 
 PEOPLE = [
     {"id": "mamma", "avatar": "rev", "name": "Mamma", "color": "#d6452f"},
@@ -23,6 +24,10 @@ WEEK = [
     (0, 18, 19, "Kor", ["mamma"]), (1, 17.5, 18.5, "Fotball", ["alex"]), (2, 15.5, 16, "Tannlege", ["alex"]), (3, 18, 19.25, "Fotball", ["alex"]), (3, 19.5, 21, "Bokklubb", ["mamma"]), (3, 18, 18.75, "Svømming", ["sam"]),
     (5, 11, 13, "Kamp på Løkka", ["alex", "pappa"]), (5, 14, 16.5, "Bursdag hos Ella", ["sam"]), (6, 12, 15, "Tur til hytta", ["mamma", "pappa", "alex", "sam"]),
 ]
+
+if "--mangler" in sys.argv:  # i morgen mangler sjåfør og middag
+    WEEK.append((4, 18, 18.75, "Svømming", ["sam"]))
+    DINNERS = (*DINNERS[:4], (None, None), *DINNERS[5:])
 
 # Andre uker har det faste, og noe eget. Uker fra nå: ukedag, fra, til, tittel, personer
 ONCE = ("Jobb", "Kor", "Fotball", "Svømming")

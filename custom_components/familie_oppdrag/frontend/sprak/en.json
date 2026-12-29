@@ -1859,5 +1859,14 @@
  "Eget rom": "Its own room",
  "Brytere som skal være med": "Switches to include",
  "Utendørs": "Outside",
- "Vet ikke": "Don't know"
+ "Vet ikke": "Don't know",
+ "Klar til i morgen?": "Ready for tomorrow?",
+ "Alt er klart til i morgen": "All set for tomorrow",
+ "sjåfør": "a driver",
+ "{0} sjåfører": "{0} drivers",
+ "middag": "dinner",
+ "1 ting i sekken": "1 thing for the bag",
+ "{0} ting i sekken": "{0} things for the bag",
+ "søpla ut": "bins out",
+ "I sekken": "In the bag"
 }

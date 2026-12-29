@@ -12,6 +12,8 @@
 - **Collection days from RIR.** If you live in Molde, Hustadvika, Aukra, Gjemnes or Rauma in Norway, you can now look up your address under **Parents → Bus, post and bins**. Thanks to @knutiv4r for the idea and the thorough write-up ([#1](https://github.com/chrisdrag87/familie-oppdrag/issues/1)).
 - **The chooser.** “Switch” at the bottom right goes between Family, Controls and Home centre. When nobody is using the screen, it returns to the chooser by itself and suggests the best match.
 - **A calmer Parents tab.** It opens with an overview in three groups, and shows briefly what is set up. **Get started** takes one step at a time, and four steps are enough. Inside each section the most important part is open, and the rest is folded away until you need it.
+- **Ready for tomorrow?** From 18:00 the front page shows what is still missing for the next day: a driver, dinner, things for the bag and the bins. One tap opens the list, where you can sort it all out in one place.
+- The “You need to leave” countdown no longer covers the buttons in the chooser.
 
 ## 0.8.2
 

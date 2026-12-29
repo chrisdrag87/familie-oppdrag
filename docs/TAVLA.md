@@ -99,6 +99,10 @@ Oppskriften huskes under **Rettene våre**. Neste gang trykker dere på en dag o
 
 Oppskriften og bildet lagres i deres eget Home Assistant, til eget bruk. Lenken til siden den kom fra, følger alltid med. Tavla henter bare sider på internett, aldri noe på nettverket hjemme.
 
+## Klar til i morgen?
+
+Fra kl. 18 står det en linje øverst ved huskelista med det som mangler til neste dag. Trykk på den for å velge sjåfør og middag, krysse av det som er lagt i sekken, og si at søpla er satt ut. Er alt gjort, står det **Alt er klart til i morgen**. Middag er bare med hvis dere bruker middagsplanen.
+
 ## Det foreldrene styrer
 
 ![Foreldre-fanen: godkjenning, ferie, buss og avfall, og skole](img/tavla-foreldre.png)
