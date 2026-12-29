@@ -238,6 +238,8 @@ python3 tools/demo.py --sprak=en --land=US --valuta=USD
 
 Feil og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues/new/choose). Legg gjerne ved diagnostikk fra integrasjonen, den har ingen navn eller adresser. Ta ikke med navn, bilder eller annet privat om barn. Endringene i hver utgave står i [CHANGELOG.nb.md](CHANGELOG.nb.md).
 
+Vil dere støtte arbeidet? Det er helt frivillig, og settes stor pris på: [Buy Me a Coffee](https://buymeacoffee.com/chrisdrag).
+
 ## Lisens
 
 [MIT](LICENSE)

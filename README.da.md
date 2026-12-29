@@ -171,6 +171,8 @@ Genstart Home Assistant, og indlæs siden igen. I appen: træk siden ned, eller 
 
 Fejl og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues), også på dansk. Skriv ikke navne, billeder eller andet privat om børn.
 
+Vil I støtte arbejdet? Det er helt frivilligt, og jeg sætter stor pris på det: [Buy Me a Coffee](https://buymeacoffee.com/chrisdrag).
+
 ## Licens
 
 [MIT](LICENSE)
