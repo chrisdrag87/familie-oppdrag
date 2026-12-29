@@ -253,6 +253,16 @@ class BoardView(HomeAssistantView):
                 return self.json(await hub.state(request.query.get("uke")))
             if path == "styring":
                 return self.json(hub.control_view())
+            if path == "sentral":
+                self._central_open(hub, mgr, request)
+                return self.json(await hub.central_view(bool(request.get(KEY_AUTHENTICATED))))
+            if path.startswith("kamera/"):
+                # Kameraene vises aldri uten innlogging, heller ikke når tavla er åpen for nettverket hjemme
+                if not request.get(KEY_AUTHENTICATED):
+                    return self._no("logg_inn", "Logg inn i Home Assistant for å se kameraene.", HTTPStatus.FORBIDDEN)
+                self._central_open(hub, mgr, request)
+                raw = await hub.camera(path[7:])
+                return web.Response(body=raw, content_type="image/jpeg", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}) if raw else self._no("ikke_kontakt", "Får ikke bilde fra kameraet.", HTTPStatus.NOT_FOUND)
             if path == "maaned":
                 return self.json(await hub.month(request.query.get("fra")))
             if path == "varer":
@@ -281,10 +291,15 @@ class BoardView(HomeAssistantView):
             user = request.get(KEY_HASS_USER)
             uid = user.id if user else None
             week = request.query.get("uke")
-            if path == "styring":
+            if path in ("styring", "sentral"):
                 # Eget hode i forespørselen: andre nettsider får ikke sende det hit, så de kan ikke styre huset fra nettleseren til noen hjemme
                 if request.headers.get("X-Styring") != "1":
                     return self._no("ugyldig", "Ugyldig forespørsel.", HTTPStatus.BAD_REQUEST)
+                if path == "sentral":
+                    key = self._central_open(hub, mgr, request)
+                    await hub.central_act(body)
+                    mgr.pin.touch(key)
+                    return self.json(await hub.central_view(bool(request.get(KEY_AUTHENTICATED))))
                 await hub.control_act(body)
                 return self.json(hub.control_view())
             if path == "pin":
@@ -299,6 +314,14 @@ class BoardView(HomeAssistantView):
             added = await hub.act(path, body)
             return self.json({**await hub.state(week), "added": added or 0})
         return await self._run(request, fn)
+
+    @staticmethod
+    def _central_open(hub, mgr, request) -> str:
+        """Familien kan velge at Hjemmesentral krever PIN. Da må skjermen ha en nøkkel som gjelder."""
+        key = f"tavle-{request.headers.get('X-Tavle', '')}"
+        if hub.board.central["pin"] and not mgr.pin.is_unlocked(key):
+            raise EngineError("sentral_pin", "Tast PIN-koden for å åpne Hjemmesentral.")
+        return key
 
     async def _unlock(self, mgr, uid: str | None, pin: str) -> str:
         if not mgr.pin.has_pin:

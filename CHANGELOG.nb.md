@@ -8,7 +8,8 @@
 - **Kalenderen som dag, uke eller måned.** Bytt med knappene øverst. Hver skjerm husker sitt valg. Dagen viser alle side om side, og måneden har en prikk til hver som skal noe.
 - **Plan for en hel måned.** Barnehagen gir gjerne ut én plan for måneden. Nå kan den legges inn under **Foreldre → Planer**, for denne eller neste måned, på samme måte som ukeplanen.
 - **Styring av huset.** Slå det på under **Foreldre → Styring**. Tavla lager rommene selv, av områdene i Home Assistant: lys, varme, musikk og dører, tegnet i stilen til hvert utseende. Det dere har skjult i Home Assistant, vises ikke. Å låse opp en dør eller åpne en port krever PIN.
-- **Velgeren.** «Bytt» nederst til høyre går mellom Familien og Styring. Er skjermen ikke i bruk, går den tilbake til Velgeren av seg selv, og foreslår det som passer nå.
+- **Hjemmesentral, et dashbord for de voksne.** Klokke, vær, strøm, musikk, dører og alle rommene på én skjerm. Sett det opp under **Foreldre → Hjemmesentral**. Tavla sjekker først at tingene ligger i riktig område, og spør så om den skal fylle ut selv eller om dere vil velge alt. Fyller den ut selv, ser dere hva som er utelatt, og hvorfor. Alt kan endres etterpå. Dere kan kreve PIN for å åpne det, slå det av på enkelte skjermer, og ta med kameraer. Kamerabildene vises bare på skjermer som er logget inn i Home Assistant.
+- **Velgeren.** «Bytt» nederst til høyre går mellom Familien, Styring og Hjemmesentral. Er skjermen ikke i bruk, går den tilbake til Velgeren av seg selv, og foreslår det som passer nå.
 
 ## 0.8.2
 

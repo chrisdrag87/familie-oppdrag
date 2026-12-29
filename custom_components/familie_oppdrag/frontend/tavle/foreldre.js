@@ -1,11 +1,11 @@
 /* Foreldre: PIN først, så godkjenning og alt familien styrer selv. Nøkkelen fra PIN-en ligger bare i minnet og glemmes når fanen forlates. */
 window.FORELDRE = (function () {
   'use strict';
-  var T, h, st, nokkel = null, data = null, kode = '', feil = '', del = null, travelt = false, sist = 0, bekreft = null, hentet = null, oppdragBarn = null;
-  var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['planer', 'Planer'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss, post og avfall'], ['turer', 'Ut døra'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['styring', 'Styring'], ['utseende', 'Utseende']];
+  var T, h, st, nokkel = null, data = null, kode = '', feil = '', del = null, travelt = false, sist = 0, bekreft = null, hentet = null, oppdragBarn = null, onsket = null;
+  var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['planer', 'Planer'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss, post og avfall'], ['turer', 'Ut døra'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['styring', 'Styring'], ['sentral', 'Hjemmesentral'], ['utseende', 'Utseende']];
   var FARGER = ['#d6452f', '#c2410c', '#7a6a00', '#1c8a55', '#0f7f8c', '#1f78d1', '#4a5fc1', '#8a4fc4', '#c0307a', '#5f6b73'];
 
-  function las() { nokkel = data = bekreft = hentet = rute = null; kode = feil = ''; del = null; }
+  function las() { nokkel = data = bekreft = hentet = rute = funn = utkast = null; steg = 0; kode = feil = ''; del = null; }
   function send(sti, body, ok, skjema) {
     sist = Date.now(); bekreft = null;
     return T.call('voksen/' + sti, body || {}, nokkel).then(function (j) {
@@ -482,6 +482,85 @@ gledeBoks()]);
     });
   }
 
+  // ---------- hjemmesentral ----------
+  var funn = null, steg = 0, utkast = null, leter = false;
+  var SLAG = { lys: 'Lys', varme: 'Varme', musikk: 'Musikk', dorer: 'Dører, låser og gardiner', maaling: 'Målinger', bevegelse: 'Bevegelse', varsler: 'Varslere', bryter: 'Brytere' };
+  var SIDENE = [['sikkerhet', 'Sikkerhet'], ['vaer', 'Vær'], ['strom', 'Strøm'], ['musikk', 'Musikk'], ['kalender', 'Kalender']];
+  function finnTing() { if (leter) { return; } leter = true; send('central/find').then(function (j) { leter = false; if (j) { funn = j.result; T.tegn(); } }); }
+  function lagreSentral(ny, ok) { var c = data.central, b = {}; ['on', 'mode', 'pin', 'camera', 'chooser', 'corner', 'hidden', 'shown', 'rooms_off', 'order', 'pages_off', 'power', 'energy'].forEach(function (k) { b[k] = ny[k] === undefined ? c[k] : ny[k]; }); return send('central', b, ok); }
+  function uten(l, id) { return l.filter(function (x) { return x !== id; }); }
+  // Det som bare er uten kontakt akkurat nå, blir med når kontakten er tilbake
+  function selv(x) { return x.take || (x.why === 'Uten kontakt nå' && x.kind !== 'maaling'); }
+  function med(x) { var c = data.central; return utkast ? !!utkast[x.id] : c.shown.indexOf(x.id) >= 0 || (c.mode === 'auto' && selv(x) && c.hidden.indexOf(x.id) < 0); }
+  function sett(liste, paa) {
+    if (utkast) { liste.forEach(function (x) { utkast[x.id] = paa; }); return Promise.resolve(); }
+    var c = data.central, s = c.shown.slice(), g = c.hidden.slice();
+    liste.forEach(function (x) { s = uten(s, x.id); g = uten(g, x.id); if (paa && (c.mode === 'egen' || !selv(x))) { s.push(x.id); } if (!paa && c.mode === 'auto' && selv(x)) { g.push(x.id); } });
+    return lagreSentral({ shown: s, hidden: g });
+  }
+  function velgting(x, etter) { var paa = med(x); return h('button', { 'class': 'bryter' + (paa ? ' paa' : ''), role: 'switch', 'aria-checked': String(paa), onclick: function () { sett([x], !paa).then(etter); } }, [h('span', null, [h('span', { raa: x.name }), x.why ? h('small', { 'class': 'hvorfor', text: x.why }) : null]), h('i')]); }
+  function rekke() { var o = data.central.order, l = funn.areas.slice(); return l.map(function (a, i) { return [a, o.indexOf(a.id) < 0 ? 1000 + i : o.indexOf(a.id)]; }).sort(function (a, b) { return a[1] - b[1]; }).map(function (x) { return x[0]; }); }
+  function sentralRom(id) {
+    T.visArk(function lag() {
+      var a = funn.areas.filter(function (x) { return x.id === id; })[0], c = data.central, av = c.rooms_off.indexOf(id) >= 0, igjen = function () { T.visArk(lag); }, ut = [], l = rekke().map(function (x) { return x.id; }), p = l.indexOf(id);
+      function flytt(n) { l.splice(p, 1); l.splice(p + n, 0, id); lagreSentral({ order: l }).then(igjen); }
+      Object.keys(SLAG).forEach(function (k) { var t = a.things.filter(function (x) { return x.kind === k; }); if (t.length) { ut.push(h('p', { 'class': 'ledetekst', text: SLAG[k] })); t.forEach(function (x) { ut.push(velgting(x, igjen)); }); } });
+      return T.bakgrunn([h('h2', { 'class': 'stor', raa: a.name }), utkast ? null : bryter({ p: !av }, 'p', 'Vis rommet', function () { lagreSentral({ rooms_off: av ? uten(c.rooms_off, id) : c.rooms_off.concat([id]) }).then(igjen); }),
+        utkast || av ? null : h('div', { 'class': 'rad' }, [knapp('Flytt opp', function () { flytt(-1); }, false, p === 0), knapp('Flytt ned', function () { flytt(1); }, false, p === l.length - 1)])].concat(av && !utkast ? [] : ut.length ? [h('div', { 'class': 'rad' }, [knapp('Velg alle', function () { sett(a.things, true).then(igjen); }), knapp('Velg ingen', function () { sett(a.things, false).then(igjen); })])].concat(ut) : [h('p', { 'class': 'svak', text: 'Her ligger det ingenting i Home Assistant ennå.' })]).concat([h('div', { 'class': 'rad' }, [knapp('Lukk', T.lukk, true)])]));
+    });
+  }
+  function romliste() {
+    var c = data.central;
+    return rekke().filter(function (a) { return a.things.length; }).map(function (a) {
+      var n = a.things.filter(med).length, av = !utkast && c.rooms_off.indexOf(a.id) >= 0;
+      return h('button', { 'class': 'post1' + (av || !n ? ' av' : ''), onclick: function () { sentralRom(a.id); } }, [h('span', { 'class': 'hva1' }, [h('b', { raa: a.name }), h('span', { text: av ? 'Skjult' : n + ' med, ' + (a.things.length - n) + ' utelatt' })])]);
+    });
+  }
+  function losgjengere(alltid) {
+    var l = funn.loose;
+    if (!l.length) { return alltid ? [h('p', { 'class': 'greit', text: 'Alt som kan være med, ligger i et område. Se over at det er riktig område.' })] : []; }
+    return [h('p', { 'class': 'feiltekst', text: l.length === 1 ? '1 ting mangler område, og kan derfor ikke være med:' : l.length + ' ting mangler område, og kan derfor ikke være med:' }), h('ul', { 'class': 'losliste' }, l.slice(0, 12).map(function (x) { return h('li', null, [h('b', { raa: x.name }), h('span', { text: SLAG[x.kind] })]); })), l.length > 12 ? h('p', { 'class': 'svak', text: 'og ' + (l.length - 12) + ' til' }) : null];
+  }
+  function oppsett() {
+    var c = data.central, alt = [];
+    if (steg === 0) { return [boks('Hjemmesentral', [h('p', { text: 'Et dashbord for de voksne: klokke, vær, strøm, musikk, dører og alle rommene på én skjerm. Det står i Velgeren ved siden av Familien.' }), h('div', { 'class': 'rad' }, [knapp('Sett opp', function () { steg = 1; funn = null; T.tegn(); }, true)])])]; }
+    if (!funn) { finnTing(); return [boks('Hjemmesentral', [h('p', { 'class': 'svak', text: 'Ser etter rom og ting …' })])]; }
+    funn.areas.forEach(function (a) { alt = alt.concat(a.things); });
+    if (steg === 1) {
+      return [boks('1. Er alt i riktig rom?', [h('p', { text: 'Hjemmesentral bygger på områdene i Home Assistant. Ligger en lampe i feil område, havner den i feil rom her også. Gå derfor gjennom områdene først.' }), h('ol', { 'class': 'steg' }, ['Åpne Home Assistant, og gå til Innstillinger, Områder, etiketter og soner.', 'Åpne hvert rom, og se at enhetene som ligger der, hører hjemme der.', 'Skjul det dere ikke vil se noe sted. Det som er skjult i Home Assistant, blir aldri med.', 'Kom tilbake hit, og trykk «Se på nytt».'].map(function (x) { return h('li', { text: x }); }))]),
+        boks('Dette fant tavla', funn.areas.map(function (a) { var n = a.things.length; return h('div', { 'class': 'post1' + (n ? '' : ' av') }, [h('span', { 'class': 'hva1' }, [h('b', { raa: a.name }), h('span', n ? { raa: a.things.slice(0, 5).map(function (x) { return x.name; }).join(', ') + (n > 5 ? ' …' : '') } : { text: 'Tomt' })])]); }).concat(funn.areas.length ? [] : [h('p', { 'class': 'svak', text: 'Fant ingen områder i Home Assistant.' })]).concat(losgjengere(true)).concat([h('div', { 'class': 'rad' }, [knapp('Rommene stemmer', function () { steg = 2; T.tegn(); }, true, !alt.length), knapp('Se på nytt', function () { funn = null; T.tegn(); }), knapp('Avbryt', function () { steg = 0; T.tegn(); })])]))];
+    }
+    function start(mate) { utkast = {}; alt.forEach(function (x) { utkast[x.id] = mate === 'auto' && x.take; }); steg = mate; T.tegn(); }
+    if (steg === 2) {
+      return [boks('2. Hvordan vil dere fylle den?', [h('button', { 'class': 'post1 storvalg', onclick: function () { start('auto'); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: 'Fyll ut for oss' }), h('span', { text: 'Tavla tar med lys, varme, musikk, dører og målinger som hører til rommene. Brytere, signallys og det som finnes dobbelt, blir utelatt. Dere ser over lista før noe vises. Nye ting i Home Assistant kommer med av seg selv.' })])]),
+        h('button', { 'class': 'post1 storvalg', onclick: function () { start('egen'); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: 'Vi velger alt selv' }), h('span', { text: 'Dere starter med tomme rom, og slår på det dere vil ha. Ingenting kommer med uten at dere velger det.' })])]), h('div', { 'class': 'rad' }, [knapp('Tilbake', function () { steg = 1; T.tegn(); })])])];
+    }
+    var valgt = alt.filter(function (x) { return utkast[x.id]; });
+    function ferdig() {
+      var u = utkast, m = steg; utkast = null; steg = 0;
+      lagreSentral({ on: true, mode: m, shown: alt.filter(function (x) { return u[x.id] && (m === 'egen' || !x.take); }).map(function (x) { return x.id; }), hidden: m === 'egen' ? [] : alt.filter(function (x) { return !u[x.id] && selv(x); }).map(function (x) { return x.id; }) }, 'Hjemmesentral er klar. Trykk «Bytt» for å åpne den.');
+    }
+    return [boks('3. Se over rommene', [h('p', { text: steg === 'auto' ? 'Dette er med. Trykk på et rom for å se hva som er utelatt og hvorfor, og for å endre det.' : 'Trykk på et rom, og slå på det dere vil ha med.' })].concat(romliste()).concat([h('p', { 'class': 'svak', text: valgt.length + ' ting blir med. Alt kan endres senere.' }), h('div', { 'class': 'rad' }, [knapp('Ta i bruk', ferdig, true, !valgt.length), knapp('Tilbake', function () { utkast = null; steg = 2; T.tegn(); })])]))];
+  }
+  function maalerArk(k, tittel) {
+    T.visArk(function () { var c = data.central; function valg1(v, navn, raa) { return h('button', { 'class': 'post1' + (c[k] === v ? ' paa' : ''), onclick: function () { var n = {}; n[k] = v; T.lukk(); lagreSentral(n); } }, [h('span', { 'class': 'hva1' }, [h('b', raa ? { raa: navn } : { text: navn })])]); }
+      return T.bakgrunn([h('h2', { 'class': 'stor', text: tittel }), valg1(null, 'Fra Energi i Home Assistant'), valg1('', 'Ikke vis')].concat(c.meters[k].map(function (m) { return valg1(m.id, m.name, true); })).concat([h('div', { 'class': 'rad' }, [knapp('Lukk', T.lukk, true)])])); });
+  }
+  function maaler(k, tittel) { var c = data.central, m = c.meters[k].filter(function (x) { return x.id === c[k]; })[0]; return h('button', { 'class': 'post1', onclick: function () { maalerArk(k, tittel); } }, [h('span', { 'class': 'hva1' }, [h('b', { text: tittel }), h('span', m ? { raa: m.name } : { text: c[k] === null ? 'Fra Energi i Home Assistant' : 'Ikke vis' })])]); }
+  function sentralDel() {
+    var c = data.central, skjerm = window.STYRING.skjerm();
+    if (!c.mode || steg) { return oppsett(); }
+    if (!funn) { finnTing(); }
+    function ny(k, v) { var n = {}; n[k] = v; return lagreSentral(n); }
+    return [boks('Hjemmesentral', [bryter({ p: c.on }, 'p', 'Vis Hjemmesentral', function () { ny('on', !c.on); }), c.on ? bryter({ p: skjerm }, 'p', 'Vis på denne skjermen', function () { window.STYRING.skjerm(!skjerm); T.tegn(); }) : null, h('p', { 'class': 'svak', text: 'Dashbordet for de voksne. «Bytt» nederst til høyre går til Velgeren.' })])].concat(!c.on ? [] : [
+      boks('Tilgang', [bryter({ p: c.pin }, 'p', 'Krev PIN for å åpne', function () { ny('pin', !c.pin); }), h('p', { 'class': 'svak', text: 'Å låse opp en dør eller åpne en port krever alltid PIN, også når dette er av.' })]),
+      boks('Velgeren', [chips(c.chooser, [['delt', 'Delt skjerm'], ['eget', 'Som utseendet']], function (v) { ny('chooser', v); }), h('p', { 'class': 'svak', text: 'Delt skjerm viser dashbordene side om side, med klokka i midten. Er både Familien, Styring og Hjemmesentral på, brukes alltid delt skjerm.' })]),
+      boks('Rommene', !funn ? [h('p', { 'class': 'svak', text: 'Ser etter rom og ting …' })] : [h('p', { 'class': 'svak', text: c.mode === 'auto' ? 'Trykk på et rom for å velge hva som vises. Nye ting i Home Assistant kommer med av seg selv.' : 'Trykk på et rom for å velge hva som vises. Nye ting i Home Assistant må dere slå på selv.' })].concat(romliste()).concat(losgjengere()).concat([h('div', { 'class': 'rad' }, [knapp('Se på nytt', function () { funn = null; T.tegn(); }), knapp('Sett opp på nytt', function () { steg = 1; funn = null; T.tegn(); })])])),
+      boks('Kameraer', [bryter({ p: c.camera }, 'p', 'Vis kameraer', function () { ny('camera', !c.camera); }), h('p', { 'class': 'svak', text: 'Bildene vises bare på skjermer som er logget inn i Home Assistant, aldri på en tavle som er åpen uten innlogging.' })].concat(!c.camera || !funn ? [] : funn.cameras.length ? funn.cameras.map(function (x) { var y = { id: x.id, name: x.name, take: true, kind: 'kamera', why: '' }; return velgting(y, function () { T.tegn(); }); }) : [h('p', { text: 'Fant ingen kameraer i Home Assistant.' })])),
+      boks('Forsiden og menyen', [h('p', { 'class': 'ledetekst', text: 'Nederst til høyre på forsiden' }), chips(c.corner, [['avtaler', 'Avtaler'], ['kamera', 'Kamera']], function (v) { ny('corner', v); }), h('p', { 'class': 'ledetekst', text: 'Sider i menyen' })].concat(SIDENE.map(function (s) { var paa = c.pages_off.indexOf(s[0]) < 0; return bryter({ p: paa }, 'p', s[1], function () { ny('pages_off', paa ? c.pages_off.concat([s[0]]) : uten(c.pages_off, s[0])); }); })).concat([h('p', { 'class': 'svak', text: 'En side vises bare når den har noe å vise.' })])),
+      boks('Strøm', [maaler('power', 'Forbruk nå'), maaler('energy', 'Forbruk i dag'), h('p', { 'class': 'svak', text: 'Har dere satt opp Energi i Home Assistant, finner tavla målerne selv.' })])]);
+  }
+
   // ---------- kalendere ----------
   var LES = 'https://github.com/chrisdrag87/familie-oppdrag/blob/main/docs/', abo = null;
   function veiledning(nb, en) { return LES + (/^(nb|da)$/.test(window.FOSprak.lang) ? nb : 'en/' + en); }
@@ -611,10 +690,11 @@ gledeBoks()]);
   function side(t) {
     T = t; h = T.h; st = T.st();
     if (!nokkel || !data) { return pinSide(); }
+    if (onsket) { del = onsket; onsket = null; }
     if (del === null) { del = data.guide.hidden || data.waiting.length ? 'godkjenn' : 'start'; }
     var antall = { godkjenn: data.waiting.length, ferie: data.schools.filter(function (x) { return x.offer.length; }).length };
-    var inn = { start: startDel, kalender: kalenderDel, godkjenn: godkjennDel, oppdrag: oppdragDel, ferie: ferieDel, husk: huskDel, planer: function () { return window.PLAN.del(send, boks); }, ute: uteDel, turer: turerDel, familien: familieDel, bilder: bilderDel, styring: styringDel, utseende: utseendeDel }[del]();
+    var inn = { start: startDel, kalender: kalenderDel, godkjenn: godkjennDel, oppdrag: oppdragDel, ferie: ferieDel, husk: huskDel, planer: function () { return window.PLAN.del(send, boks); }, ute: uteDel, turer: turerDel, familien: familieDel, bilder: bilderDel, styring: styringDel, sentral: sentralDel, utseende: utseendeDel }[del]();
     return h('div', { 'class': 'side flate2 foreldre' }, [h('nav', null, DELER.filter(function (d) { return d[0] !== 'start' || !data.guide.hidden || del === 'start'; }).map(function (d) { return h('button', { 'class': del === d[0] ? 'paa' : '', onclick: function () { del = d[0]; bekreft = null; sist = Date.now(); T.tegn(); } }, [d[1], antall[d[0]] ? h('span', { 'class': 'antall', text: String(antall[d[0]]) }) : null]); }).concat([h('button', { 'class': 'laas', onclick: function () { las(); T.tegn(); }, text: 'Lås' })])), h('div', { 'class': 'innhold', 'data-del': del }, inn)]);
   }
-  return { side: side, las: las };
+  return { side: side, las: las, vis: function (n) { onsket = n; } };
 })();

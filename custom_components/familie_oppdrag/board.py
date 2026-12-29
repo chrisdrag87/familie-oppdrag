@@ -7,7 +7,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import groceries, recipes, rooms, stay, trips
+from . import central, groceries, recipes, rooms, stay, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
@@ -137,11 +137,12 @@ class Board:
         self.cook: dict[str, Any] = {"on": False, "lead": 10, "sent": None, "again": None, **data.get("cook", {})}  # varsel til den som lager mat
         self.house: list[dict[str, Any]] = list(data.get("house", []))  # det huset følger med på
         self.control: dict[str, Any] = {**rooms.SETTINGS, **data.get("control", {})}  # Velgeren og Styring
+        self.central: dict[str, Any] = {**central.SETTINGS, **data.get("central", {})}  # Hjemmesentral, for de voksne
         self.plans: list[dict[str, Any]] = list(data.get("plans", []))  # ukeplaner fra skolen. Sidene ligger som bilder ved siden av
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans", "control")}
+        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans", "control", "central")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -807,7 +808,7 @@ class Board:
             "free": [f for f in self.free if f["last"] >= today.isoformat()],
             "theme": self.theme,
             "show": self.show,
-            "control": {"on": self.control["on"], "back": self.control["back"]},
+            "control": {"on": self.control["on"], "back": self.control["back"]}, "central": {k: self.central[k] for k in ("on", "pin", "camera", "chooser")},
         }
 
     # ---------- holdeplasser og avfall ----------

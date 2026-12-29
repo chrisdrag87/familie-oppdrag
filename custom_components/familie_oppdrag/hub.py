@@ -29,7 +29,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, transport, trips, waste
+from . import central, cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -75,6 +75,7 @@ class Hub:
         media = dict(hass.config.media_dirs)
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
         self._sent = 0.0
+        self._started = dt_util.now()
         self._left = dt_util.now()  # sist det ble sett etter hvem som må gå
         self._watching: Callable[[], None] | None = None  # det i huset det følges med på
         self._signed: dict[str, tuple[float, str]] = {}  # adressene til bildene av oppdrag
@@ -839,7 +840,7 @@ class Hub:
             for x in await self._waste(now.date(), 90):
                 ahead.setdefault(x["kind"] if x["kind"] != "annet" else x["name"], x)
             out["voksen"] = {
-                "control": self._control_settings(),
+                "control": self._control_settings(), "central": self._central_settings(),
                 "school": "skoleruta" if (self.hass.config.country or "NO") == "NO" else "openholidays" if self.hass.config.country in school.OPEN else None, "stops": self.board.stops, "address": self.address(),
                 "waste": {"address": self.board.waste["address"], "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
                           "kinds": [{"id": k, "name": v[0], "color": self.board.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)], "lookup": (self.hass.config.country or "NO") == "NO",
@@ -870,15 +871,16 @@ class Hub:
                         "temperature": value(getattr(a, "temperature_entity_id", None)), "humidity": value(getattr(a, "humidity_entity_id", None))})
         return out
 
-    def _things(self, domains: tuple[str, ...]) -> list[dict[str, Any]]:
-        """Det som ligger i et område. Det som er skjult i Home Assistant, og det tekniske, tas aldri med."""
+    def _things(self, domains: tuple[str, ...], loose: bool = False, technical: bool = False) -> list[dict[str, Any]]:
+        """Det som ligger i et område. Det som er skjult i Home Assistant, og det tekniske, tas aldri med. loose: bare det som mangler område. technical: bare det tekniske."""
         devices, out = dr.async_get(self.hass), []
         for e in er.async_get(self.hass).entities.values():
-            if e.domain not in domains or e.hidden_by or e.disabled_by or e.entity_category or not (state := self.hass.states.get(e.entity_id)):
+            if e.domain not in domains or e.hidden_by or e.disabled_by or e.platform == DOMAIN or bool(e.entity_category) != technical or not (state := self.hass.states.get(e.entity_id)):
                 continue
             device = devices.async_get(e.device_id) if e.device_id else None
-            if area := e.area_id or (device.area_id if device else None):
-                out.append({"id": e.entity_id, "domain": e.domain, "area": area, "name": state.name, "state": state.state, "attributes": state.attributes})
+            area = e.area_id or (device.area_id if device else None)
+            if bool(area) != loose:
+                out.append({"id": e.entity_id, "domain": e.domain, "area": area, "name": state.name, "state": state.state, "attributes": state.attributes, "device": e.device_id, "changed": state.last_changed})
         return out
 
     def _limits(self) -> dict[str, Any]:
@@ -893,7 +895,10 @@ class Hub:
 
     async def control_act(self, body: dict[str, Any], adult: bool = False) -> None:
         """Ett trykk på Styring. rooms.plan avgjør hva som er lov."""
-        for domain, service, data, ids in rooms.plan(self.control_view(), body, adult):
+        await self._do(rooms.plan(self.control_view(), body, adult))
+
+    async def _do(self, steps: list[tuple[str, str, dict[str, Any], list[str]]]) -> None:
+        for domain, service, data, ids in steps:
             try:
                 async with asyncio.timeout(15):
                     await self.hass.services.async_call(domain, service, {**data, "entity_id": ids}, blocking=True)
@@ -902,6 +907,106 @@ class Hub:
             except Exception as err:  # noqa: BLE001 - integrasjonene bak kan svikte på alle måter
                 _LOGGER.warning("%s.%s virket ikke for %s: %s", domain, service, ids, err)
                 raise EngineError("ikke_kontakt", f"Får ikke kontakt med {self.name(ids[0])} nå.") from err
+
+    # ---------- hjemmesentral ----------
+    def _cameras(self) -> list[dict[str, str]]:
+        """Kameraer kan være med uten område. Det som er skjult i Home Assistant, vises ikke."""
+        c = self.board.central
+        found = {x["id"]: x["name"] for loose in (False, True) for x in self._things(("camera",), loose)}
+        off = set(c["hidden"]) if c["mode"] == "auto" else set(found) - set(c["shown"])
+        return [{"id": i, "name": n} for i, n in sorted(found.items(), key=lambda x: x[1].casefold()) if i not in off]
+
+    def _central_rooms(self) -> dict[str, Any]:
+        if not self.board.central["on"]:
+            raise EngineError("av", "Hjemmesentral er slått av. En voksen slår den på under Foreldre.")
+        return central.view(self._areas(), self._things(central.DOMAINS), self.board.central, self._limits())
+
+    async def central_view(self, known: bool) -> dict[str, Any]:
+        """known: skjermen er logget inn i Home Assistant. Bare da får den se kameraene."""
+        c, areas, things = self.board.central, self._areas(), self._things(central.DOMAINS)
+        out = self._central_rooms()
+        names = {a["id"]: a["name"] for a in areas if a["id"] not in c["rooms_off"]}
+        want = central.chosen(areas, things, c)
+        both = [*self._things(("sensor", "binary_sensor"), technical=True), *self._things(("sensor", "binary_sensor"))]
+        cams = self._cameras() if c["camera"] else []
+        return {**out, "events": central.events([e for e in things if e["id"] in want and e["area"] in names], names, dt_util.now(), self._started), "batteries": central.low_batteries([e for e in both if e["area"] in names]), "power": await self._power(),
+                "cameras": cams if known else [], "camera_login": bool(cams) and not known, "pages_off": c["pages_off"], "corner": c["corner"]}
+
+    async def _grid(self) -> dict[str, str]:
+        """Målerne som er valgt i Energi i Home Assistant."""
+        try:
+            from homeassistant.components.energy.data import async_get_manager
+            data = (await async_get_manager(self.hass)).data or {}
+        except Exception:  # noqa: BLE001 - Energi er ikke satt opp, eller er bygget om
+            return {}
+        for s in data.get("energy_sources", []):
+            if s.get("type") == "grid":
+                flow = s.get("flow_from") or [{}]
+                found = {"energy": s.get("stat_energy_from") or flow[0].get("stat_energy_from"), "power": s.get("stat_rate") or (s.get("power_config") or {}).get("stat_rate") or next((p.get("stat_rate") for p in s.get("power") or []), None)}
+                return {k: v for k, v in found.items() if v and self.hass.states.get(v)}
+        return {}
+
+    async def _power(self) -> dict[str, Any] | None:
+        """Forbruket nå, i dag og for hvert kvarter de siste tolv timene. Bare når huset måler strøm."""
+        c, grid = self.board.central, await self._cached("central-grid", 600, self._grid)
+        power, energy = (grid.get(k) if c[k] is None else c[k] for k in ("power", "energy"))
+        state = self.hass.states.get(power) if power else None
+        watt = rooms._number(state.state) if state else None
+        if watt is not None and state.attributes.get("unit_of_measurement") == "kW":
+            watt *= 1000
+
+        async def past() -> dict[str, Any]:
+            try:
+                from homeassistant.components.recorder import get_instance
+                from homeassistant.components.recorder.statistics import statistics_during_period
+                now, midnight, points, today = dt_util.utcnow(), dt_util.as_utc(dt_util.start_of_local_day()), [], None
+                job = get_instance(self.hass).async_add_executor_job
+                if power:
+                    res = await job(statistics_during_period, self.hass, now - timedelta(hours=12), None, {power}, "5minute", {"power": "W"}, {"mean"})
+                    points = [(dt_util.utc_from_timestamp(x["start"]), x["mean"]) for x in res.get(power, []) if x.get("mean") is not None]
+                if energy:
+                    res = await job(statistics_during_period, self.hass, midnight, None, {energy}, "5minute", {"energy": "kWh"}, {"change"})
+                    today = sum(x["change"] or 0 for x in res.get(energy, []) if x.get("change") is not None) if res.get(energy) else None
+                return {"bars": central.bars(points, now), "today": None if today is None else round(today, 1)}
+            except Exception as err:  # noqa: BLE001 - historikken er slått av, eller er bygget om
+                _LOGGER.debug("Fant ikke strømhistorikken: %s", err)
+                return {"bars": [], "today": None}
+        if not power and not energy:
+            return None
+        old = await self._cached(f"central-power-{power}-{energy}", 300, past)
+        return {"now": None if watt is None else round(watt), **old}
+
+    async def central_act(self, body: dict[str, Any], adult: bool = False) -> None:
+        await self._do(central.plan(self._central_rooms(), body, adult))
+
+    async def camera(self, ident: str) -> bytes | None:
+        """Ett bilde fra et kamera som er med. api.py slipper bare inn de som er logget inn."""
+        c = self.board.central
+        if not c["on"] or not c["camera"] or not any(x["id"] == ident for x in self._cameras()):
+            return None
+        from homeassistant.components.camera import async_get_image
+        try:
+            async with asyncio.timeout(12):
+                return (await async_get_image(self.hass, ident, timeout=10)).content
+        except Exception as err:  # noqa: BLE001 - kameraet kan svikte på alle måter
+            _LOGGER.debug("Ikke noe bilde fra %s: %s", ident, err)
+            return None
+
+    def _central_settings(self) -> dict[str, Any]:
+        def meters(kind: str) -> list[dict[str, str]]:
+            registry = er.async_get(self.hass)
+            return sorted(({"id": s.entity_id, "name": s.name} for s in self.hass.states.async_all("sensor") if s.attributes.get("device_class") == kind and not ((e := registry.async_get(s.entity_id)) and e.hidden_by)), key=lambda x: x["name"].casefold())
+        return {**self.board.central, "meters": {"power": meters("power"), "energy": meters("energy")}}
+
+    def central_find(self) -> dict[str, Any]:
+        """Alt som kan være med, rom for rom, og det som mangler område i Home Assistant."""
+        areas, things = self._areas(), self._things(central.DOMAINS)
+        cams = {x["id"] for x in things if x["domain"] == "camera"}
+        loose = self._things(central.DOMAINS, loose=True)
+        found = [x for x in central.judge(areas, things, live=False) if x["kind"] != "kamera"]
+        return {"areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "things": [x for x in found if x["area"] == a["id"]]} for a in areas],
+                "cameras": [{"id": x["id"], "name": x["name"]} for x in [*(e for e in things if e["id"] in cams), *(e for e in loose if e["domain"] == "camera")]],
+                "loose": [{"id": x["id"], "name": x["name"], "kind": x["kind"]} for x in central.judge([], loose, live=False) if x["take"] and x["kind"] not in ("kamera", "maaling")][:100]}
 
     def _control_settings(self) -> dict[str, Any]:
         switches: dict[str, list[dict[str, str]]] = {}
@@ -1649,6 +1754,16 @@ class Hub:
             return None
         if name == "styring":
             return await self.control_act(b, adult=True)
+        if name == "sentral":
+            return await self.central_act(b, adult=True)
+        if name == "central/find":
+            return self.central_find()
+        if name == "central":
+            async with self._lock:
+                known = {s.entity_id for s in self.hass.states.async_all()}
+                board.central = central.settings(board.central, b, [a["id"] for a in self._areas()], known)
+                await self.save()
+            return None
         if name == "control":
             async with self._lock:
                 board.control = rooms.settings(board.control, b, [a["id"] for a in self._areas()], [s["id"] for s in self._things(("switch",))])

@@ -367,7 +367,7 @@ def house_things() -> tuple[list[dict], list[dict]]:
         return {"id": ident, "domain": ident.split(".")[0], "area": area, "name": name, "state": state, "attributes": a}
     things = [
         x("light.soverom_tak", "soverom", "Taklys", "off", **dim), x("light.soverom_natt", "soverom", "Nattbord", "off", **dim), x("light.alex_tak", "alex", "Taklys", "off", **dim), x("light.alex_pult", "alex", "Pult", "on", brightness=102, **dim),
-        x("light.sam_tak", "sam", "Taklys", "off", **dim), x("light.stue_tak", "stue", "Taklys", "on", brightness=204, **dim), x("light.stue_vegg", "stue", "Vegglampe", "on", brightness=115, **dim), x("light.stue_hylle", "stue", "Hylle", "on", **onoff),
+        x("light.sam_tak", "sam", "Taklys", "off", **dim), x("light.stue_tak", "stue", "Taklys", "on", brightness=204, **dim), x("light.stue_vegg", "stue", "Vegglampe", "on", brightness=115, supported_color_modes=["color_temp", "xy"], min_color_temp_kelvin=2000, max_color_temp_kelvin=6500, color_temp_kelvin=2700, rgb_color=(255, 176, 96)), x("light.stue_hylle", "stue", "Hylle", "on", **onoff),
         x("light.kjokken_tak", "kjokken", "Taklys", "on", brightness=153, **dim), x("light.kjokken_benk", "kjokken", "Benk", "on", brightness=153, **dim), x("light.kjokken_vindu", "kjokken", "Vindu", "off", **onoff), x("light.gang", "gang", "Taklys", "off", **dim),
         x("light.bad", "bad", "Speil", "on", **onoff), x("light.hage", "hage", "Hagelys", "on", **onoff), x("light.port", "hage", "Inngang", "off", **onoff),
         x("climate.stue", "stue", "Varmepumpe", "heat", temperature=22, current_temperature=21.5, min_temp=10, max_temp=30, target_temp_step=.5, hvac_action="heating"), x("climate.bad", "bad", "Gulvvarme", "heat", temperature=24, current_temperature=24, min_temp=5, max_temp=30, hvac_action="idle"),
@@ -376,3 +376,26 @@ def house_things() -> tuple[list[dict], list[dict]]:
         x("lock.stue", "stue", "Terrassedør", "locked"), x("lock.gang", "gang", "Ytterdør", "locked"), x("cover.garasje", "hage", "Garasjeport", "closed", device_class="garage"), x("cover.soverom", "soverom", "Rullegardin", "open", device_class="shutter"),
         x("binary_sensor.sam", "sam", "Vindu", "on", device_class="window"), x("switch.kaffe", "kjokken", "Kaffetrakter", "off"), x("switch.lader", "gang", "Lader", "off")]
     return areas, things
+
+
+def adult_things() -> tuple[list[dict], list[dict], list[dict]]:
+    """Resten av huset, som bare Hjemmesentral bruker: følere, brytere, kameraer, og det som ikke hører hjemme på et dashbord."""
+    def x(ident, area, name, state, kind=None, device=None, **a):
+        return {"id": ident, "domain": ident.split(".")[0], "area": area, "name": name, "state": state, "attributes": {"device_class": kind, **a}, "device": device}
+    more = [x("sensor.co2", "stue", "CO2", "612", "carbon_dioxide"), x("binary_sensor.stue_bev", "stue", "Bevegelse", "on", "motion"), x("binary_sensor.gang_bev", "gang", "Bevegelse", "off", "motion"), x("binary_sensor.stue_royk", "stue", "Røykvarsler", "off", "smoke"),
+            x("binary_sensor.gang_royk", "gang", "Røykvarsler", "off", "smoke"), x("binary_sensor.vann", "bad", "Vannsensor", "off", "moisture"), x("sensor.kjoleskap", "kjokken", "Kjøleskap temperatur", "4.1", "temperature"), x("sensor.stue_temp", "stue", "Temperatur", "21.4", "temperature", "d1"),
+            x("light.ruter", "gang", "Ruter status LED", "on", supported_color_modes=["onoff"]), x("light.stue_alle", "stue", "Alle lys i stua", "on", entity_id=["light.stue_tak", "light.stue_vegg", "light.stue_hylle"], supported_color_modes=["brightness"], brightness=150),
+            x("media_player.tv", "stue", "TV", "on", "tv", supported_features=1 | 4), x("light.borte", "soverom", "Leselampe", "unavailable", supported_color_modes=["brightness"]), x("binary_sensor.bod", "hage", "Boddør", "on", "door")]
+    loose = [x("light.ny", None, "Ny lampe", "off", supported_color_modes=["brightness"]), x("lock.bod", None, "Hengelås bod", "locked")]
+    technical = [x("sensor.dor_batteri", "gang", "Dørsensor batteri", "9", "battery", "d9"), x("sensor.vindu_batteri", "sam", "Vindu batteri", "84", "battery", "d8")]
+    return more, loose, technical
+
+
+CAMERAS = [("camera.inngang", "Inngang"), ("camera.hage", "Hagen")]
+
+
+def camera_picture(n: int) -> str:
+    """Et oppdiktet kamerabilde."""
+    night = ("#1d2b3f", "#33475f", "#e8eef4") if n else ("#24364d", "#3d5570", "#dfe8ef")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><rect width="640" height="360" fill="{night[0]}"/><circle cx="{520 - n * 380}" cy="70" r="26" fill="#f4efda"/><path d="M0 190L120 110L250 190L380 90L520 190L640 130V360H0z" fill="{night[1]}"/><path d="M0 230Q320 200 640 236V360H0z" fill="{night[2]}"/>'
+            f'<rect x="{250 + n * 120}" y="140" width="130" height="110" fill="#7c3328"/><path d="M{238 + n * 120} 146l77-52 77 52z" fill="#dfe8ef"/><rect x="{276 + n * 120}" y="176" width="30" height="30" fill="#ffe08a"/><rect x="{330 + n * 120}" y="184" width="32" height="66" fill="#33211c"/></svg>')

@@ -2,7 +2,7 @@
    Skrevet for Safari 12. Alt som kan trykkes på, har data-gjor. Alt som kan dras, har data-dra. */
 window.STYRING = (function () {
   'use strict';
-  var T, h, D = window.DRAKT || {}, modus = 'familien', fane = 'rom', rom = null, d = null, sett = '', feil = '', drar = null, vent = {}, kilde = 'bytt', aapnet = 0, foreslatt = null, pin = null, hentet = 0, sisteStart = 0, rotEl = null;
+  var T, h, D = window.DRAKT || {}, modus = 'familien', fane = 'rom', rom = null, d = null, sett = '', feil = '', drar = null, vent = {}, kilde = 'bytt', aapnet = 0, foreslatt = null, pin = null, hentet = 0, sisteStart = 0, rotEl = null, lager = {}, nokkel = null, F = window.SENTRAL;
   var IK = {
     bytt: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', rom: '<path d="M3 11l9-7 9 7v9H3zM12 4v16M3 13h18"/>', lys: '<path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM9.500 20.500h5"/>',
     varme: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>', musikk: '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', dorer: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
@@ -221,9 +221,9 @@ window.STYRING = (function () {
   function romAvKnapp(r) { return r.lights.length ? knapp('Slå av lyset', 'rom_av', r.id, 'avk', 'av') : ''; }
   function kl(k) { return '<div class="klokke ' + (k || '') + '" id="klokke">' + E(klokke()) + '</div>'; }
   function lysPa() { return t(d.on ? antall(d.on) : 'Alle lys er av'); }
-  function har(n) { return d && d.rooms.some(function (r) { return r[n].length; }); }
+  function harNoe(n) { return d && d.rooms.some(function (r) { return r[n].length; }); }
   function faner() {
-    return '<div class="faner sfan" role="tablist">' + FANER.filter(function (f) { return !f[2] || har(f[2]); }).map(function (f) { return '<button role="tab" aria-selected="' + (fane === f[0]) + '" class="' + (fane === f[0] ? 'paa' : '') + '"' + gjor('fane', f[0]) + '>' + (D.ikoner ? ik(f[0]) : '') + '<span class="fnavn">' + t(f[1]) + '</span></button>'; }).join('') + '<button class="byttk"' + gjor('velger') + '>' + ik('bytt') + '<span class="fnavn">' + t('Bytt') + '</span></button></div>';
+    return '<div class="faner sfan" role="tablist">' + FANER.filter(function (f) { return !f[2] || harNoe(f[2]); }).map(function (f) { return '<button role="tab" aria-selected="' + (fane === f[0]) + '" class="' + (fane === f[0] ? 'paa' : '') + '"' + gjor('fane', f[0]) + '>' + (D.ikoner ? ik(f[0]) : '') + '<span class="fnavn">' + t(f[1]) + '</span></button>'; }).join('') + '<button class="byttk"' + gjor('velger') + '>' + ik('bytt') + '<span class="fnavn">' + t('Bytt') + '</span></button></div>';
   }
 
   // ---------- de fem utseendene ----------
@@ -356,31 +356,48 @@ window.STYRING = (function () {
   }
 
   // ---------- Velgeren ----------
-  function sist(v) { try { if (v) { localStorage.setItem('fo-sist', v); } return localStorage.getItem('fo-sist') === 'styring' ? 'styring' : 'familien'; } catch (e) { return 'familien'; } }
+  function sist(v) { try { if (v) { localStorage.setItem('fo-sist', v); } v = localStorage.getItem('fo-sist'); return har(v) ? v : 'familien'; } catch (e) { return 'familien'; } }
+  // Styring og Hjemmesentral slås på for familien. Hjemmesentral kan i tillegg slås av på én skjerm
+  function skjermAv() { try { return localStorage.getItem('fo-sentral') === 'av'; } catch (e) { return false; } }
+  function har(v) { var st = T.st(); return v === 'familien' || (v === 'styring' ? st.control.on : v === 'sentral' ? !!(st.central && st.central.on) && !skjermAv() : false); }
+  function valgene() { return ['sentral', 'familien', 'styring'].filter(har); }
+  function laast() { return har('sentral') && T.st().central.pin && !nokkel; }
+  function kart() { return modus === 'sentral' || (modus === 'velger' && har('sentral') && !laast()) ? 'sentral' : 'styring'; }
+  function delt() { var n = valgene(); return har('sentral') && (n.length > 2 || T.st().central.chooser === 'delt'); }
   // Hvilken passer nå, og hvorfor
   function forslag() {
     var n = T.naa(), i = T.iso(n), st = T.st(), k = n.getHours(), a = T.videre(i, true).filter(function (e) { return !e.all_day && !e.private && Date.parse(e.start) > n; })[0], m = a && Math.round((Date.parse(a.start) - n) / 60000), mid = st.dinners[i], mt = T.middagstid(i) * 60 - k * 60 - n.getMinutes(), husk = (st.pack[T.iso(T.pluss(n, 1))] || []).filter(function (x) { return !x.done; }), hilsen = k < 5 ? 'God natt' : k < 10 ? 'God morgen' : k < 18 ? 'God dag' : 'God kveld', plan, v = null;
     plan = a ? a.title + (m < 60 ? ' om ' + m + (m === 1 ? ' minutt' : ' minutter') : ' kl. ' + T.kl(a.start)) : 'Ingen flere planer i dag';
-    if (kilde === 'bytt') { v = foreslatt === 'familien' ? 'styring' : 'familien'; }  // den dere ikke kom fra
+    if (kilde === 'bytt') { v = foreslatt === 'familien' ? (har('sentral') ? 'sentral' : 'styring') : 'familien'; }  // den dere ikke kom fra
     else if (a && m <= 90) { v = 'familien'; } else if (k >= 6 && k < 9) { v = 'familien'; }
     else if (mid && mid.name && mt > 0 && mt <= 90) { v = 'familien'; plan = mid.name + ' kl. ' + T.middagTid(i); }
     else if (k >= 19 && k < 22 && husk.length) { v = 'familien'; plan = 'Husk til i morgen: ' + husk[0].text; }
-    return { v: v || sist(), plan: plan, hilsen: hilsen };
+    return { v: v || sist(), plan: plan, hilsen: hilsen, husk: k >= 15 && husk.length && plan.indexOf('Husk') !== 0 ? 'Husk til i morgen: ' + husk[0].text : '' };
   }
   function valg(hvem, v, foran, k, etter) {
+    if (hvem === 'styring' && !har('styring')) { hvem = 'sentral'; }
     var stor = v.v === hvem, igjen = nedtelling(), teller = stor && igjen !== null;
-    return '<button class="' + k + ' ' + (stor ? 'stor1' : 'liten1x') + ' til-' + hvem + '"' + gjor('velg', hvem) + '>' + foran + '<span class="vtekst"><b>' + t(hvem === 'familien' ? 'Familien' : 'Styring') + '</b><span>' + (hvem === 'familien' ? t(v.plan) : d ? lysPa() : t(feil || 'Lys, varme og musikk')) + '</span>' + (hvem === 'styring' && inne() ? '<small>' + inne() + '</small>' : '') + '</span>' + (etter || '') +
+    return '<button class="' + k + ' ' + (stor ? 'stor1' : 'liten1x') + ' til-' + hvem + '"' + gjor('velg', hvem) + '>' + foran + '<span class="vtekst"><b>' + t(hvem === 'familien' ? 'Familien' : hvem === 'styring' ? 'Styring' : 'Hjemmesentral') + '</b><span>' + (hvem === 'familien' ? t(v.plan) : hvem === 'sentral' && laast() ? t('Krever PIN') : d ? lysPa() : t(feil || 'Lys, varme og musikk')) + '</span>' + (hvem !== 'familien' && inne() ? '<small>' + inne() + '</small>' : '') + '</span>' + (etter || '') +
       (teller ? '<span class="vned"><em class="ned"><i style="-webkit-animation-duration:10s;animation-duration:10s;-webkit-animation-delay:-' + (10 - igjen) + 's;animation-delay:-' + (10 - igjen) + 's"></i></em><small class="igjen">' + t(nedtekst(igjen)) + '</small></span>' : '') + '</button>';
   }
   function nedtekst(n) { n = Math.max(1, Math.ceil(n)); return 'Åpner om ' + n + (n === 1 ? ' sekund' : ' sekunder'); }
   // Teller bare når noen nettopp kom bort til skjermen. Står Velgeren og venter på noen, blir den stående
   function nedtelling() { return kilde === 'kom' ? Math.max(0, 10 - (Date.now() - aapnet) / 1000) : null; }
-  function visVelger(hvorfor) { foreslatt = modus === 'velger' ? foreslatt : modus; kilde = hvorfor; modus = 'velger'; aapnet = Date.now(); rom = null; fane = 'rom'; sett = ''; hentStyring(); T.tegn(); }
-  function velg(hvem) { modus = hvem; sist(hvem); rom = null; fane = 'rom'; sett = ''; if (hvem === 'styring') { hentStyring(); } T.tegn(); }
+  function visVelger(hvorfor) { nokkel = null; if (F.opptatt()) { return; } foreslatt = modus === 'velger' ? foreslatt : modus; kilde = hvorfor; modus = 'velger'; aapnet = Date.now(); rom = null; fane = 'rom'; sett = ''; d = lager[kart()] || null; hentStyring(); T.tegn(); }
+  function velg(hvem) {
+    if (hvem === 'sentral' && laast()) { apneSentral(); return; }
+    if (hvem === 'sentral') { F.forfra(); }
+    modus = hvem; sist(hvem); rom = null; fane = 'rom'; sett = ''; if (hvem !== 'familien') { d = lager[kart()] || null; hentStyring(); } T.tegn(); }
+  function apneSentral() { pinArk('Åpne Hjemmesentral', function (n) { T.lukk(); nokkel = n; velg('sentral'); return Promise.resolve(); }); }
 
   // ---------- tegn ----------
   function tegn(rot) {
-    if (drar) { return; }
+    if (drar || F.opptatt()) { return; }
+    if (modus === 'sentral' || (modus === 'velger' && delt())) {
+      rotEl = rot; rom = null; if (rot.firstChild && (!rot.firstChild.classList || !rot.firstChild.classList.contains('sen'))) { rot.innerHTML = ''; }
+      if (modus === 'sentral') { F.tegn(rot, feil); } else { F.velger(rot, forslag(), valgene(), nedtelling(), T.forside, d && !laast() ? styringBilde : null); }
+      return;
+    }
     var gammel = rot.querySelector('.side'), rull = gammel ? gammel.scrollTop : 0, her = modus + fane + rom, e, r = romAv(rom), inn;
     if (rom && !r && d) { rom = null; }
     rotEl = rot; rot.innerHTML = ''; maaner = 0;
@@ -391,6 +408,8 @@ window.STYRING = (function () {
     if (sett === her && (gammel = e.querySelector('.side'))) { gammel.scrollTop = rull; }
     sett = her;
   }
+
+  function styringBilde() { var e = h('div', { 'class': 'app sty' }); e.innerHTML = '<div class="side ' + { huset: 'huset', kjoleskapet: 'kjol', fargene: '', dognet: 'dhus', linja: '' }[T.drakt] + ' s-hus">' + UT[T.drakt].hus() + '</div>'; return e; }
 
   // ---------- samtale med Home Assistant ----------
   // Det som nettopp er trykket på, holdes i noen sekunder. Lysene bruker litt tid på å svare
@@ -405,18 +424,26 @@ window.STYRING = (function () {
     return ny;
   }
   function regn(r) { var l = r.lights.filter(function (x) { return x.on && x.ok; }); r.on = l.length; r.pct = l.length ? Math.round(l.reduce(function (a, x) { return a + x.pct; }, 0) / l.length) : 0; }
-  function ta(j) { var ny = hold(j), likt = JSON.stringify(ny) === JSON.stringify(d); d = ny; feil = ''; if (!likt && aktiv() && !drar && !T.arkOppe()) { T.tegn(); } }
-  function hentStyring() { hentet = Date.now(); T.call('styring').then(ta, function (e) { var ny = e.name === 'TypeError' ? 'Får ikke kontakt med Home Assistant. Prøver igjen.' : e.message; if (ny !== feil) { feil = ny; if (!d && aktiv()) { T.tegn(); } else if (aktiv()) { T.si(ny, true); } } }); }
+  // Forbruket endrer seg hele tiden, og skal ikke tegne hele siden på nytt
+  function kjerne(x) { return x && x.power ? JSON.stringify(x, function (k, v) { return k === 'now' && this === x.power ? 0 : v; }) : JSON.stringify(x); }
+  function ta(j, fra) {
+    if (fra && fra !== kart()) { lager[fra] = j; return; }
+    var ny = hold(j), likt = kjerne(ny) === kjerne(d); if (likt && ny.power && d.power && ny.power.now !== d.power.now) { F.strom(ny.power.now); }
+    d = lager[kart()] = ny; feil = ''; if (!likt && aktiv() && !drar && !T.arkOppe()) { T.tegn(); } }
+  function hentStyring() { hentet = Date.now(); if (modus === 'sentral' && laast()) { visVelger('ro'); return; } var fra = kart(); T.call(fra, null, fra === 'sentral' ? nokkel : null).then(function (j) { ta(j, fra); }, function (e) { if (e.kode === 'sentral_pin') { nokkel = null; if (modus === 'sentral') { visVelger('ro'); } return; } var ny = e.name === 'TypeError' ? 'Får ikke kontakt med Home Assistant. Prøver igjen.' : e.message; if (ny !== feil) { feil = ny; if (!d && aktiv()) { T.tegn(); } else if (aktiv()) { T.si(ny, true); } } }); }
   function endre(id, ny) { var x = finn(id), k; if (!x) { return; } for (k in ny) { x[k] = ny[k]; } vent[id] = { til: Date.now() + 4000, ny: ny }; d.rooms.forEach(regn); d.on = d.rooms.reduce(function (a, r) { return a + r.on; }, 0); }
-  function send(do_, id, v, nokkel) {
-    return T.call(nokkel ? 'voksen/styring' : 'styring', { 'do': do_, id: id, value: v }, nokkel).then(function (j) { if (!nokkel) { ta(j); } setTimeout(hentStyring, 1200); return true; }, function (e) {
+  function send(do_, id, v, voksen) {
+    var sti = modus === 'sentral' ? 'sentral' : 'styring';
+    return T.call(voksen ? 'voksen/' + sti : sti, { 'do': do_, id: id, value: v }, voksen || (sti === 'sentral' ? nokkel : null)).then(function (j) { if (!voksen) { ta(j, sti); } setTimeout(hentStyring, 1200); return true; }, function (e) {
       if (e.kode === 'pin_kreves') { tastPin(do_, id); return false; }
+      if (e.kode === 'sentral_pin') { nokkel = null; visVelger('ro'); return false; }
       vent = {}; T.si(e.name === 'TypeError' ? 'Får ikke kontakt. Prøv igjen.' : e.message, true); hentStyring(); return false;
     });
   }
 
   function utfor(do_, id, v) {
-    var x = id && finn(id), r = romAv(id);
+    if (F.utfor(do_, id)) { return; }
+    var x = id && d && finn(id), r = d && romAv(id);
     if (do_ === 'fane') { fane = id; rom = null; sett = ''; T.tegn(); return; }
     if (do_ === 'rom') { rom = id; sett = ''; T.tegn(); return; }
     if (do_ === 'velger') { visVelger('bytt'); return; }
@@ -435,19 +462,22 @@ window.STYRING = (function () {
 
   // ---------- PIN for å låse opp og åpne ----------
   function tastPin(do_, id) {
-    var x = finn(id), a = { kode: '', feil: '', travelt: false };
-    if (!x) { return; }
+    var x = finn(id); if (!x) { return; }
+    pinArk((x.kind === 'las' ? 'Lås opp ' : 'Åpne ') + x.name, function (n) { return send(do_, id, undefined, n).then(function (gikk) { T.lukk(); if (gikk) { T.si(x.kind === 'las' ? x.name + ' er låst opp.' : x.name + ' åpnes.'); } }); });
+  }
+  function pinArk(tittel, ferdig) {
+    var a = { kode: '', feil: '', travelt: false };
     pin = a;
     function ok() {
       if (a.travelt) { return; }
       a.travelt = true; mal();
-      T.call('pin', { pin: a.kode }).then(function (j) { return send(do_, id, undefined, j.token); }).then(function (gikk) { T.lukk(); if (gikk) { T.si(x.kind === 'las' ? x.name + ' er låst opp.' : x.name + ' åpnes.'); } }, function (e) { a.travelt = false; a.kode = ''; a.feil = e.message; mal(); });
+      T.call('pin', { pin: a.kode }).then(function (j) { return ferdig(j.token); }).then(null, function (e) { a.travelt = false; a.kode = ''; a.feil = e.message; mal(); });
     }
     function tast(k) { if (a.travelt) { return; } a.feil = ''; if (k === 'ok') { if (a.kode.length >= 4) { ok(); } return; } a.kode = k === 'slett' ? a.kode.slice(0, -1) : (a.kode + k).slice(0, 8); mal(); }
     function mal() { if (pin === a) { T.visArk(lag); } }
     function lag() {
       var prikker = [], i; for (i = 0; i < Math.max(4, a.kode.length); i += 1) { prikker.push(h('i', { 'class': i < a.kode.length ? 'full' : '' })); }
-      return T.bakgrunn([h('div', { 'class': 'pinark' }, [h('h2', { 'class': 'stor', text: (x.kind === 'las' ? 'Lås opp ' : 'Åpne ') + x.name }), h('p', { 'class': 'svak', text: T.st().pin === false ? 'Lag en PIN under Foreldre først.' : 'Tast PIN-koden' }), h('div', { 'class': 'prikker' + (a.feil ? ' galt' : '') }, prikker), h('p', { 'class': 'pinfeil', role: 'alert', text: a.feil }),
+      return T.bakgrunn([h('div', { 'class': 'pinark' }, [h('h2', { 'class': 'stor', text: tittel }), h('p', { 'class': 'svak', text: T.st().pin === false ? 'Lag en PIN under Foreldre først.' : 'Tast PIN-koden' }), h('div', { 'class': 'prikker' + (a.feil ? ' galt' : '') }, prikker), h('p', { 'class': 'pinfeil', role: 'alert', text: a.feil }),
         h('div', { 'class': 'taster' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'slett', '0', 'ok'].map(function (k) { return h('button', { 'class': k.length > 1 ? 'ord' + (k === 'ok' ? ' sterk' : '') : '', disabled: a.travelt || (k === 'ok' && a.kode.length < 4) || (k === 'slett' && !a.kode), onclick: function () { tast(k); }, text: k === 'slett' ? 'Slett' : k === 'ok' ? 'OK' : k }); }))]), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: function () { pin = null; T.lukk(); }, text: 'Avbryt' })])]);
     }
     mal();
@@ -464,12 +494,13 @@ window.STYRING = (function () {
   }
   function flytt(v) {
     var el = drar.el, p = v * 100, tekst, min = el.getAttribute('data-min'), verdi, tall;
-    if (min !== null) { verdi = Math.round((+min + v * (el.getAttribute('data-max') - min)) * 2) / 2; tekst = gr(verdi); } else { verdi = Math.round(p); if (drar.do_ !== 'volum' && verdi < 3) { verdi = 0; } tekst = verdi ? verdi + ' %' : T.t('Av'); }
+    if (drar.do_ === 'varme') { verdi = Math.round((+min + v * (el.getAttribute('data-max') - min)) / 50) * 50; tekst = verdi + ' K'; } else if (min !== null) { verdi = Math.round((+min + v * (el.getAttribute('data-max') - min)) * 2) / 2; tekst = gr(verdi); } else { verdi = Math.round(p); if (drar.do_ !== 'volum' && verdi < 3) { verdi = 0; } tekst = verdi ? verdi + ' %' : T.t('Av'); }
     drar.verdi = verdi;
     if (drar.slag === 'h') { el.querySelector('i').style.width = p + '%'; el.querySelector('b').style.left = p + '%'; }
     if (drar.slag === 'v') { var fyll = el.parentNode.querySelector('[data-fyll]'), over = +el.getAttribute('data-over'), nede = +el.getAttribute('data-nede'), y = verdi ? nede + (drar.boks.height - over - nede) * v : 0; fyll.style.height = y + 'px'; el.style.bottom = y + 'px'; }
     if (drar.slag === 'ring') { var c = +el.getAttribute('data-c'), r = +el.getAttribute('data-r'), b = 135 + 270 * v, g = el.previousSibling, f = g.querySelector('.fyll'); el.setAttribute('transform', 'translate(' + pkt(c, r, b) + ')'); if (f) { f.setAttribute('d', buevei(c, r, 135, Math.max(136, b))); } }
-    if (drar.do_ !== 'volum' && drar.do_ !== 'rom_nivaa') { tall = rotEl.querySelectorAll('[data-tall="' + el.getAttribute('data-id').replace(/"/g, '\\"') + '"]'); [].forEach.call(tall, function (x) { x.textContent = tekst; }); }
+    if (drar.do_ === 'varme' || drar.do_ === 'volum') { tall = rotEl.querySelector('[data-' + (drar.do_ === 'varme' ? 'ct' : 'vol') + '="' + drar.id.replace(/"/g, '\\"') + '"]'); if (tall) { tall.textContent = drar.do_ === 'volum' ? verdi + ' %' : tekst; } }
+    if (drar.do_ !== 'varme' && drar.do_ !== 'volum' && drar.do_ !== 'rom_nivaa') { tall = rotEl.querySelectorAll('[data-tall="' + el.getAttribute('data-id').replace(/"/g, '\\"') + '"]'); [].forEach.call(tall, function (x) { x.textContent = tekst; }); }
   }
   function ned(e) {
     if (!aktiv() || T.arkOppe() || (e.type === 'mousedown' && (e.button || drar))) { return; }
@@ -493,7 +524,7 @@ window.STYRING = (function () {
     if (!q.i) { flytt(regnUt(punkt(e))); }
     if (q.verdi === undefined || (q.slag !== 'h' && !q.rort)) { drar = null; if (q.slag !== 'h' && x) { slapp = Date.now(); utfor('veksle', q.id); } return; }
     drar = null; slapp = Date.now();
-    if (q.do_ === 'grader') { endre(q.id, { target: q.verdi }); } else if (q.do_ === 'volum') { endre(q.id, { volume: q.verdi }); } else if (q.do_ === 'rom_nivaa') { r = romAv(q.id); var dimbare = r.lights.some(function (l) { return l.dim && l.ok; }); r.lights.forEach(function (l) { if (l.ok && (l.dim || !dimbare || !q.verdi)) { endre(l.id, { on: q.verdi > 0, pct: l.dim ? q.verdi : q.verdi ? 100 : 0 }); } }); } else { endre(q.id, { on: q.verdi > 0, pct: q.verdi }); }
+    if (q.do_ === 'varme') { endre(q.id, { on: true, pct: x.pct || 100, ct: [x.ct[0], x.ct[1], q.verdi] }); } else if (q.do_ === 'grader') { endre(q.id, { target: q.verdi }); } else if (q.do_ === 'volum') { endre(q.id, { volume: q.verdi }); } else if (q.do_ === 'rom_nivaa') { r = romAv(q.id); var dimbare = r.lights.some(function (l) { return l.dim && l.ok; }); r.lights.forEach(function (l) { if (l.ok && (l.dim || !dimbare || !q.verdi)) { endre(l.id, { on: q.verdi > 0, pct: l.dim ? q.verdi : q.verdi ? 100 : 0 }); } }); } else { endre(q.id, { on: q.verdi > 0, pct: q.verdi }); }
     T.tegn(); send(q.do_, q.id, q.verdi);
   }
   function klikk(e) {
@@ -504,26 +535,27 @@ window.STYRING = (function () {
     utfor(el.getAttribute('data-gjor'), el.getAttribute('data-id') || undefined, el.hasAttribute('data-v') ? +el.getAttribute('data-v') : undefined);
   }
 
-  function paa() { return !!(T && T.st() && T.st().control && T.st().control.on); }
-  function aktiv() { return modus !== 'familien' && paa(); }
+  function paa() { return !!(T && T.st() && T.st().control) && valgene().length > 1; }
+  function aktiv() { return modus !== 'familien' && paa() && (modus === 'velger' || har(modus)); }
   function tikk() {
     if (!T.st()) { return; }
-    if (!paa()) { if (modus !== 'familien') { modus = 'familien'; T.tegn(); } return; }
-    if (!sisteStart) { sisteStart = Date.now(); if (T.mobil()) { if (sist() === 'styring' && !/#\w/.test(location.hash)) { velg('styring'); } } else if (!/#\w/.test(location.hash) && T.fane() === 'idag') { visVelger('kom'); } }
+    if (!paa() || (modus !== 'velger' && !har(modus))) { if (modus !== 'familien') { modus = 'familien'; T.tegn(); } return; }
+    if (!sisteStart) { sisteStart = Date.now(); if (T.mobil()) { if (sist() !== 'familien' && !/#\w/.test(location.hash)) { if (sist() === 'sentral' && laast()) { visVelger('ro'); } else { velg(sist()); } } } else if (!/#\w/.test(location.hash) && T.fane() === 'idag') { visVelger('kom'); } }
     if (document.hidden || T.hviler()) { return; }
     var n = Date.now(), st = T.st(), s;
     if (modus === 'velger') {
-      if ((s = nedtelling()) !== null) { if (s <= 0) { velg(forslag().v); return; } var g = rotEl && rotEl.querySelector('.igjen'), ny = T.t(nedtekst(s)); if (g && g.textContent !== ny) { g.textContent = ny; } }
+      if ((s = nedtelling()) !== null) { if (s <= 0) { var fv = forslag().v; if (fv === 'sentral' && laast()) { kilde = 'ro'; T.tegn(); return; } velg(fv); return; } var g = rotEl && rotEl.querySelector('.igjen'), ny = T.t(nedtekst(s)); if (g && g.textContent !== ny) { g.textContent = ny; } }
       if (n - hentet > 30000) { hentStyring(); }
       return;
     }
-    if (modus === 'styring' && n - hentet > 3000 && !drar) { hentStyring(); }
+    if ((modus === 'styring' || modus === 'sentral') && n - hentet > 3000 && !drar && !F.opptatt()) { hentStyring(); }
     if (st.control.back && !T.mobil() && !T.arkOppe() && T.fane() !== 'foreldre' && !window.TURER.aktiv() && !window.OPPSKRIFT.aktiv() && !window.PLAN.aktiv() && n - T.sist() > st.control.back * 60000) { visVelger('ro'); }
   }
 
   return {
     start: function (t0) {
       T = t0; h = T.h;
+      F.start({ E: E, t: t, gjor: gjor, gr: gr, navnPaa: navnPaa, uteNavn: uteNavn, antall: antall, lysTekst: lysTekst, finn: function (id) { return finn(id) || {}; }, GJOR: GJOR, DOR: DOR, endre: endre, send: send, laast: laast, kart: kart, nedtekst: nedtekst, d: function () { return d; }, nokkel: function () { return nokkel; }, vises: function () { return modus === 'sentral' && aktiv(); } }, T);
       ['touchstart', 'mousedown'].forEach(function (x) { document.addEventListener(x, ned, { passive: false }); });
       ['touchmove', 'mousemove'].forEach(function (x) { document.addEventListener(x, flyttes, { passive: false }); });
       ['touchend', 'mouseup'].forEach(function (x) { document.addEventListener(x, opp); });
@@ -533,9 +565,10 @@ window.STYRING = (function () {
     },
     aktiv: aktiv, tegn: tegn,
     knapp: function () { return paa() ? h('button', { 'class': 'byttk', onclick: function () { visVelger('bytt'); } }, [(function () { var s = h('span'); s.innerHTML = ik('bytt'); return s.firstChild; })(), h('span', { 'class': 'fnavn', text: 'Bytt' })]) : null; },
-    familien: function () { if (modus !== 'familien') { modus = 'familien'; sist('familien'); } },
+    skjerm: function (v) { try { if (v !== undefined) { localStorage.setItem('fo-sentral', v ? 'paa' : 'av'); } } catch (e) { /* privat vindu */ } return !skjermAv(); },
+    familien: function () { nokkel = null; if (modus !== 'familien') { modus = 'familien'; sist('familien'); } },
     /* Bildene kommer opp: når noen vekker skjermen, står Velgeren der */
-    hviler: function () { if (paa() && T.st().control.back && !T.mobil()) { foreslatt = null; modus = 'velger'; kilde = 'ro'; rom = null; fane = 'rom'; } },
+    hviler: function () { if (paa() && T.st().control.back && !T.mobil()) { foreslatt = null; nokkel = null; modus = 'velger'; d = lager[kart()] || null; kilde = 'ro'; rom = null; fane = 'rom'; } },
     vaaken: function () { if (aktiv() && modus === 'velger') { kilde = 'kom'; aapnet = Date.now(); hentStyring(); T.tegn(); } }
   };
 })();

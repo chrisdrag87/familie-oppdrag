@@ -17,6 +17,8 @@ UTE = "ute"  # alt ute er ett rom
 GONE = ("unavailable", None)  # «unknown» er noe annet: det kan styres, men sier ikke selv hvordan det står
 GATES = ("garage", "gate", "door")
 OPENINGS = {"door": "dor", "garage_door": "dor", "opening": "dor", "window": "vindu"}
+MOTION, ALARMS = ("motion", "occupancy", "presence"), {"smoke": "royk", "gas": "gass", "carbon_monoxide": "gass", "moisture": "vann"}
+NOT_AIR = re.compile(r"kjøleskap|køleskab|fryse|fridge|freezer|refrigerator|\b(cpu|gpu|soc|chip|nvme|ssd|disk)\b|prosessor|processor|vann|vand|water|gulv|floor|ovn\b|oven|steketerm|batteri|battery|enhet|enhed|device|intern", re.IGNORECASE)  # måler noe annet enn lufta i rommet
 PAUSE, VOLUME, PREVIOUS, NEXT, PLAY = 1, 4, 16, 32, 16384
 MAX = 24  # så mye av hver ting i ett rom
 
@@ -61,6 +63,19 @@ def _light(e: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
     return {"on": on, "dim": dim, "pct": 0 if not on else max(1, round(level / 2.55)) if dim and level is not None else 100}
 
 
+def _color(a: dict[str, Any]) -> dict[str, Any]:
+    """Fargen på lyset, og hva lampa kan stilles til. Brukes bare av Hjemmesentral."""
+    modes, rgb, out = a.get("supported_color_modes") or [], a.get("rgb_color"), {}
+    low, high = _number(a.get("min_color_temp_kelvin")), _number(a.get("max_color_temp_kelvin"))
+    if "color_temp" in modes and low and high and low < high:
+        out["ct"] = [round(low), round(high), round(n) if (n := _number(a.get("color_temp_kelvin"))) else None]
+    if any(m in ("hs", "rgb", "xy", "rgbw", "rgbww") for m in modes):
+        out["rgb"] = True
+    if isinstance(rgb, (list, tuple)) and len(rgb) == 3 and out:
+        out["color"] = "#" + "".join(f"{max(0, min(255, int(n))):02x}" for n in rgb)
+    return out
+
+
 def _heat(e: dict[str, Any], a: dict[str, Any], limits: dict[str, Any]) -> dict[str, Any] | None:
     target = _number(a.get("temperature"))
     low, high = max(_number(a.get("min_temp")) or limits["min"], limits["min"]), min(_number(a.get("max_temp")) or limits["max"], limits["max"])
@@ -88,7 +103,7 @@ def _door(e: dict[str, Any], a: dict[str, Any]) -> dict[str, Any] | None:
     return {"kind": OPENINGS[kind], "state": "apen" if s == "on" else "lukket"} if kind in OPENINGS else None
 
 
-def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: dict[str, Any]) -> dict[str, Any]:
+def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: dict[str, Any], more: bool = False) -> dict[str, Any]:
     """areas: id, name, floor, level, temperature, humidity. entities: id, domain, area, name, state, attributes. Skjulte og tekniske ting er alt tatt bort."""
     rooms: dict[str, dict[str, Any]] = {}
     home: dict[str, str] = {}
@@ -103,7 +118,7 @@ def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: d
         ident = UTE if out else main["id"]
         home[x["id"]] = ident
         r = rooms.setdefault(ident, {"id": ident, "name": "Ute" if out else main["name"], "out": out, "floor": None if out else main.get("floor"), "level": main.get("level"), "names": [], "measure": [], "damp": [],
-                                     "lights": [], "heat": [], "media": [], "doors": []})
+                                     "lights": [], "heat": [], "media": [], "doors": [], **({"motion": None, "co2": None, "alarms": []} if more else {})})
         r["names"].append(x["name"])
         first = x["id"] == main["id"]  # målingen i hovedrommet teller når to er slått sammen
         for key, value in (("measure", x.get("temperature")), ("damp", x.get("humidity"))):
@@ -115,23 +130,30 @@ def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: d
         if r is None:
             continue
         if e["domain"] == "sensor":
-            if (n := _number(e["state"])) is not None and a.get("device_class") in ("temperature", "humidity"):
-                r["measure" if a["device_class"] == "temperature" else "damp"].append(n)
+            n, what = _number(e["state"]), a.get("device_class")
+            if n is not None and what in ("temperature", "humidity") and not NOT_AIR.search(e["name"]):
+                r["measure" if what == "temperature" else "damp"].append(n)
+            elif n is not None and more and what == "carbon_dioxide" and r["co2"] is None:
+                r["co2"] = round(n)
             continue
         base = {"id": e["id"], "name": short(e["name"], *r["names"]), "ok": ok}
         if e["domain"] == "light" or (e["domain"] == "switch" and e["id"] in chosen["switches"]):
             members = a.get("entity_id")
             if e["domain"] == "light" and isinstance(members, (list, tuple)) and members and all(m in seen for m in members):
                 continue  # alle lysene i gruppa vises alt hver for seg
-            r["lights"].append({**base, **(_light(e, a) if e["domain"] == "light" else {"on": e["state"] == "on", "dim": False, "pct": 100 if e["state"] == "on" else 0})})
+            r["lights"].append({**base, **(_light(e, a) if e["domain"] == "light" else {"on": e["state"] == "on", "dim": False, "pct": 100 if e["state"] == "on" else 0}), **(_color(a) if more else {})})
         elif e["domain"] == "climate" and (x := _heat(e, a, chosen)):
             r["heat"].append({**base, **x})
             if x["now"] is not None:
                 r["measure"].append(x["now"])
-        elif e["domain"] == "media_player" and ok and a.get("device_class") != "tv":
+        elif e["domain"] == "media_player" and ok and (a.get("device_class") != "tv" or e["id"] in chosen.get("tv", ())):
             r["media"].append({**base, **_media(e, a)})
         elif e["domain"] in ("lock", "cover", "binary_sensor") and (x := _door(e, a)):
             r["doors"].append({**base, **x})
+        elif more and e["domain"] == "binary_sensor" and a.get("device_class") in MOTION:
+            r["motion"] = bool(r["motion"]) or e["state"] == "on"
+        elif more and e["domain"] == "binary_sensor" and a.get("device_class") in ALARMS:
+            r["alarms"].append({**base, "kind": ALARMS[a["device_class"]], "on": e["state"] == "on"})
     out = []
     for r in rooms.values():
         r["media"] = _speakers(r["media"])
@@ -141,7 +163,7 @@ def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: d
         lit = [x for x in r["lights"] if x["on"] and x["ok"]]
         r["on"], r["pct"] = len(lit), round(sum(x["pct"] for x in lit) / len(lit)) if lit else 0
         r.pop("names")
-        if r["temp"] is not None or any(r[k] for k in ("lights", "heat", "media", "doors")):
+        if r["temp"] is not None or any(r[k] for k in ("lights", "heat", "media", "doors")) or (more and (r["alarms"] or r["co2"] is not None)):
             out.append(r)
     out.sort(key=lambda r: (r["out"], -(r["level"] if r["level"] is not None else 0)))  # ellers i samme rekkefølge som i Home Assistant
     floors = {r["floor"] for r in out if not r["out"]}
@@ -204,6 +226,15 @@ def _one(kind: str, x: dict[str, Any], do: str, value: Any, adult: bool) -> tupl
     if kind == "lights" and do == "nivaa" and x["dim"]:
         n = _percent(value)
         return (domain, "turn_on", {"brightness_pct": n}) if n else (domain, "turn_off", {})
+    if kind == "lights" and do == "varme" and x.get("ct"):
+        n = _number(value)
+        if n is None:
+            raise EngineError("ugyldig", "Ugyldig forespørsel.")
+        return domain, "turn_on", {"color_temp_kelvin": round(max(x["ct"][0], min(x["ct"][1], n)))}
+    if kind == "lights" and do == "farge" and x.get("rgb"):
+        if not re.fullmatch(r"#[0-9a-f]{6}", str(value)):
+            raise EngineError("ugyldig", "Ugyldig forespørsel.")
+        return domain, "turn_on", {"rgb_color": [int(value[i:i + 2], 16) for i in (1, 3, 5)]}
     if kind == "heat" and do == "grader" and x["set"]:
         n = _number(value)
         if n is None:

@@ -8,7 +8,8 @@
 - **The calendar as day, week or month.** Switch with the buttons at the top. Each screen remembers its own choice. The day shows everyone side by side, and the month has a dot for each person with something on.
 - **Plans for a whole month.** Kindergartens often hand out one plan for the month. You can now add it under **Parents → Plans**, for this month or the next, just like the weekly plan.
 - **Control your home.** Turn it on under **Parents → Controls**. The board builds the rooms itself from your areas in Home Assistant: lights, heating, music and doors, drawn in the style of each look. Anything hidden in Home Assistant stays hidden. Unlocking a door or opening a gate needs the PIN.
-- **The chooser.** “Switch” at the bottom right goes between Family and Controls. When nobody is using the screen, it returns to the chooser by itself and suggests the best match.
+- **Home centre, a dashboard for the adults.** Clock, weather, energy, music, doors and every room on one screen. Set it up under **Parents → Home centre**. The board first checks that things are in the right area, then asks whether to fill it in for you or let you choose everything. If it fills it in, you can see what was left out, and why. You can change everything later. You can require the PIN to open it, turn it off on single screens, and include cameras. Camera pictures are only shown on screens that are signed in to Home Assistant.
+- **The chooser.** “Switch” at the bottom right goes between Family, Controls and Home centre. When nobody is using the screen, it returns to the chooser by itself and suggests the best match.
 
 ## 0.8.2
 

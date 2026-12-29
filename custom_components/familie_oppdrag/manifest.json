@@ -8,7 +8,10 @@
     "todo",
     "weather",
     "notify",
-    "mobile_app"
+    "mobile_app",
+    "camera",
+    "energy",
+    "recorder"
   ],
   "codeowners": [
     "@chrisdrag87"

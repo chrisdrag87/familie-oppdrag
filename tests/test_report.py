@@ -45,5 +45,5 @@ def test_problems_without_names():
 
 def test_every_store_is_known():
     """Kommer det noe nytt på tavla, må det vurderes her også."""
-    seen = {*report.COUNTED, "dinner_at", "dinner_days", "count", "people", "done", "shop_for", "shop_from", "shop_sections", "bought", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "feed", "guide", "drive", "marks", "cook", "house", "control"}
+    seen = {*report.COUNTED, "dinner_at", "dinner_days", "count", "people", "done", "shop_for", "shop_from", "shop_sections", "bought", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "feed", "guide", "drive", "marks", "cook", "house", "control", "central"}
     assert set(test_board.board.Board().dump()) == seen

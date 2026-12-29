@@ -44,7 +44,7 @@
   function call(path, body, nokkel, forsok) {
     var opt = { headers: {}, cache: 'no-store' }, ha = null;
     if (nokkel) { opt.headers['X-Tavle'] = nokkel; }
-    if (path === 'styring') { opt.headers['X-Styring'] = '1'; }
+    if (path === 'styring' || path === 'sentral') { opt.headers['X-Styring'] = '1'; }
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     try { ha = inHA && window.top.document.querySelector('home-assistant').hass; } catch (e) { ha = null; }
     return (ha && ha.fetchWithAuth ? ha.fetchWithAuth(API + path, opt) : fetch(API + path, opt)).then(function (r) {
@@ -971,6 +971,10 @@
     if (!ha || !ha.fetchWithAuth) { ferdig(API + sti); return; }
     ha.fetchWithAuth(API + sti).then(function (r) { if (!r.ok) { throw new Error(); } return r.blob(); }).then(function (b) { ferdig(URL.createObjectURL(b), true); }, function () { ferdig(''); });
   }
+  function hentBilde(sti, nokkel) {  // gir en adresse som bare gjelder her. Den som bruker den, rydder den bort
+    var ha = haInne(), o = { cache: 'no-store', headers: nokkel ? { 'X-Tavle': nokkel } : {} };
+    return (ha && ha.fetchWithAuth ? ha.fetchWithAuth(API + sti, o) : fetch(API + sti, o)).then(function (r) { if (!r.ok) { throw new Error(); } return r.blob(); }).then(function (b) { return URL.createObjectURL(b); });
+  }
   function erNatt() { var s = st.show, n = naa(), k = to(n.getHours()) + ':' + to(n.getMinutes()); return !!s.night && (s.from <= s.to ? k >= s.from && k < s.to : k >= s.from || k < s.to); }
   function vekk(e) { if (!visEl) { return; } if (e) { e.stopPropagation(); e.preventDefault(); } var b = visEl; visEl = null; visProve = false; sist = Date.now(); document.body.removeChild(b); window.STYRING.vaaken(); hent(); }
   function visInfo() {
@@ -1105,6 +1109,7 @@
 
   // Det draktene bygger med
   T = {
+    hentBilde: hentBilde, forside: function () { return h('div', { 'class': 'app' }, [D.idag ? D.idag(T) : idagSide()]); },
     hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, sist: function () { return sist; }, arkOppe: function () { return !!ark; }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, viktigst: viktigst, gleder: gleder, borte: borte, reise: reise, regnReise: regnReise, reisevalg: reisevalg, reiseTekst: reiseTekst, omDager: omDager, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
     t: t_, trangt: function () { return trangt; }, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,

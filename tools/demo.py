@@ -40,7 +40,7 @@ board = importlib.import_module("fo.board")
 sys.path.insert(0, str(Path(__file__).parent))
 import demo_board  # noqa: E402
 
-school, transport, waste, doubles, trips, recipes, house, mail, stay, places, rooms = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay", "places", "rooms"))
+school, transport, waste, doubles, trips, recipes, house, mail, stay, places, rooms, central = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay", "places", "rooms", "central"))
 language = importlib.import_module("fo.language")
 TRIPS = demo_board.departures
 
@@ -496,15 +496,21 @@ def control_view() -> dict:
     return rooms.build(AREAS, THINGS, BOARD.control)
 
 
-def control_act(b, adult: bool = False) -> dict:
+def control_act(b, adult: bool = False, steps=None) -> dict:
     """Det Home Assistant ellers ville gjort."""
-    for domain, service, data, ids in rooms.plan(control_view(), b, adult):
-        for x in (x for x in THINGS if x["id"] in ids):
+    for domain, service, data, ids in steps or rooms.plan(control_view(), b, adult):
+        for x in (x for x in (*THINGS, *MORE) if x["id"] in ids):
             a = x["attributes"]
             if domain in ("light", "switch"):
                 x["state"] = "on" if service == "turn_on" else "off"
                 if service == "turn_on" and "onoff" not in a.get("supported_color_modes", ["onoff"]):
                     a["brightness"] = round(data["brightness_pct"] * 2.55) if "brightness_pct" in data else a.get("brightness") or 178
+                if "color_temp_kelvin" in data:
+                    a["color_temp_kelvin"], a["rgb_color"] = data["color_temp_kelvin"], (255, 190, 120)
+                if "rgb_color" in data:
+                    a["color_temp_kelvin"], a["rgb_color"] = None, data["rgb_color"]
+            elif service == "media_pause":
+                x["state"] = "paused"
             elif domain == "climate":
                 a["temperature"] = data["temperature"]
             elif service == "media_play_pause":
@@ -517,12 +523,64 @@ def control_act(b, adult: bool = False) -> dict:
     return control_view()
 
 
+MORE, LOOSE, TECHNICAL = demo_board.adult_things()
+for _x in (*MORE, *LOOSE, *TECHNICAL):
+    _x["name"] = W(_x["name"])
+STARTED = now() - timedelta(days=3)
+if "--sentral" in sys.argv:  # Hjemmesentral er satt opp. Med --begge er Styring på i tillegg
+    BOARD.central.update(on=True, mode="auto")
+    BOARD.control["on"] = "--begge" in sys.argv
+if "--sentral-pin" in sys.argv:
+    BOARD.central["pin"] = True
+if "--kamera" in sys.argv:
+    BOARD.central.update(camera=True, corner="kamera")
+if "--delt-av" in sys.argv:
+    BOARD.central["chooser"] = "eget"
+METERS = {"power": [{"id": "sensor.strom", "name": W("Strømmåler")}], "energy": [{"id": "sensor.kwh", "name": W("Strømmåler energi")}]}
+
+
+def central_things() -> list[dict]:
+    ago = {"lock.gang": 39, "binary_sensor.bod": 14, "lock.stue": 180, "cover.garasje": 420, "binary_sensor.sam": 65}
+    return [{"device": None, **x, "changed": now() - timedelta(minutes=ago.get(x["id"], 5000))} for x in (*THINGS, *MORE)]
+
+
+def central_rooms() -> dict:
+    return central.view(AREAS, central_things(), BOARD.central, {**BOARD.control, "on": True})
+
+
+def central_view() -> dict:
+    c, names = BOARD.central, {a["id"]: a["name"] for a in AREAS if a["id"] not in BOARD.central["rooms_off"]}
+    want = central.chosen(AREAS, central_things(), c)
+    level = [.2, .18, .16, .18, .2, .3, .22, .2, .24, .3, .5, .62, .8, .55, .4, .3, .28, .24, .22, .2, .22, .26, .3, .24, .2, .22, .24, .3, .34, .3, .4, .46, .5, .6, .72, .9, 1, .82, .7, .6, .52, .48, .44, .5, .42, .36, .4, .38]
+    cams = [{"id": i, "name": W(n)} for i, n in demo_board.CAMERAS if i not in c["hidden"]] if c["camera"] else []
+    known = "--ukjent" not in sys.argv
+    return {**central_rooms(), "events": central.events([e for e in central_things() if e["id"] in want and e["area"] in names], names, now(), STARTED), "batteries": central.low_batteries(TECHNICAL),
+            "power": None if c["power"] == "" and c["energy"] == "" else {"now": None if c["power"] == "" else 2100 + now().second * 3, "today": None if c["energy"] == "" else 38.4, "bars": [] if c["power"] == "" else [round(x * 5200) for x in level]},
+            "cameras": cams if known else [], "camera_login": bool(cams) and not known, "pages_off": c["pages_off"], "corner": c["corner"]}
+
+
+def central_find() -> dict:
+    found = central.judge(AREAS, central_things(), live=False)
+    return {"areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "things": [x for x in found if x["area"] == a["id"]]} for a in AREAS], "cameras": [{"id": i, "name": W(n)} for i, n in demo_board.CAMERAS],
+            "loose": [{"id": x["id"], "name": x["name"], "kind": x["kind"]} for x in central.judge([], LOOSE, live=False)]}
+
+
+def central_save(b) -> None:
+    BOARD.central = central.settings(BOARD.central, b, [a["id"] for a in AREAS], {x["id"] for x in (*THINGS, *MORE)} | {i for i, _ in demo_board.CAMERAS} | {m["id"] for k in METERS.values() for m in k})
+
+
+def central_gate(handler) -> None:
+    if BOARD.central["pin"] and (not GATE["token"] or handler.headers.get("X-Tavle") != GATE["token"] or time.monotonic() > GATE["until"]):
+        raise engine.EngineError("sentral_pin", "Tast PIN-koden for å åpne Hjemmesentral.")
+
+
 def control_settings() -> dict:
     return {**BOARD.control, "fahrenheit": False, "areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "all": [{"id": x["id"], "name": x["name"]} for x in THINGS if x["domain"] == "switch" and x["area"] == a["id"]]} for a in AREAS]}
 
 
 PARENT_BOARD = {
     "styring": lambda b: control_act(b, True) and None,
+    "sentral": lambda b: control_act(b, steps=central.plan(central_rooms(), b, True)) and None, "central": central_save, "central/find": lambda b: central_find(),
     "control": lambda b: setattr(BOARD, "control", rooms.settings(BOARD.control, b, [a["id"] for a in AREAS], [x["id"] for x in THINGS if x["domain"] == "switch"])),
     "stop/search": lambda b: [{"id": f"demo{n}", "name": f"{b['text'].title()} {x}".strip(), "place": W("Demobyen"), "modes": [m]} for n, (x, m) in enumerate((("", "buss"), (W("skole"), "buss"), (W("stasjon"), "tog")))],
     "stop/routes": lambda b: transport.routes(TRIPS(NOW)), "stop": lambda b: BOARD.save_stop(b, "entur") and None, "stop/delete": lambda b: BOARD.delete_stop(b["id"]),
@@ -691,6 +749,12 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(board_state(self.week()))
         elif path == "/api/familie_oppdrag/tavle/styring":
             self.reply(control_view())
+        elif path == "/api/familie_oppdrag/tavle/sentral" or path.startswith("/api/familie_oppdrag/tavle/kamera/"):
+            try:
+                central_gate(self)
+            except engine.EngineError as err:
+                return self.reply({"code": err.code, "message": err.message}, 400)
+            self.reply(central_view()) if path.endswith("/sentral") else self.reply(demo_board.camera_picture([i for i, _ in demo_board.CAMERAS].index(path.split("/kamera/")[1])), kind="image/svg+xml")
         elif path == "/api/familie_oppdrag/tavle/maaned":
             self.reply(board_month(parse_qs(urlsplit(self.path).query)["fra"][0]))
         else:
@@ -708,12 +772,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(unlock(body))
                 if name == "styring":
                     return self.reply(control_act(body))
+                if name == "sentral":
+                    central_gate(self)
+                    control_act(body, steps=central.plan(central_rooms(), body) or [("ingen", "", {}, [])])
+                    return self.reply(central_view())
                 if name.startswith("voksen/"):
                     if not GATE["token"] or self.headers.get("X-Tavle") != GATE["token"] or time.monotonic() > GATE["until"]:
                         return self.reply({"code": "pin_kreves", "message": "Tast PIN-koden på nytt."}, 401)
                     GATE["until"] = time.monotonic() + 300
                     res = PARENT_BOARD[name[7:]](body)
-                    return self.reply(board_state(self.week(), voksen={"control": control_settings(), "waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "can_locate": [p["id"] for p in BOARD.people if not p.get("kid")], "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
+                    return self.reply(board_state(self.week(), voksen={"control": control_settings(), "central": {**BOARD.central, "meters": METERS}, "waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "can_locate": [p["id"] for p in BOARD.people if not p.get("kid")], "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
                 return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str, list, dict)) else 0))
             except engine.EngineError as err:
