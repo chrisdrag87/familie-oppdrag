@@ -313,6 +313,8 @@
 .sen.bred.n3 .til-sentral .bunn b { font-size: 34px; }
 .ekte { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .ekte > div { position: absolute; overflow: hidden; }
+/* Safari slutter å tegne når noe er animert inni en skrå utklipping. Derfor står alt stille i Velgeren */
+.ekte *, .sen.delt .r2, .sen.delt .ned i { -webkit-animation: none !important; animation: none !important; transition: none !important; will-change: auto !important; }
 .sen.smal .ri { max-width: none; }
 .sen.smal .ri.w { flex: 1 1 100%; }
 .sen.smal .mus > .gr { flex: 1 1 100%; }

@@ -544,7 +544,7 @@ window.STYRING = (function () {
     if (document.hidden || T.hviler()) { return; }
     var n = Date.now(), st = T.st(), s;
     if (modus === 'velger') {
-      if ((s = nedtelling()) !== null) { if (s <= 0) { var fv = forslag().v; if (fv === 'sentral' && laast()) { kilde = 'ro'; T.tegn(); return; } velg(fv); return; } var g = rotEl && rotEl.querySelector('.igjen'), ny = T.t(nedtekst(s)); if (g && g.textContent !== ny) { g.textContent = ny; } }
+      if ((s = nedtelling()) !== null) { if (s <= 0) { var fv = forslag().v; if (fv === 'sentral' && laast()) { kilde = 'ro'; T.tegn(); return; } velg(fv); return; } var g = rotEl && rotEl.querySelector('.igjen'), ny = T.t(nedtekst(s)); if (g && g.textContent !== ny) { g.textContent = ny; } g = rotEl && rotEl.querySelector('.sen .ned i'); if (g) { g.style.width = (10 - s) * 10 + '%'; } }
       if (n - hentet > 30000) { hentStyring(); }
       return;
     }

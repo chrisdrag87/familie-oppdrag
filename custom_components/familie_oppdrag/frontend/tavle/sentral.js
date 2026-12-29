@@ -283,7 +283,7 @@ window.SENTRAL = (function () {
     var f = flate(), Q = DEL[T.drakt], bh = f.bred ? Math.round(f.h * .323) : 0, n = valg.length, o = '', kl = T.klokka(T.naa()).split(':'), skjult = S.laast(), q = d(), strek = '', lag = [];
     function tekst(hv) {
       var l = hv === 'familien' ? [t(v.plan), v.husk ? t(v.husk) : ''] : hv === 'styring' ? [t('Lys, varme og musikk'), t('for hele familien')] : skjult ? [t('Krever PIN'), ''] : q ? [lysPaa(q.on), aapne().length ? t('Åpent') + ': ' + E(aapne().length > 1 ? String(aapne().length) : fullt(aapne()[0])) : ulaste().length ? t('Noe er ulåst') : q.temp !== null ? t(S.gr(q.temp) + ' inne') : ''] : [t('Laster …'), ''];
-      return '<b>' + t(NAVN[hv]) + '</b><span class="el">' + l[0] + '</span><span class="el">' + l[1] + '</span>' + (igjen !== null && v.v === hv ? '<em class="ned"><i style="-webkit-animation-duration:10s;animation-duration:10s;-webkit-animation-delay:-' + (10 - igjen) + 's;animation-delay:-' + (10 - igjen) + 's"></i></em><small class="igjen">' + t(S.nedtekst(igjen)) + '</small>' : '');
+      return '<b>' + t(NAVN[hv]) + '</b><span class="el">' + l[0] + '</span><span class="el">' + l[1] + '</span>' + (igjen !== null && v.v === hv ? '<em class="ned"><i style="-webkit-transform:none;transform:none;width:' + (10 - igjen) * 10 + '%"></i></em><small class="igjen">' + t(S.nedtekst(igjen)) + '</small>' : '');
     }
     function farger(hv) { return hv === 'sentral' ? 'background:#1d4863;color:#fff' : hv === 'styring' ? 'background:#2e5a52;color:#fff;font-family:' + Q[0] : 'background:' + Q[1] + ';color:' + Q[2] + ';font-family:' + Q[0]; }
     valg.forEach(function (hv, i) {
@@ -323,7 +323,14 @@ window.SENTRAL = (function () {
       var lager = x.hv === 'familien' ? familie : styring, el, inni; if (!lager) { return; }
       el = document.createElement('div'); el.className = 'ekte'; el.style.webkitClipPath = el.style.clipPath = x.klipp;
       inni = document.createElement('div'); inni.style.left = x.x * f.s + 'px'; inni.style.top = x.y * f.s + 'px'; inni.style.width = innerWidth + 'px'; inni.style.height = innerHeight + 'px';
-      inni.appendChild(lager()); pynt(inni); el.appendChild(inni); rot.insertBefore(el, rot.firstChild);
+      inni.appendChild(lager()); pynt(inni);
+      if (x.x) {  // bildet begynner litt inn på feltet. Den ytterste kanten strekkes ut, så det ikke blir en tom stripe
+        var kant = document.createElement('div'), kopi = inni.cloneNode(true), b = Math.ceil(100 * f.s);
+        kant.style.left = x.x * f.s - b + 'px'; kant.style.top = '0'; kant.style.width = b + 1 + 'px'; kant.style.height = '100%';
+        kopi.style.left = '0'; kopi.style.position = 'absolute'; kopi.style.webkitTransformOrigin = kopi.style.transformOrigin = '0 0'; kopi.style.webkitTransform = kopi.style.transform = 'scaleX(' + b + ')';
+        kant.appendChild(kopi); el.appendChild(kant);
+      }
+      el.appendChild(inni); rot.insertBefore(el, rot.firstChild);
     });
   }
 
