@@ -2,6 +2,30 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.4
+
+En liten utgave som retter tavla på mobil. Bruker dere bare nettbrett, merker dere lite.
+
+### Rettet på mobil
+
+- **Kjøleskapet** kunne dras sidelengs, og klokka, datoen og været havnet utenfor skjermen. Feilen kom med 0.8.3.
+- I **Kjøleskapet** står «I dag» og «I morgen» på én linje igjen.
+- I **Døgnet** var været øverst kuttet på noen telefoner.
+- I **Huset**, **Fargene** og **Tidslinja** stakk knappene øverst litt utenfor på smale telefoner, mest på engelsk.
+
+### Bedre på mobil
+
+- **Velgeren** er tegnet på nytt når både Familien, Styring og Hjemmesentral, eller to av dem med delt skjerm, er på. Hvert dashbord har sitt eget felt, og vises som en liten telefon ved siden av navnet.
+
+### Demoen på nettet
+
+- Den begynner med at dere velger utseende, har fått med Hjemmesentral, og virker også når lenken åpnes inne i Facebook. [Prøv den](https://chrisdrag87.github.io/familie-oppdrag/?lang=nb)
+
+**Når dere oppdaterer:** ta en [sikkerhetskopi](docs/BACKUP.md), start Home Assistant på nytt, og last siden på nytt på telefonen. Ingen innstillinger er endret.
+
+**Prøvd:** alle utseendene og fanene i tre telefonbredder, på norsk, dansk og engelsk, i nettleser på datamaskin.
+**Ikke prøvd ennå:** på en ekte telefon. Si gjerne fra hvordan det ser ut hos dere.
+
 ## 0.8.3
 
 Tavla er ikke lenger bare for familien. Den samme skjermen kan nå styre lys, varme, musikk og dører, og de voksne får sitt eget dashbord. Resten av utgaven gjør kvelden enklere og oppsettet kortere.

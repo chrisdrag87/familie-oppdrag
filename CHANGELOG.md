@@ -2,6 +2,30 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.4
+
+A small release that fixes the board on phones. If you only use a tablet, you will notice little.
+
+### Fixed on phones
+
+- **The fridge** could be dragged sideways, and the clock, the date and the weather ended up outside the screen. This came with 0.8.3.
+- In **The fridge**, "Today" and "Tomorrow" are on one line again.
+- In **The day**, the weather at the top was cut off on some phones.
+- In **The house**, **The colours** and **The line**, the buttons at the top stuck out a little on narrow phones, mostly in English.
+
+### Better on phones
+
+- **The chooser** has been redrawn for when Family, Controls and Home centre are all on, or two of them with a split screen. Each dashboard has its own field, and is shown as a small phone next to its name.
+
+### The demo on the web
+
+- It starts by letting you pick a look, now includes Home centre, and also works when the link is opened inside Facebook. [Try it](https://chrisdrag87.github.io/familie-oppdrag/?lang=en)
+
+**When you upgrade:** take a [backup](docs/en/BACKUP.md), restart Home Assistant, and reload the page on your phone. No settings have changed.
+
+**Tested:** all the looks and tabs in three phone widths, in Norwegian, Danish and English, in a browser on a computer.
+**Not tested yet:** on a real phone. Please tell us how it looks at your place.
+
 ## 0.8.3
 
 The board is no longer just for the family. The same screen can now control lights, heating, music and doors, and the adults get a dashboard of their own. The rest of the release makes the evening easier and the setup shorter.
