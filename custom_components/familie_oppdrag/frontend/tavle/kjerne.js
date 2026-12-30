@@ -1138,7 +1138,12 @@
 
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });
   window.addEventListener('blur', function () { if (fane === 'oppdrag') { sist = Date.now(); } });
-  window.addEventListener('resize', function () { if (st && !skriver()) { tegn(); } });
+  // Tastaturet på Android gjør vinduet lavere. Da skal feltet beholde fokus, også når det er tomt, og et åpent vindu skal stå i ro.
+  var bredden = window.innerWidth;
+  function iFelt() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  function nyBredde() { if (st && !iFelt() && window.innerWidth !== bredden) { bredden = window.innerWidth; tegn(); } }
+  window.addEventListener('resize', function () { if (ark || iFelt()) { nyBredde(); } else if (st) { bredden = window.innerWidth; tegn(); } });
+  document.addEventListener('focusout', function () { setTimeout(nyBredde, 300); });  // skjermen ble snudd mens noen skrev
   setInterval(function () {  // tilbake til I dag når ingen bruker tavla
     if (st && !window.OPPSKRIFT.aktiv() && Date.now() - sist > HVILE * (fane === 'oppdrag' || ark ? 3 : 1) && !window.STYRING.aktiv() && (fane !== 'idag' || ark || dagvalg !== null)) { varetekst = ''; bytt('idag'); }
   }, 5000);

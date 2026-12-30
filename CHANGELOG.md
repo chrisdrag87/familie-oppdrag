@@ -38,6 +38,7 @@ The board is no longer just for the family. The same screen can now control ligh
 
 ### Fixed
 
+- On Android tablets the keyboard closed right away when you tapped an empty field, for example in "New event". Now it stays open, also in messages and recipes. An error message in an open window no longer disappears when the keyboard closes.
 - "Every 3 weeks", "Every 4 weeks" and similar on the collection days were shown in Norwegian even when the board was in English or Danish.
 
 ### Guides

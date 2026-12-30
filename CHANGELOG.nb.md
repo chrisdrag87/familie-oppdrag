@@ -38,6 +38,7 @@ Tavla er ikke lenger bare for familien. Den samme skjermen kan nå styre lys, va
 
 ### Rettet
 
+- På Android-nettbrett lukket tastaturet seg med en gang når dere trykket i et tomt felt, for eksempel i «Ny avtale». Nå blir det stående, også i beskjeder og oppskrifter. En feilmelding i et åpent vindu blir heller ikke borte når tastaturet lukkes.
 - «Hver 3. uke», «Hver 4. uke» og lignende på tømmedagene sto på norsk også når tavla var på dansk eller engelsk.
 
 ### Veiledning
