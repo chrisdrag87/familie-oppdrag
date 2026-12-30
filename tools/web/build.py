@@ -54,6 +54,7 @@ def main(pyodide: Path, site: Path) -> None:
     shutil.copy(CODE / "frontend/tavle/fredoka.woff2", site)
     shutil.copy(CODE / "brand/icon.png", site)
     shutil.copy(ROOT / "docs/img/en/tavla.png", site)
+    shutil.copytree(HERE / "utseender", site / "utseender")
     (site / ".nojekyll").touch()
     without_worker(site)
     with zipfile.ZipFile(site / "demo.zip", "w", zipfile.ZIP_DEFLATED) as z:
