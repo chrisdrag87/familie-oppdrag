@@ -437,3 +437,6 @@ div.barepost.barepost.barepost { background: none; border: 0; padding: 0 2px; ma
 
 /* I Velgeren står navnene nederst, så nedtellingen legger seg midt på */
 .utliten.utmidt { bottom: auto; top: 46%; }
+/* Smale telefoner: knappene øverst skal aldri stikke utenfor */
+@media (max-width: 420px) { .oppvalg { min-width: 0; max-width: 100%; } .oppvalg .bytt button { padding: 0 12px; font-size: 16px; } .topp .oppvalg .planknapp { margin-right: 6px; padding: 0 11px 0 9px; } .huset .klokke { font-size: 50px; } }
+@media (max-width: 380px) { .oppvalg .bytt button { padding: 0 9px; font-size: 15px; } .topp .oppvalg .planknapp { font-size: 15px; padding: 0 9px 0 7px; } .huset .oppe { padding: 14px 12px; } .huset .klokke { font-size: 46px; } }
