@@ -50,7 +50,7 @@ const ORD = {
   en: { side: [['tavle', 'Board'], ['barn', "Child's page"], ['voksen', 'Parents']], drakt: [['huset', 'The house'], ['kjoleskapet', 'The fridge'], ['fargene', 'The colours'], ['dognet', 'The day'], ['linja', 'The line']], skjerm: [['nettbrett', 'Tablet'], ['telefon', 'Phone']], hent: 'Install it', tittel: 'Starting the demo', tekst: 'The whole board runs in your browser. The first time it loads a few megabytes, so it can take half a minute.', feil: 'The demo did not start', feiltekst: 'Try a newer browser, or an ordinary window if you are using a private one.', bunn: '<b>The PIN is 2468.</b> The family is made up, and nothing is saved.', nytt: 'Start again', eks: '<b>The demo is offline,</b> so that link gave an example recipe. At home you get the real one. Want to try a real one?', kopier: 'Copy a Norwegian link', kopiert: 'Copied. Paste it into Get recipe' }
 }[lang];
 const $ = (id) => document.getElementById(id), id = Math.random().toString(36).slice(2, 10), ramme = $('tavla');
-let side = ['tavle', 'barn', 'voksen'].includes(q.get('page')) ? q.get('page') : 'tavle', drakt = ORD.drakt.some((d) => d[0] === q.get('look')) ? q.get('look') : 'huset', skjerm = 'nettbrett', py = null, answer = null;
+let side = ['tavle', 'barn', 'voksen'].includes(q.get('page')) ? q.get('page') : 'tavle', drakt = ORD.drakt.some((d) => d[0] === q.get('look')) ? q.get('look') : 'huset', skjerm = 'nettbrett', py = null, answer = null, lett = false;
 
 document.documentElement.lang = lang;
 $('hent').textContent = ORD.hent; if (lang !== 'en') { $('hent').href += '/blob/main/README.' + lang + '.md'; }
@@ -67,18 +67,21 @@ function vis() {
   valg('sprak', [['nb', 'Norsk'], ['da', 'Dansk'], ['en', 'English']], lang, (k) => { try { localStorage.setItem('fo-sprak', k); } catch { /* uten lagring */ } location.search = '?' + new URLSearchParams({ lang: k, page: side, look: drakt }); });
   document.body.className = skjerm;
 }
-function apne() { vis(); if (!answer) { return; } ramme.src = 'live/' + id + { tavle: '/tavle/?auto=1&drakt=' + drakt, barn: '/barn/', voksen: '/voksen/' }[side]; ramme.hidden = false; ramme.onload = () => setTimeout(() => { $('venter').hidden = true; }, 350); }
+function apne() { vis(); if (!answer) { return; } ramme.src = lett ? 'lett/' + { tavle: 'index.html?auto=1&drakt=' + drakt, barn: 'barn.html', voksen: 'voksen.html' }[side] : 'live/' + id + { tavle: '/tavle/?auto=1&drakt=' + drakt, barn: '/barn/', voksen: '/voksen/' }[side]; ramme.hidden = false; ramme.onload = () => setTimeout(() => { $('venter').hidden = true; }, 350); }
 const framdrift = (n) => { document.querySelector('.strek i').style.width = n + '%'; };
 vis();
 
-navigator.serviceWorker?.addEventListener('message', (m) => {
-  if (m.data.id !== id || !answer) { return; }
-  const ut = answer(m.data.method, m.data.path, m.data.key, m.data.raw ? new Uint8Array(m.data.raw) : null), [status, type, body] = ut.toJs(); ut.destroy();
-  if (m.data.path.includes('/recipe/fetch') && status === 200) { bunn(py.runPython('demo.SAMPLE')); }
-  m.ports[0].postMessage({ status, type, body });
-});
+function svar(method, path, key, raw) {
+  const ut = answer(method, path, key, raw ? new Uint8Array(raw) : null), [status, type, body] = ut.toJs(); ut.destroy();
+  if (path.includes('/recipe/fetch') && status === 200) { bunn(py.runPython('demo.SAMPLE')); }
+  return { status, type, body };
+}
+window.FO_SVAR = svar; window.FO_SETT = () => JSON.parse(py.runPython('import json; json.dumps({**demo.SET, "look": demo.BOARD.look(True), "dark": demo.DARK})'));
+navigator.serviceWorker?.addEventListener('message', (m) => { if (m.data.id === id && answer) { m.ports[0].postMessage(svar(m.data.method, m.data.path, m.data.key, m.data.raw)); } });
 try {
-  await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; navigator.serviceWorker.startMessages(); framdrift(12);
+  // Nettleseren inne i Facebook og andre apper har ikke service worker. Da brukes lett.js
+  try { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; navigator.serviceWorker.startMessages(); } catch (e) { console.warn(e); lett = true; }
+  framdrift(12);
   const [{ loadPyodide }, pakke] = await Promise.all([import('./pyodide/pyodide.mjs'), fetch('demo.zip').then((r) => { if (!r.ok) { throw new Error('demo.zip'); } return r.arrayBuffer(); })]); framdrift(35);
   py = await loadPyodide({ indexURL: new URL('pyodide/', location.href).href }); framdrift(80);
   py.unpackArchive(pakke, 'zip', { extractDir: '/demo' });

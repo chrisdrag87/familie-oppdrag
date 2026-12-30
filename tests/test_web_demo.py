@@ -20,3 +20,10 @@ def test_demo_package_has_every_module():
         todo += [n for n in found - needed if (CODE / f"{n}.py").exists()]
         needed |= found
     assert not needed - pure, f"mangler i tools/web/build.py: {sorted(needed - pure)}"
+
+
+def test_demo_starts_without_service_worker():
+    """Nettleseren inne i Facebook har ikke service worker."""
+    page = (ROOT / "tools/web/index.html").read_text(encoding="utf-8")
+    assert "lett = true" in page and "window.FO_SVAR" in page
+    assert "ferdig(API + sti); return;" in (CODE / "frontend/tavle/kjerne.js").read_text(encoding="utf-8")
