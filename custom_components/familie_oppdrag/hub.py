@@ -32,7 +32,7 @@ from homeassistant.util import dt as dt_util, slugify
 from . import adults, central, cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, tablets, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
-    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
+    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
 from .engine import EngineError
 from .language import start_amounts
@@ -528,8 +528,24 @@ class Hub:
     async def _waste(self, first: date, days: int) -> list[dict[str, str]]:
         if self.board.waste["address"] and self._waste_next <= time.monotonic() and "avfall" not in self._running:
             self._background("avfall", self._waste_fetch())
-        found = [*await self._waste_events(first, days), *self.board.waste["items"], *waste.expand(self.board.waste["plans"], first, days)]
+        found = [*await self._waste_events(first, days), *self._waste_sensors(), *self.board.waste["items"], *waste.expand(self.board.waste["plans"], first, days)]
         return waste.merge(found, first, days, self.board.waste["colors"])
+
+    def _waste_sensors(self) -> list[dict[str, str]]:
+        """Neste tømming fra sensorer familien har valgt, én for hver type avfall. Leses direkte, så en endring vises med en gang."""
+        out, today, tz = [], dt_util.now().date(), dt_util.get_default_time_zone()
+        for entity in self._entities(CONF_WASTE_SENSORS):
+            state = self.hass.states.get(entity)
+            if state is None or state.state in ("unavailable", "unknown", "none", "None", ""):
+                self.problems.pop(entity, None)  # ingen dato akkurat nå, for eksempel mens Home Assistant starter
+                continue
+            day = waste.read_state(state.state, today, tz, state.attributes.get("unit_of_measurement"), self.hass.config.country == "US")
+            if day is None:
+                self.problems[entity] = f"Forstår ikke datoen fra {self.name(entity)}."
+                continue
+            self.problems.pop(entity, None)
+            out.append({"date": day, "name": state.name})
+        return out
 
     async def _waste_events(self, first: date, days: int) -> list[dict[str, str]]:
         async def get() -> list[dict[str, str]]:
@@ -861,7 +877,7 @@ class Hub:
             out["voksen"] = {
                 "tablets": tablets.view(self.board.tablets), "adult": {**self.board.adult, "people": adults.grown(self.board.people)}, "control": self._control_settings(), "central": self._central_settings(),
                 "school": "skoleruta" if (self.hass.config.country or "NO") == "NO" else "openholidays" if self.hass.config.country in school.OPEN else None, "stops": self.board.stops, "address": self.address(),
-                "waste": {"address": (a := self.board.waste["address"]) and {**a, "from": waste.WHO[waste.source_of(a["id"])]}, "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
+                "waste": {"address": (a := self.board.waste["address"]) and {**a, "from": waste.WHO[waste.source_of(a["id"])]}, "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()], "sensors": [self.name(e) for e in self._entities(CONF_WASTE_SENSORS)],
                           "kinds": [{"id": k, "name": v[0], "color": self.board.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)], "lookup": (self.hass.config.country or "NO") == "NO",
                           "remind": {k: self.board.remind[k] for k in ("on", "time")}, "phones": self.mgr.phones()},
                 "pictures": [{"id": i, "own": os.path.basename(p).startswith("tavle-")} for i, p in (await self._pictures()).items()],

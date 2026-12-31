@@ -19,7 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     AUTO, CONF_LANGUAGE, CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_CHILDREN, CONF_DEVICE, CONF_DINNER_TIME, CONF_FREE, CONF_GUARD, CONF_KIND, CONF_NAME, CONF_NOTIFY,
-    CONF_OWN, CONF_PARENTS, CONF_PRIVATE, CONF_REVERSE, CONF_SCREEN_TIME, CONF_SHOPPING, CONF_STOP, CONF_WAKE, CONF_WASTE, CONF_WEATHER, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
+    CONF_OWN, CONF_PARENTS, CONF_PRIVATE, CONF_REVERSE, CONF_SCREEN_TIME, CONF_SHOPPING, CONF_STOP, CONF_WAKE, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
     MONEY_NUMBERS, MONEY_SWITCHES, NINTENDO, OTHER, STOP_DOMAINS, SUBENTRY_CHILD, SUBENTRY_SCREEN, TIME_NUMBERS, TIME_SWITCHES,
 )
 from .control import device_complete, device_entities, suggested_device
@@ -127,17 +127,18 @@ class FamilieOppdragOptionsFlow(OptionsFlow):
         }))
 
     async def async_step_tavla(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        empty = {CONF_CALENDARS: [], CONF_PRIVATE: [], CONF_WASTE: [], CONF_WEATHER: None, CONF_SHOPPING: None}
+        empty = {CONF_CALENDARS: [], CONF_PRIVATE: [], CONF_WASTE: [], CONF_WASTE_SENSORS: [], CONF_WEATHER: None, CONF_SHOPPING: None}
         if user_input is not None:
             return self.async_create_entry(data={**self.config_entry.options, **empty, **user_input})
         cur = self.config_entry.options
 
-        def pick(key: str, domain: str, multiple: bool = False) -> dict[Any, Any]:
+        def pick(key: str, domain: str | list[str], multiple: bool = False) -> dict[Any, Any]:
             return {vol.Optional(key, description={"suggested_value": cur.get(key)}): EntitySelector(EntitySelectorConfig(domain=domain, multiple=multiple))}
 
         return self.async_show_form(step_id="tavla", data_schema=vol.Schema({
             vol.Required(CONF_BOARD, default=cur.get(CONF_BOARD, False)): BooleanSelector(),
             **pick(CONF_CALENDARS, "calendar", True), **pick(CONF_PRIVATE, "calendar", True), **pick(CONF_WASTE, "calendar", True),
+            **pick(CONF_WASTE_SENSORS, ["sensor", "date", "datetime", "input_datetime"], True),
             **pick(CONF_WEATHER, "weather"), **pick(CONF_SHOPPING, "todo"),
             vol.Required(CONF_DINNER_TIME, default=cur.get(CONF_DINNER_TIME, "17:00:00")): TimeSelector(),
         }))

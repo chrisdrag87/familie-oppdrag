@@ -60,6 +60,7 @@
           "calendars": "Kalendere",
           "private_calendars": "Vis bare «Opptatt» fra disse",
           "waste_calendars": "Avfallskalender",
+          "waste_sensors": "Avfallssensorer",
           "weather": "Vær",
           "shopping_list": "Handleliste",
           "dinner_time": "Middagen er klokka"
@@ -69,7 +70,8 @@
           "private_calendars": "Tidspunktet vises, men ikke hva det gjelder. Kalenderen må også være valgt over.",
           "weather": "Tomt felt bruker det første været som finnes.",
           "shopping_list": "Tomt felt gir tavla en egen liste.",
-          "waste_calendars": "Tomt felt bruker kalenderne fra Waste Collection Schedule, hvis dere har den. Tømmedager kan også legges inn på tavla, under Foreldre."
+          "waste_calendars": "Tomt felt bruker kalenderne fra Waste Collection Schedule, hvis dere har den. Tømmedager kan også legges inn på tavla, under Foreldre.",
+          "waste_sensors": "Én sensor for hver type avfall. Den må vise datoen for neste tømming, eller hvor mange dager det er igjen. Navnet på sensoren vises på tavla."
         }
       },
       "adressen": {

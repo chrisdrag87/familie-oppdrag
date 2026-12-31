@@ -286,6 +286,7 @@ Vil dere se hvordan det ble, kan dere be om et bilde. Det er av fra før, og sl�
 
 - **Trondheim, Molde, Hustadvika, Aukra, Gjemnes og Rauma:** søk opp adressen.
 - **Andre steder:** installer [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) fra Marketplace, og legg inn adressen der. Dagene kommer hit av seg selv.
+- **Har dere sensorer med tømmedagene:** velg dem under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familietavla → Avfallssensorer**, én for hver type avfall. Sensoren må vise en dato (`2027-01-06`, `2027-01-06 00:00:00` eller `06.01.2027`) eller hvor mange dager det er igjen. Navnet på sensoren vises på tavla, så kall den for eksempel «Restavfall».
 - **Finnes ikke stedet deres:** legg inn dagene selv, for eksempel hver andre tirsdag.
 
 Trykk på en dunk for å gi den samme farge som hjemme hos dere. Med varsel på får foreldrene beskjed kvelden før.

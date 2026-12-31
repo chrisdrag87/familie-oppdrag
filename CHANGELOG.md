@@ -2,6 +2,39 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.6
+
+Collection days can come from your own sensors, and Parents stays in place on every phone. The sensors were requested by a family in a place without a lookup.
+
+> **Upgrading from 0.8.4 or older?** First read about [the login that came in 0.8.5](docs/en/INSTALL.md#from-084-or-older-to-085). Tablets that are not logged in show a code the first time.
+
+### Collection days from sensors
+
+- **Choose the sensors** under **Settings → Devices & services → Familie-oppdrag → the gear → Family board → Waste collection sensors**, one for each type of waste.
+- **The board understands** a date (`2027-01-06`), a date with a time (`2027-01-06 00:00:00`), the format `06.01.2027`, and how many days are left.
+- **The name of the sensor** is shown on the board, and decides the colour of the bin. Call it for example "General waste".
+- **When the sensor changes,** the board follows at once. The notification the evening before works as for other collection days.
+- **If the board can't read the date,** you see which sensor it is under **Parents**.
+- You can still use a calendar and days you add yourself, also together with sensors.
+
+**Why:** the lookup only covers some places. Many have already made their own sensors, and shouldn't have to enter the days again. [How it works](docs/en/BOARD.md#collection-days)
+
+### Nintendo Switch
+
+- **A notification in Home Assistant** if Nintendo doesn't answer when you remove Familie-oppdrag. The console may then still be locked, and the notification says which one and what to do.
+
+**Why:** it used to be written only in the log, where few people look. Thanks to Franck Nijhof for the suggestion. [More about Switch](docs/en/CONSOLES.md#nintendo-switch)
+
+### Better on phones
+
+- **Parents can no longer be dragged sideways** on the narrowest phones. The buttons move to the next line when there is little room.
+- **The names of the looks** fit on their cards.
+
+**When you upgrade:** take a [backup](docs/en/BACKUP.md), restart Home Assistant, and reload the page on your phone and tablet. No settings have changed.
+
+**Tested:** collection days and the notification in a real Home Assistant, with made-up sensors and a simulated Switch. Every page under Parents has been measured in five looks at four phone widths, in Norwegian, Danish and English.
+**Not tested yet:** with every kind of waste sensor, and on a real Switch. [Please tell us how it goes](https://github.com/chrisdrag87/familie-oppdrag/issues).
+
 ## 0.8.5
 
 The adults can have tasks of their own, and Controls shows the washing machine. Both were requested by a family using the board. The biggest change is still that **everything now needs a login, also at home**. Please take a minute to read about that one.

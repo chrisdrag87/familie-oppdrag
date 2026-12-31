@@ -1,13 +1,13 @@
 """Tømmedager for avfall. Ren Python, uten Home Assistant.
 
-Dagene kommer fra en kalender i Home Assistant, fra renovasjonen der familien bor, eller fra en plan familien legger inn selv.
+Dagene kommer fra en kalender eller sensorer i Home Assistant, fra renovasjonen der familien bor, eller fra en plan familien legger inn selv.
 """
 from __future__ import annotations
 
 import json
 import re
 from collections.abc import Awaitable, Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 
 from .board import as_day, clean
@@ -32,6 +32,7 @@ RIR = "https://www.rir.no/actions/rir/"  # Molde, Hustadvika, Aukra, Gjemnes og 
 WHO = {"trv": "Trondheim Renholdsverk", "rir": "RIR"}
 AHEAD, RIR_DAYS, RIR_MAX = 90, 42, 16
 MAX_PLANS = 12
+DAY_UNITS = ("", "d", "day", "days", "dag", "dager", "dage", "dagar", "tage", "dagen", "jours")  # enheten på en sensor som teller ned
 
 
 def kind_of(name: str) -> str:
@@ -48,6 +49,23 @@ def item(day: str, name: Any, colors: dict[str, str], kind: str | None = None) -
     title = tidy(name)
     kind = kind if kind in KINDS else kind_of(title)
     return {"date": day, "name": title, "kind": kind, "color": colors.get(kind) or KINDS[kind][1]}
+
+
+def read_state(state: Any, today: date, tz: tzinfo, unit: Any = None, month_first: bool = False) -> str | None:
+    """Neste tømming fra en sensor: en dato, en dato med klokkeslett, eller hvor mange dager det er igjen. None når det ikke er til å forstå."""
+    text = str(state or "").strip()
+    if re.fullmatch(r"\d{1,3}([.,]0+)?", text) and str(unit or "").strip().casefold() in DAY_UNITS:
+        return (today + timedelta(days=int(re.split(r"[.,]", text)[0]))).isoformat()
+    try:
+        if re.match(r"\d{4}-\d{2}-\d{2}", text):
+            moment = datetime.fromisoformat(text)
+            return (moment.astimezone(tz) if moment.tzinfo else moment).date().isoformat()
+        if m := re.match(r"(\d{1,2})([./-])(\d{1,2})\2(\d{4})(?!\d)", text):
+            a, b = int(m[1]), int(m[3])
+            return (date(int(m[4]), a, b) if month_first and m[2] == "/" else date(int(m[4]), b, a)).isoformat()
+    except ValueError:
+        pass
+    return None
 
 
 def trv_search(text: Any) -> tuple[str, str, dict[str, Any]]:

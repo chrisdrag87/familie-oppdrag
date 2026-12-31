@@ -1867,5 +1867,10 @@
  "Bare en administrator kan koble til skjermer. Åpne Familien i Home Assistant på telefonen eller PC-en din, og logg inn som administrator.": "Kun en administrator kan tilslutte skærme. Åbn Familien i Home Assistant på din telefon eller pc, og log ind som administrator.",
  "Alle som bruker en skjerm med tavla på, kan styre lys, varme og musikk herfra. Å låse opp en dør eller åpne en port krever alltid PIN.": "Alle, der bruger en skærm med tavlen på, kan styre lys, varme og musik herfra. At låse en dør op eller åbne en port kræver altid PIN.",
  "Bildene vises bare på skjermer som er logget inn i Home Assistant, aldri på en skjerm som bare er koblet til.": "Billederne vises kun på skærme, der er logget ind i Home Assistant, aldrig på en skærm, der kun er tilsluttet med kode.",
- "Første gang viser skjermen en kode. Skriv den inn under Foreldre, Skjermer.": "Første gang viser skærmen en kode. Skriv den under Forældre, Skærme."
+ "Første gang viser skjermen en kode. Skriv den inn under Foreldre, Skjermer.": "Første gang viser skærmen en kode. Skriv den under Forældre, Skærme.",
+ "Nintendo svarte ikke da Familie-oppdrag ble fjernet, så {0} kan fortsatt være låst. Åpne foreldreappen til Nintendo, og sett grensen dere vil ha der.": "Nintendo svarede ikke, da Familie-oppdrag blev fjernet, så {0} kan stadig være låst. Åbn Nintendos forældreapp, og sæt den grænse, I vil have, der.",
+ "Sjekk grensen på Switch": "Tjek grænsen på Switch",
+ "Sensorer i Home Assistant": "Sensorer i Home Assistant",
+ "Har dere sensorer med tømmedagene? Velg dem i Home Assistant: Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familietavla.": "Har I sensorer med tømmedagene? Vælg dem i Home Assistant: Indstillinger → Enheder og tjenester → Familie-oppdrag → tandhjulet → Familietavle.",
+ "Forstår ikke datoen fra {0}.": "Forstår ikke datoen fra {0}."
 }

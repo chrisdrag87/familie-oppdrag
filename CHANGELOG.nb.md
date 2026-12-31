@@ -2,6 +2,39 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.6
+
+Tømmedager kan komme fra egne sensorer, og Foreldre ligger fast på alle mobiler. Sensorene er ønsket av en familie i en kommune uten oppslag.
+
+> **Oppdaterer dere fra 0.8.4 eller eldre?** Les først om [innloggingen som kom i 0.8.5](docs/INSTALL.md#fra-084-eller-eldre-til-085). Nettbrett som ikke er logget inn, viser en kode første gang.
+
+### Tømmedager fra sensorer
+
+- **Velg sensorene** under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familietavla → Avfallssensorer**, én for hver type avfall.
+- **Tavla forstår** en dato (`2027-01-06`), en dato med klokkeslett (`2027-01-06 00:00:00`), norsk datoformat (`06.01.2027`) og hvor mange dager det er igjen.
+- **Navnet på sensoren** vises på tavla, og bestemmer fargen på dunken. Kall den for eksempel «Restavfall».
+- **Endrer sensoren seg,** følger tavla etter med en gang. Varselet kvelden før virker som for de andre tømmedagene.
+- **Forstår ikke tavla datoen,** står det under **Foreldre** hvilken sensor det gjelder.
+- Dere kan fortsatt bruke adressesøk, avfallskalender og dager dere legger inn selv, også sammen med sensorer.
+
+**Hvorfor:** oppslaget dekker bare noen kommuner. Mange har alt laget sine egne sensorer, og skal slippe å legge inn dagene en gang til. [Slik virker det](docs/TAVLA.md#tømmedager)
+
+### Nintendo Switch
+
+- **Melding i Home Assistant** hvis Nintendo ikke svarer når dere fjerner Familie-oppdrag. Da kan konsollen fortsatt være låst, og meldingen sier hvilken det gjelder og hva dere gjør.
+
+**Hvorfor:** før sto det bare i loggen, og der ser de færreste. Takk til Franck Nijhof for forslaget. [Mer om Switch](docs/KONSOLLER.md#nintendo-switch)
+
+### Bedre på mobil
+
+- **Foreldre kan ikke lenger dras sidelengs** på de smaleste mobilene. Knappene går ned på neste linje når det er trangt.
+- **Navnene på utseendene** får plass på kortene sine.
+
+**Når dere oppdaterer:** ta en [sikkerhetskopi](docs/BACKUP.md), start Home Assistant på nytt, og last siden på nytt på telefonen og nettbrettet. Ingen innstillinger er endret.
+
+**Prøvd:** tømmedager og meldingen i en ekte Home Assistant, med oppdiktede sensorer og en oppdiktet Switch. Alle sidene under Foreldre er målt i fem utseender på fire mobilbredder, på norsk, dansk og engelsk.
+**Ikke prøvd ennå:** med alle slags avfallssensorer, og på en ekte Switch. [Si gjerne fra hvordan det går](https://github.com/chrisdrag87/familie-oppdrag/issues).
+
 ## 0.8.5
 
 De voksne kan ha egne oppgaver, og Styring viser vaskemaskinen. Begge deler er ønsket av en familie som bruker tavla. Den største endringen er likevel at **alt nå krever innlogging, også hjemme**. Den bør alle ta seg tid til å lese om.

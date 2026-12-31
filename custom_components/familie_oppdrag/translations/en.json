@@ -60,6 +60,7 @@
           "calendars": "Calendars",
           "private_calendars": "Only show “busy” from these",
           "waste_calendars": "Waste collection calendar",
+          "waste_sensors": "Waste collection sensors",
           "weather": "Weather",
           "shopping_list": "Shopping list",
           "dinner_time": "Dinner is at"
@@ -69,7 +70,8 @@
           "private_calendars": "The time is shown, but not what it is about. The calendar must also be selected above.",
           "weather": "Leave empty to use the first weather entity found.",
           "shopping_list": "Leave empty to give the board its own list.",
-          "waste_calendars": "Leave empty to use the calendars from Waste Collection Schedule, if you have it. Collection days can also be added on the board, under Parents."
+          "waste_calendars": "Leave empty to use the calendars from Waste Collection Schedule, if you have it. Collection days can also be added on the board, under Parents.",
+          "waste_sensors": "One sensor for each type of waste. It must show the date of the next collection, or how many days are left. The name of the sensor is shown on the board."
         }
       },
       "adressen": {

@@ -1929,5 +1929,10 @@
  "Bare en administrator kan koble til skjermer. Åpne Familien i Home Assistant på telefonen eller PC-en din, og logg inn som administrator.": "Only an administrator can connect screens. Open Family in Home Assistant on your phone or computer, and log in as an administrator.",
  "Alle som bruker en skjerm med tavla på, kan styre lys, varme og musikk herfra. Å låse opp en dør eller åpne en port krever alltid PIN.": "Anyone using a screen with the board can control lights, heating and music from here. Unlocking a door or opening a gate always needs the PIN.",
  "Bildene vises bare på skjermer som er logget inn i Home Assistant, aldri på en skjerm som bare er koblet til.": "The images are only shown on screens that are logged in to Home Assistant, never on a screen that is only connected with a code.",
- "Første gang viser skjermen en kode. Skriv den inn under Foreldre, Skjermer.": "The first time, the screen shows a code. Enter it under Parents, Screens."
+ "Første gang viser skjermen en kode. Skriv den inn under Foreldre, Skjermer.": "The first time, the screen shows a code. Enter it under Parents, Screens.",
+ "Nintendo svarte ikke da Familie-oppdrag ble fjernet, så {0} kan fortsatt være låst. Åpne foreldreappen til Nintendo, og sett grensen dere vil ha der.": "Nintendo didn't answer when Familie-oppdrag was removed, so {0} may still be locked. Open Nintendo's parental controls app, and set the limit you want there.",
+ "Sjekk grensen på Switch": "Check the limit on your Switch",
+ "Sensorer i Home Assistant": "Sensors in Home Assistant",
+ "Har dere sensorer med tømmedagene? Velg dem i Home Assistant: Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Familietavla.": "Do you have sensors with the collection days? Choose them in Home Assistant: Settings → Devices & services → Familie-oppdrag → the gear → Family board.",
+ "Forstår ikke datoen fra {0}.": "Can't read the date from {0}."
 }

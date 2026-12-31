@@ -60,6 +60,7 @@
           "calendars": "Kalendere",
           "private_calendars": "Vis kun »Optaget« fra disse",
           "waste_calendars": "Affaldskalender",
+          "waste_sensors": "Affaldssensorer",
           "weather": "Vejr",
           "shopping_list": "Indkøbsliste",
           "dinner_time": "Aftensmaden er klokken"
@@ -69,7 +70,8 @@
           "private_calendars": "Tidspunktet vises, men ikke hvad det handler om. Kalenderen skal også være valgt ovenfor.",
           "weather": "Et tomt felt bruger det første vejr, der findes.",
           "shopping_list": "Et tomt felt giver tavlen sin egen liste.",
-          "waste_calendars": "Et tomt felt bruger kalenderne fra Waste Collection Schedule, hvis I har den. Skraldedage kan også lægges ind på tavlen under Forældre."
+          "waste_calendars": "Et tomt felt bruger kalenderne fra Waste Collection Schedule, hvis I har den. Skraldedage kan også lægges ind på tavlen under Forældre.",
+          "waste_sensors": "Én sensor for hver type affald. Den skal vise datoen for næste tømning, eller hvor mange dage der er tilbage. Sensorens navn vises på tavlen."
         }
       },
       "adressen": {

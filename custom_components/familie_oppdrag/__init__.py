@@ -8,7 +8,7 @@ from types import MappingProxyType
 
 import voluptuous as vol
 
-from homeassistant.components import frontend, panel_custom
+from homeassistant.components import frontend, panel_custom, persistent_notification
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import Event, HomeAssistant, ServiceCall
@@ -21,12 +21,13 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import api
 from .const import (
-    CHILD_KEYS, CONF_BOARD, CONF_CHILD, CONF_FREE, CONF_KIND, CONF_NAME, CONF_OWN, CONF_SCREEN_TIME, DOMAIN, FIRST_CHILD, LEGACY_AUTOMATIC,
+    CHILD_KEYS, CONF_BOARD, CONF_CHILD, CONF_FREE, CONF_KIND, CONF_LANGUAGE, CONF_NAME, CONF_OWN, CONF_SCREEN_TIME, DOMAIN, FIRST_CHILD, LEGACY_AUTOMATIC,
     LEGACY_FREE, LEGACY_SCREENS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION,
 )
 from .control import restore
 from .engine import EngineError
 from .hub import Hub
+from .language import NORWEGIAN, Translator, available, pick
 from .manager import Manager
 
 _LOGGER = logging.getLogger(__name__)
@@ -266,6 +267,19 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+async def _tell_locked(hass: HomeAssistant, entry: ConfigEntry, left: list[dict]) -> None:
+    """Konsollen kan bli stående låst når integrasjonen er borte. Få foreldre ser i loggen, så de får beskjed i Home Assistant."""
+    config, known = hass.config, await hass.async_add_executor_job(available)
+    tr = await hass.async_add_executor_job(
+        Translator, pick(entry.options.get(CONF_LANGUAGE, NORWEGIAN), config.language, known), config.currency or "NOK", config.country or "")
+    devices = dr.async_get(hass)
+    names = [(d.name_by_user or d.name) if (d := devices.async_get(old["device"])) else None for old in left]
+    persistent_notification.async_create(
+        hass, tr("Nintendo svarte ikke da Familie-oppdrag ble fjernet, så {0} kan fortsatt være låst. Åpne foreldreappen til Nintendo, og sett grensen dere vil ha der.")
+        .replace("{0}", ", ".join(dict.fromkeys(n or "Nintendo Switch" for n in names))),
+        tr("Sjekk grensen på Switch"), f"{DOMAIN}_switch")
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Integrasjonen fjernes: Switch-ene får tilbake grensen foreldrene hadde. Resten av dataene blir liggende, som før."""
     store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
@@ -273,6 +287,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     left = {k: old for k, old in (data.get("before") or {}).items() if not await restore(hass, old)}
     if left:
         _LOGGER.warning("Switch svarte ikke, så grensen ble ikke satt tilbake. Endre den i appen til Nintendo")
+        await _tell_locked(hass, entry, list(left.values()))
     if data.get("before"):
         await store.async_save({**data, "before": left})
 

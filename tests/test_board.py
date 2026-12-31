@@ -648,3 +648,16 @@ def test_week_plans():
     for bad in (None, "", "data:image/png;base64,AAAA", "data:image/jpeg;base64,AAAA", "data:image/jpeg;base64,/9j/4AAQ"):
         with pytest.raises(EngineError):
             pictures.page(bad)
+
+
+def test_waste_from_sensors():
+    from datetime import timedelta as td, timezone
+    today, oslo = date(2027, 1, 2), timezone(td(hours=1))
+    read = lambda s, unit=None, us=False: waste.read_state(s, today, oslo, unit, us)
+    for text in ("2027-01-06 00:00:00", "2027-01-06", "2027-01-06T07:00:00", "06.01.2027", "6.1.2027", "06/01/2027", "2027-01-05T23:00:00+00:00", "2027-01-06T00:00:00+01:00"):
+        assert read(text) == "2027-01-06", text
+    assert read("01/06/2027", us=True) == "2027-01-06" and read("06.01.2027", us=True) == "2027-01-06"
+    assert read("4", "days") == read("4.0", "d") == read("4") == read("4", "dager") == "2027-01-06" and read("0", "days") == "2027-01-02"
+    for bad in ("", None, "unknown", "-1", "31.02.2027", "2027-13-01", "2027-01-06x", "snart", "4.5"):
+        assert read(bad) is None, bad
+    assert read("4", "kg") is None and read("20270106") is None

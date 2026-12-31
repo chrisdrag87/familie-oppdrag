@@ -478,7 +478,7 @@ def waste_view() -> dict:
     ahead: dict[str, dict] = {}
     for x in pickups(now().date(), 90):
         ahead.setdefault(x["kind"], x)
-    return {"address": BOARD.waste["address"], "plans": BOARD.waste["plans"], "next": list(ahead.values()), "calendars": [], "lookup": True, "remind": {k: BOARD.remind[k] for k in ("on", "time")}, "phones": 1,
+    return {"address": BOARD.waste["address"], "plans": BOARD.waste["plans"], "next": list(ahead.values()), "calendars": [], "sensors": [], "lookup": True, "remind": {k: BOARD.remind[k] for k in ("on", "time")}, "phones": 1,
             "kinds": [{"id": k, "name": v[0], "color": BOARD.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)]}
 
 

@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from . import report
-from .const import CONF_BOARD, CONF_CALENDARS, CONF_LANGUAGE, CONF_NOTIFY, CONF_PARENTS, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, RULE_KEYS, VERSION
+from .const import CONF_BOARD, CONF_CALENDARS, CONF_LANGUAGE, CONF_NOTIFY, CONF_PARENTS, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, RULE_KEYS, VERSION
 
 
 def _many(value: Any) -> int:
@@ -29,7 +29,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "version": VERSION, "country": hass.config.country, "language": {"home_assistant": hass.config.language, "chosen": o.get(CONF_LANGUAGE)},
         "options": {
             "board": o.get(CONF_BOARD), "parents": _many(o.get(CONF_PARENTS)), "notify": _many(o.get(CONF_NOTIFY)),
-            "calendars": [_found(hass, e) for e in o.get(CONF_CALENDARS) or []], "private_calendars": _many(o.get(CONF_PRIVATE)), "waste_calendars": [_found(hass, e) for e in o.get(CONF_WASTE) or []],
+            "calendars": [_found(hass, e) for e in o.get(CONF_CALENDARS) or []], "private_calendars": _many(o.get(CONF_PRIVATE)), "waste_calendars": [_found(hass, e) for e in o.get(CONF_WASTE) or []], "waste_sensors": [_found(hass, e) for e in o.get(CONF_WASTE_SENSORS) or []],
             "weather": _found(hass, o.get(CONF_WEATHER)), "shopping_list": _found(hass, o.get(CONF_SHOPPING)),
         },
         "pin": mgr.pin.has_pin,

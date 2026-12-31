@@ -48,7 +48,7 @@ Beskeder på telefonen, adgang og opsætning af en tablet står i [installations
 | **Helligdage** | Indbygget. Børnehave og skole forsvinder selv fra kalenderen de dage |
 | **Skoleferier** | Lægges ind på tavlen under **Forældre → Ferie og fri**. Der er ingen fælles dansk plan at hente |
 | **Busser og tog** | Kommer fra [Transitous](https://transitous.org/). Afprøvet med Nørreport i København. Dækningen varierer, så prøv jeres eget stoppested |
-| **Skraldedage** | Kommer fra [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule), hvis jeres kommune er med. Ellers lægger I dagene ind på tavlen |
+| **Skraldedage** | Kommer fra [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule), hvis jeres kommune er med, eller fra jeres egne sensorer. Ellers lægger I dagene ind på tavlen |
 
 Oversættelsen er ny. Lyder noget forkert på dansk, så skriv det i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues).
 

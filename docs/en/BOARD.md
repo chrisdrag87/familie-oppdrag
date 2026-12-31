@@ -284,6 +284,7 @@ If you want to see how it turned out, you can ask for a photo. It is off by defa
 ### Collection days
 
 - **Most places:** install [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) from the Marketplace, and add your address there. The days show up on the board by themselves.
+- **If you have sensors with the collection days:** choose them under **Settings → Devices & services → Familie-oppdrag → the gear → Family board → Waste collection sensors**, one for each type of waste. The sensor must show a date (`2027-01-06`, `2027-01-06 00:00:00` or `06.01.2027`) or how many days are left. The name of the sensor is shown on the board, so call it for example "General waste".
 - **Trondheim, Molde, Hustadvika, Aukra, Gjemnes and Rauma in Norway:** search for the address on the board.
 - **If your place is not covered:** add the days yourself, for example every other Tuesday.
 
