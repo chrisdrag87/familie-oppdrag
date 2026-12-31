@@ -29,7 +29,7 @@ The name is Norwegian for "family chores". Everything is available in English, N
 
 [![Open in the Marketplace](https://img.shields.io/badge/Open%20in-Marketplace-18bcf2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
 
-1. Press the button above. Or go to **Settings**, **Marketplace**, select **Add from link** in the upper-right corner, and paste `https://github.com/chrisdrag87/familie-oppdrag`. Home Assistant asks you to connect a free GitHub account the first time.
+1. Press the button above. Or go to **Settings**, **Marketplace**, and search for **Familie-oppdrag**. Home Assistant asks you to connect a free GitHub account the first time.
 2. Select **Install** on the **Familie-oppdrag** page, and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration**, and search for **Familie-oppdrag**.
 4. Enter the child's first name and who the child can ask. Choose whether the child has screen time, and which screens it uses.

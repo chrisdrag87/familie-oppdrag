@@ -27,7 +27,7 @@ Demoen kjører den ekte tavla med en oppdiktet familie. Du trenger ikke installe
 
 [![Åpne i Marketplace](https://img.shields.io/badge/%C3%85pne%20i-Marketplace-18bcf2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
 
-1. Trykk på knappen over. Eller gå til **Innstillinger**, **Marketplace**, velg å legge til fra lenke (**Add from link**) øverst til høyre, og lim inn `https://github.com/chrisdrag87/familie-oppdrag`. Home Assistant ber deg koble til en gratis GitHub-konto første gang.
+1. Trykk på knappen over. Eller gå til **Innstillinger**, **Marketplace**, og søk etter **Familie-oppdrag**. Home Assistant ber deg koble til en gratis GitHub-konto første gang.
 2. Velg **Install** på siden til **Familie-oppdrag**, og start Home Assistant på nytt.
 3. Gå til **Innstillinger → Enheter og tjenester → Legg til integrasjon**, og søk etter **Familie-oppdrag**.
 4. Skriv barnets fornavn og hvem barnet kan spørre. Velg om barnet skal ha skjermtid, og hvilke skjermer det bruker.

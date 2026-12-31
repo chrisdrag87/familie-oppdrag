@@ -29,7 +29,7 @@ Navnet er norsk og betyder »familieopgaver«. Alt i appen findes på dansk. De 
 
 [![Åbn i Marketplace](https://img.shields.io/badge/%C3%85bn%20i-Marketplace-18bcf2?style=for-the-badge&logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=chrisdrag87&repository=familie-oppdrag&category=integration)
 
-1. Tryk på knappen ovenfor. Eller gå til **Indstillinger**, **Marketplace**, vælg at tilføje fra link (**Add from link**) øverst til højre, og sæt `https://github.com/chrisdrag87/familie-oppdrag` ind. Home Assistant beder dig forbinde en gratis GitHub-konto første gang.
+1. Tryk på knappen ovenfor. Eller gå til **Indstillinger**, **Marketplace**, og søg efter **Familie-oppdrag**. Home Assistant beder dig forbinde en gratis GitHub-konto første gang.
 2. Vælg **Install** på siden til **Familie-oppdrag**, og genstart Home Assistant.
 3. Gå til **Indstillinger → Enheder og tjenester → Tilføj integration**, og søg efter **Familie-oppdrag**.
 4. Skriv barnets fornavn, og hvem barnet kan spørge. Vælg, om barnet skal have skærmtid, og hvilke skærme det bruger.
