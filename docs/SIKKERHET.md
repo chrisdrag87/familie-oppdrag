@@ -16,7 +16,7 @@ Reglene kontrolleres på serveren. Barnet kan ikke godkjenne noe eller endre sal
 
 ## Alt krever innlogging
 
-Tavla og barnesiden krever at skjermen er logget inn i Home Assistant, også på nettverket hjemme. Før 0.8.5 var barnesiden åpen hjemme, og tavla kunne være det.
+Tavla og barnesiden krever at skjermen er logget inn i Home Assistant, også på nettverket hjemme. Før 0.8.5 var barnesiden alltid åpen på nettverket hjemme. I nye oppsett var tavla det også, hvis dere ikke tok bort krysset. [Hva som er endret, og hvorfor](../CHANGELOG.nb.md#085).
 
 ## Skjermer som ikke kan logge inn
 

@@ -4,43 +4,91 @@
 
 ## 0.8.5
 
-De voksne kan ha egne oppgaver, og Styring viser vaskemaskinen. Begge deler er ønsket av en familie som bruker tavla. I tillegg krever alt nå innlogging, også hjemme.
+De voksne kan ha egne oppgaver, og Styring viser vaskemaskinen. Begge deler er ønsket av en familie som bruker tavla. Den største endringen er likevel at **alt nå krever innlogging, også hjemme**. Den bør alle ta seg tid til å lese om.
 
-> **Viktig når dere oppdaterer:** nettbrett som ikke er logget inn i Home Assistant, viser en kode første gang etterpå. Skriv den inn i Home Assistant, så åpner tavla seg igjen. Det tar et halvt minutt, og gjøres én gang for hver skjerm. [Slik gjør dere det](docs/NETTBRETT.md#koble-til-skjermen)
+### Les dette før dere oppdaterer
 
-### Tryggere
+| Bruker dere … | Etter oppdateringen |
+|---|---|
+| Home Assistant-appen, eller en nettleser som er logget inn | Alt er som før |
+| Et nettbrett eller en TV som **ikke** er logget inn | Skjermen viser en kode. Koble den til én gang, se under |
+| Barnesiden på et eget nettbrett (`barn.html`) | Det samme: en kode, én gang |
+| Barnesiden gjennom en egen webserver | **Slutter å virke** til dere har kopiert filene på nytt og byttet nginx-regelen. [Slik gjør dere det](docs/INSTALL.md#gjennom-en-egen-webserver) |
+| Nintendo Switch med auto-stopp | Virker som før. Les om grensen under **Nintendo Switch** |
 
-- **Alt krever innlogging, også hjemme.** Før kunne alle på nettverket åpne barnesiden, og tavla hvis dere hadde valgt det.
-- **Gamle nettbrett får sin egen nøkkel.** De kobles til med en kode som bare en administrator kan skrive inn, og kan fjernes under **Foreldre → Skjermer**. Et nettbrett kan også få bare barnesiden.
-- **PIN:** sperren etter fem feil gjelder også når mange prøver samtidig.
-- **Nintendo Switch:** grensen dere hadde fra før, tas vare på og settes tilbake når skjermen eller integrasjonen fjernes. Mangler tallet på brukt tid, endres ingenting, så konsollen ikke låses for tidlig.
-- **Tidssonen** er den dere har i Home Assistant. Før fulgte dagen, uka og helgen alltid norsk tid.
+**Slik oppdaterer dere:**
 
-Takk til Franck Nijhof, som gikk gjennom koden og fant dette.
+1. Ta en [sikkerhetskopi](docs/BACKUP.md).
+2. Oppdater i Marketplace, og start Home Assistant på nytt.
+3. Last siden på nytt på telefonen og nettbrettet.
+4. Viser et nettbrett en kode? Åpne Home Assistant på telefonen eller PC-en som administrator, og gå til **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Koble til en skjerm**. Skriv inn koden og et navn, så åpner siden seg. Det tar et halvt minutt. [Med bilde](docs/NETTBRETT.md#koble-til-skjermen)
+
+Oppdrag, penger, minutter, avtaler, innstillinger og PIN blir med videre.
+
+### Tryggere: hva som er endret, og hvorfor
+
+Vi har søkt om plass i katalogen til Marketplace. Der blir koden lest av andre før den slipper inn. Takk til Franck Nijhof, som gikk grundig gjennom den og fant dette:
+
+**Innlogging overalt**
+
+- **Før:** barnesiden var alltid åpen på nettverket hjemme. I nye oppsett var tavla det også, hvis dere ikke tok bort krysset. Det gjorde det enkelt med gamle nettbrett. Men det betydde at en gjest på nettverket kunne lese kalenderen, starte skjermtid og styre huset hvis Styring var på. Alt under **Foreldre** krevde PIN, også da.
+- **Nå:** ingenting vises eller endres uten innlogging. Valget **Åpen uten innlogging hjemme** er borte.
+- **Gamle nettbrett får sin egen nøkkel.** De klarer ofte ikke å vise innloggingen til Home Assistant. Derfor viser de en kode, som bare en administrator kan skrive inn. Koden gjelder i ti minutter og kan brukes én gang.
+- **Dere ser skjermene under Foreldre → Skjermer,** og kan fjerne dem der. En skjerm som fjernes, er stengt ute med en gang.
+- **En skjerm som kobles til fra barnesiden,** kommer bare inn på barnesiden. Den ser verken kalenderen eller Styring.
+
+**Nintendo Switch**
+
+- **Før:** grensen dere hadde satt i appen til Nintendo, ble skrevet over. Fjernet dere skjermen eller integrasjonen, kunne konsollen bli stående låst.
+- **Nå:** grensen lagres før vi endrer noe, og settes tilbake når skjermen eller integrasjonen fjernes. Svarer ikke Nintendo med en gang, prøver vi igjen.
+- **Mangler tallet på brukt tid, endres ingenting.** Før ble det regnet som null, og da kunne konsollen låse seg for tidlig.
+- **Hadde dere Switchen i en eldre versjon?** Da vet vi ikke hva grensen var. Fjerner dere skjermen, settes den til uten grense. Sett den dere vil ha, i appen til Nintendo.
+
+**Tidssonen**
+
+- **Før:** dagen, uka og helgen fulgte alltid norsk tid. For en familie i New York begynte en ny dag klokka 18.
+- **Nå:** den følger tidssonen i Home Assistant. For familier i Norge, Sverige og Danmark er det ingen forskjell.
+
+**PIN**
+
+- Fem feil gir fortsatt ti minutters pause. Nå telles hvert forsøk før koden sjekkes, så det ikke hjelper å sende mange på en gang.
 
 ### Oppgaver til de voksne
 
-- **Egne kort for de voksne** under **Oppdrag**, ved siden av barna. Oppgaven krysses av med ett trykk. Den har ingen penger, skjermtid eller godkjenning.
+![Kortene til mor og far, og oppgavene til en av dem](docs/img/tavla-voksne.png)
+
+- **Egne kort for de voksne** under **Oppdrag**, ved siden av barna. Oppgaven krysses av med ett trykk, og ett til angrer. Den har ingen penger, skjermtid eller godkjenning.
 - **Én dag eller hver uke.** Det som ikke ble gjort, blir liggende til det er gjort, eller til neste gang det skal gjøres.
 - **Den som får tid.** Oppgaven ligger hos alle de voksne til en av dem tar den.
-- **Av til dere slår det på:** **Foreldre → Oppdrag → Oppgaver til de voksne**. Der velger dere også hvem som skal ha kort. [Slik virker det](docs/TAVLA.md#oppgaver-til-de-voksne)
+- **Av til dere slår det på:** **Foreldre → Oppdrag → Oppgaver til de voksne**. Der velger dere også hvem som skal ha kort.
+
+[Slik virker det](docs/TAVLA.md#oppgaver-til-de-voksne)
 
 ### Maskinene i Styring
 
 - **Vaskemaskin, tørketrommel og oppvaskmaskin** er tegnet i rommet de står i, i alle fem utseender. Dere ser om de går, er ferdige eller står stille.
 - **Minuttene igjen** vises når maskinen selv oppgir det. Står den i en smartplugg, står det «I gang».
 - **Tømt:** ett trykk, så er «Ferdig» borte.
-- **Barna må ikke ha oppdraget.** Velger dere ingen under **Huset følger med**, vises maskinen bare i Styring. [Slik virker det](docs/STYRING.md#maskinene)
+- **Barna må ikke ha oppdraget.** Velger dere ingen under **Huset følger med**, vises maskinen bare i Styring.
+- Maskiner dere alt følger med på, kommer av seg selv når de har et område i Home Assistant.
+
+[Slik virker det](docs/STYRING.md#maskinene)
 
 ### Bedre på mobil
 
 - «Hvem er du?» har lavere kort når de voksne er med, så alle får plass.
 - I **Kjøleskapet** la temperaturen seg oppå lange romnavn.
 
-**Når dere oppdaterer:** ta en [sikkerhetskopi](docs/BACKUP.md), start Home Assistant på nytt, og last siden på nytt på telefonen og nettbrettet. Maskiner dere alt følger med på, kommer i Styring av seg selv når de har et område i Home Assistant.
+### For dere som bygger noe selv
+
+- `/api/familie_oppdrag/barn/` og tavlas adresser svarer ikke lenger uten en innlogget Home Assistant-bruker. Skjermer med egen nøkkel bruker `/api/familie_oppdrag/skjerm/`.
+- [`nginx-barn.conf`](docs/nginx-barn.conf) er ny, og webserveren må ha filen `skjerm.js` i tillegg til de andre.
+- Nøkkelen er på 256 bit, og ligger i en informasjonskapsel siden selv ikke kan lese. Home Assistant lagrer bare et avtrykk av den. [Mer om sikkerhet](docs/SIKKERHET.md#skjermer-som-ikke-kan-logge-inn)
+
+### Prøvd, og ikke prøvd
 
 **Prøvd:** i en ekte Home Assistant med prøvemaskiner og en oppdiktet Switch, i alle utseender på mobil, nettbrett og stor skjerm, på norsk, dansk og engelsk, og i motoren til Safari.
-**Ikke prøvd ennå:** på ekte telefoner, nettbrett og Switch, og med en maskin som selv oppgir minuttene igjen. Si gjerne fra hvordan det ser ut hos dere.
+**Ikke prøvd ennå:** på ekte telefoner, nettbrett og Switch, og med en maskin som selv oppgir minuttene igjen. [Si gjerne fra hvordan det ser ut hos dere](https://github.com/chrisdrag87/familie-oppdrag/issues).
 
 ## 0.8.4
 

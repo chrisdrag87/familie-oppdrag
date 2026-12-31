@@ -4,43 +4,91 @@
 
 ## 0.8.5
 
-The adults can have tasks of their own, and Controls shows the washing machine. Both were requested by a family using the board. Everything also needs a login now, even at home.
+The adults can have tasks of their own, and Controls shows the washing machine. Both were requested by a family using the board. The biggest change is still that **everything now needs a login, also at home**. Please take a minute to read about that one.
 
-> **Important when you upgrade:** tablets that are not logged in to Home Assistant show a code the first time afterwards. Enter it in Home Assistant, and the board opens again. It takes half a minute, and is done once for each screen. [How to do it](docs/en/TABLET.md#connect-the-screen)
+### Read this before you upgrade
 
-### Safer
+| If you use … | After the upgrade |
+|---|---|
+| The Home Assistant app, or a browser that is logged in | Everything is as before |
+| A tablet or TV that is **not** logged in | The screen shows a code. Connect it once, see below |
+| The child's page on a tablet of its own (`barn.html`) | The same: a code, once |
+| The child's page through your own web server | **Stops working** until you have copied the files again and changed the nginx rule. [How to do it](docs/en/INSTALL.md#through-your-own-web-server) |
+| Nintendo Switch with auto-stop | Works as before. Read about the limit under **Nintendo Switch** |
 
-- **Everything needs a login, also at home.** Until now anyone on the network could open the child's page, and the board if you had chosen that.
-- **Old tablets get a key of their own.** They are connected with a code that only an administrator can enter, and can be removed under **Parents → Screens**. A tablet can also get only the child's page.
-- **PIN:** the lock after five wrong tries also holds when many tries arrive at the same time.
-- **Nintendo Switch:** the limit you had before is kept, and put back when the screen or the integration is removed. If the used time is missing, nothing is changed, so the console doesn't lock too early.
-- **The time zone** is the one in Home Assistant. Until now the day, the week and the weekend always followed Norwegian time.
+**How to upgrade:**
 
-Thanks to Franck Nijhof, who reviewed the code and found this.
+1. Take a [backup](docs/en/BACKUP.md).
+2. Upgrade in Marketplace, and restart Home Assistant.
+3. Reload the page on your phone and tablet.
+4. Does a tablet show a code? Open Home Assistant on your phone or computer as an administrator, and go to **Settings → Devices & services → Familie-oppdrag → the gear → Connect a screen**. Enter the code and a name, and the page opens. It takes half a minute. [With a picture](docs/en/TABLET.md#connect-the-screen)
+
+Chores, money, minutes, events, settings and the PIN are kept.
+
+### Safer: what has changed, and why
+
+We have applied for a place in the Marketplace catalog. There, others read the code before it is let in. Thanks to Franck Nijhof, who reviewed it thoroughly and found this:
+
+**A login everywhere**
+
+- **Before:** the child's page was always open on your home network. In new setups, so was the board, unless you removed the tick. That made old tablets easy. But it meant that a guest on the network could read the calendar, start screen time, and control the house if Controls was on. Everything under **Parents** needed the PIN, also then.
+- **Now:** nothing is shown or changed without a login. The setting **Open without login at home** is gone.
+- **Old tablets get a key of their own.** They often can't show the Home Assistant login. So they show a code instead, which only an administrator can enter. The code is valid for ten minutes and works once.
+- **You see the screens under Parents → Screens,** and can remove them there. A screen you remove is shut out at once.
+- **A screen connected from the child's page** only gets the child's page. It sees neither the calendar nor Controls.
+
+**Nintendo Switch**
+
+- **Before:** the limit you had set in Nintendo's app was overwritten. If you removed the screen or the integration, the console could stay locked.
+- **Now:** the limit is saved before we change anything, and put back when the screen or the integration is removed. If Nintendo doesn't answer right away, we try again.
+- **If the used time is missing, nothing is changed.** It used to count as zero, and the console could lock too early.
+- **Did you have the Switch in an older version?** Then we don't know what the limit was. If you remove the screen, it is set to no limit. Set the one you want in Nintendo's app.
+
+**The time zone**
+
+- **Before:** the day, the week and the weekend always followed Norwegian time. For a family in New York, a new day began at 6 pm.
+- **Now:** they follow the time zone in Home Assistant. For families in Norway, Sweden and Denmark, nothing changes.
+
+**PIN**
+
+- Five wrong tries still give a ten minute pause. Each try is now counted before the code is checked, so sending many at once doesn't help.
 
 ### Tasks for the adults
 
-- **Cards for the adults** under **Chores**, next to the children. A task is ticked off with one tap. There is no money, screen time or approval.
+![The cards for the adults, and the tasks of one of them](docs/img/tavla-voksne.png)
+
+- **Cards for the adults** under **Chores**, next to the children. A task is ticked off with one tap, and one more undoes it. There is no money, screen time or approval.
 - **One day or every week.** What was not done stays until it is done, or until the next time it is due.
 - **Whoever has time.** The task is shown to all the adults until one of them takes it.
-- **Off until you turn it on:** **Parents → Chores → Tasks for the adults**. You also choose who should have a card there. [How it works](docs/en/BOARD.md#tasks-for-the-adults)
+- **Off until you turn it on:** **Parents → Chores → Tasks for the adults**. You also choose who should have a card there.
+
+[How it works](docs/en/BOARD.md#tasks-for-the-adults)
 
 ### The machines on Controls
 
 - **Washing machine, tumble dryer and dishwasher** are drawn in the room where they stand, in all five looks. You see whether they are running, done or not running.
 - **Minutes left** are shown when the machine reports them itself. On a smart plug it says "Running".
 - **Emptied:** one tap, and "Done" is gone.
-- **The children don't need to have the chore.** Choose nobody under **The house keeps an eye out**, and the machine is only shown on Controls. [How it works](docs/en/CONTROLS.md#the-machines)
+- **The children don't need to have the chore.** Choose nobody under **The house keeps an eye out**, and the machine is only shown on Controls.
+- Machines you already follow appear by themselves, as long as they have an area in Home Assistant.
+
+[How it works](docs/en/CONTROLS.md#the-machines)
 
 ### Better on phones
 
 - "Who are you?" has lower cards when the adults are included, so everyone fits.
 - In **The fridge**, the temperature covered part of long room names.
 
-**When you upgrade:** take a [backup](docs/en/BACKUP.md), restart Home Assistant, and reload the page on your phone and tablet. Machines you already follow appear on Controls by themselves, as long as they have an area in Home Assistant.
+### If you build things yourself
+
+- `/api/familie_oppdrag/barn/` and the addresses of the board no longer answer without a logged-in Home Assistant user. Screens with a key of their own use `/api/familie_oppdrag/skjerm/`.
+- [`nginx-barn.conf`](docs/nginx-barn.conf) is new, and the web server needs the file `skjerm.js` as well as the others.
+- The key is 256 bits, in a cookie the page itself can't read. Home Assistant only stores a digest of it. [More about security](docs/en/SECURITY.md#screens-that-cant-log-in)
+
+### Tested, and not tested
 
 **Tested:** in a real Home Assistant with test machines and a simulated Switch, in all the looks on phone, tablet and large screen, in Norwegian, Danish and English, and in the Safari engine.
-**Not tested yet:** on real phones, tablets and a Switch, and with a machine that reports the minutes left itself. Please tell us how it looks at your place.
+**Not tested yet:** on real phones, tablets and a Switch, and with a machine that reports the minutes left itself. [Please tell us how it looks at your place](https://github.com/chrisdrag87/familie-oppdrag/issues).
 
 ## 0.8.4
 

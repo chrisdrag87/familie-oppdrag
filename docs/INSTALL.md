@@ -65,4 +65,17 @@ Kopien blir ikke oppdatert av Marketplace. Kopier filene på nytt etter hver opp
 
 Oppdater i Marketplace og start Home Assistant på nytt. Regnskapet, oppdragene og PIN-en blir med videre. Fra 0.4 til 0.5 lages det også en kopi i `config/familie_oppdrag/kopi-for-0.5.0`. Ta gjerne en [sikkerhetskopi](BACKUP.md) først.
 
+Last så siden på nytt på telefonen og nettbrettet. [Endringsloggen](../CHANGELOG.nb.md) sier hva som er nytt i hver utgave.
+
+### Fra 0.8.4 eller eldre til 0.8.5
+
+Alt krever nå innlogging, også hjemme. [Hvorfor](../CHANGELOG.nb.md#tryggere-hva-som-er-endret-og-hvorfor).
+
+- **Viser et nettbrett eller en TV en kode?** Den er ikke logget inn i Home Assistant. [Koble den til](NETTBRETT.md#koble-til-skjermen), én gang.
+- **Går barnesiden gjennom en egen webserver?** Da virker den ikke før dere har [kopiert filene på nytt](#gjennom-en-egen-webserver), også `skjerm.js`, og byttet nginx-regelen. Legg adressen til webserveren under `trusted_proxies` i Home Assistant.
+- **Har dere en Nintendo Switch?** Sett den grensen dere vil ha i appen til Nintendo, hvis dere en gang fjerner skjermen. Vi vet ikke hva den var før en eldre versjon endret den. [Mer om Switch](KONSOLLER.md#nintendo-switch)
+- **Oppgaver til de voksne** er av til dere [slår det på](TAVLA.md#oppgaver-til-de-voksne).
+
+### Fra eldre versjoner
+
 **Fra 0.5 til 0.6:** familietavla er av til du slår den på, og språket er norsk til du bytter det.

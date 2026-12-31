@@ -165,6 +165,10 @@ Guiden for konsoller viser, hvordan du får dem ind i Home Assistant: [norsk](do
 
 Åbnes siden uden for Home Assistant, skal tabletten kunne nå Home Assistant på netværket hjemme.
 </details>
+<details><summary><b>Tabletten viser en kode</b></summary>
+
+Skærme, der ikke er logget ind i Home Assistant, skal tilsluttes én gang. Skriv koden under **Indstillinger → Enheder og tjenester → Familie-oppdrag → tandhjulet → Tilslut en skærm**. Det gælder også skærme, der virkede uden login før 0.8.5. [Mere om opdateringen](docs/da/INSTALL.md#fra-084-eller-ældre-til-085).
+</details>
 <details><summary><b>Jeg får ingen beskeder</b></summary>
 
 Åbn Home Assistant-appen på telefonen, og giv den lov til at sende beskeder. Vælg så telefonen med **tandhjulet** på integrationen.

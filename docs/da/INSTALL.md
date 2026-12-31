@@ -55,4 +55,16 @@ Første gang viser tabletten en kode. Skriv den i Home Assistant under **Familie
 
 ## Opdatere
 
-Opdater i Marketplace, og genstart Home Assistant. Regnskabet, opgaverne og PIN-koden følger med. Tag gerne en sikkerhedskopi først.
+Opdater i Marketplace, og genstart Home Assistant. Regnskabet, opgaverne og PIN-koden følger med. Tag gerne en sikkerhedskopi først. Genindlæs så siden på telefonen og tabletten.
+
+### Fra 0.8.4 eller ældre til 0.8.5
+
+Alt kræver nu login, også hjemme. Før kunne alle på netværket åbne barnets side, og i nye opsætninger også tavlen, hvis I ikke fjernede krydset.
+
+- **Viser en tablet eller et tv en kode?** Så er skærmen ikke logget ind i Home Assistant. Åbn Home Assistant som administrator på telefonen eller pc'en, og gå til **Indstillinger → Enheder og tjenester → Familie-oppdrag → tandhjulet → Tilslut en skærm**. Skriv koden og et navn, så åbner siden sig. Det gøres én gang for hver skærm.
+- **På iPad:** læg tavlen på hjemmeskærmen først, og åbn den derfra, før I tilslutter den.
+- **Skal en skærm ikke længere have adgang?** Fjern den under **Forældre → Skærme**.
+- **Går barnets side gennem jeres egen webserver?** Så virker den ikke, før I har kopieret filerne igen, også `skjerm.js`, og skiftet nginx-reglen. Se [vejledningen på norsk](../INSTALL.md#gjennom-en-egen-webserver) eller [engelsk](../en/INSTALL.md#through-your-own-web-server).
+- **Nintendo Switch:** grænsen, I havde i forvejen, gemmes nu og sættes tilbage, når I fjerner skærmen. Havde I Switchen i en ældre version, sættes den til ingen grænse.
+
+Nyt i 0.8.5 er også **Opgaver til de voksne**, som I slår til under **Forældre → Opgaver**, og vaskemaskinen på Styring. Hele listen findes på [norsk](../../CHANGELOG.nb.md) og [engelsk](../../CHANGELOG.md).

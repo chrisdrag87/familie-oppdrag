@@ -65,4 +65,17 @@ The Marketplace does not update the copy. Copy the files again after each update
 
 Update in the Marketplace and restart Home Assistant. The accounts, the chores and the PIN come along. It is a good idea to make a [backup](BACKUP.md) first.
 
+Then reload the page on your phone and tablet. The [changelog](../../CHANGELOG.md) says what is new in each release.
+
+### From 0.8.4 or older to 0.8.5
+
+Everything now needs a login, also at home. [Why](../../CHANGELOG.md#safer-what-has-changed-and-why).
+
+- **Does a tablet or TV show a code?** It is not logged in to Home Assistant. [Connect it](TABLET.md#connect-the-screen), once.
+- **Does the child's page go through your own web server?** Then it doesn't work until you have [copied the files again](#through-your-own-web-server), `skjerm.js` included, and changed the nginx rule. List the address of the web server under `trusted_proxies` in Home Assistant.
+- **Do you have a Nintendo Switch?** If you ever remove the screen, set the limit you want in Nintendo's app. We don't know what it was before an older version changed it. [More about Switch](CONSOLES.md#nintendo-switch)
+- **Tasks for the adults** are off until you [turn them on](BOARD.md#tasks-for-the-adults).
+
+### From older versions
+
 **From 0.5 to 0.6:** the family board is off until you turn it on, and the language stays Norwegian until you change it.

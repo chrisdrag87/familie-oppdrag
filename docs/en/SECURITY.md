@@ -16,7 +16,7 @@ The rules are checked on the server. The child cannot approve anything or change
 
 ## Everything needs a login
 
-The board and the child's page need a screen that is logged in to Home Assistant, also on your home network. Before 0.8.5 the child's page was open at home, and the board could be.
+The board and the child's page need a screen that is logged in to Home Assistant, also on your home network. Before 0.8.5 the child's page was always open on your home network. In new setups, so was the board, unless you removed the tick. [What has changed, and why](../../CHANGELOG.md#085).
 
 ## Screens that can't log in
 

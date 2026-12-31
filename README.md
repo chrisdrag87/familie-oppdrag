@@ -191,7 +191,7 @@ If the page is opened outside Home Assistant, the tablet must reach Home Assista
 </details>
 <details><summary><b>The tablet shows a code</b></summary>
 
-Screens that are not logged in to Home Assistant must be connected once. Enter the code under **Settings → Devices & services → Familie-oppdrag → the gear → Connect a screen**. [How to do it](docs/en/TABLET.md#connect-the-screen). Away from home, the child opens the page from the menu in the Home Assistant app.
+Screens that are not logged in to Home Assistant must be connected once. Enter the code under **Settings → Devices & services → Familie-oppdrag → the gear → Connect a screen**. [How to do it](docs/en/TABLET.md#connect-the-screen). This also goes for screens that worked without a login before 0.8.5. [More about the upgrade](docs/en/INSTALL.md#from-084-or-older-to-085). Away from home, the child opens the page from the menu in the Home Assistant app.
 </details>
 <details><summary><b>The calendar is empty, or does not accept events</b></summary>
 

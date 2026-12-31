@@ -186,7 +186,7 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 </details>
 <details><summary><b>Nettbrettet viser en kode</b></summary>
 
-Skjermer som ikke er logget inn i Home Assistant, må kobles til én gang. Skriv inn koden under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Koble til en skjerm**. [Slik gjør dere det](docs/NETTBRETT.md#koble-til-skjermen). Utenfra åpner barnet siden fra menyen i Home Assistant-appen.
+Skjermer som ikke er logget inn i Home Assistant, må kobles til én gang. Skriv inn koden under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Koble til en skjerm**. [Slik gjør dere det](docs/NETTBRETT.md#koble-til-skjermen). Det gjelder også skjermer som virket uten innlogging før 0.8.5. [Mer om oppdateringen](docs/INSTALL.md#fra-084-eller-eldre-til-085). Utenfra åpner barnet siden fra menyen i Home Assistant-appen.
 </details>
 <details><summary><b>Kalenderen er tom, eller tar ikke imot avtaler</b></summary>
 
