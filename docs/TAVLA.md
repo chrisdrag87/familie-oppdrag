@@ -183,7 +183,7 @@ Får dere en ukeplan fra skolen eller en månedsplan fra barnehagen, som PDF ell
 
 Da får forsiden knappen **Ukeplan** eller **Månedsplan**. Den finnes også i kalenderen og på barnets side under **Oppdrag**. Trykk **+** og **−** for å gjøre planen større og mindre. Fra fredag ettermiddag åpnes planen for neste uke, hvis den er lagt inn.
 
-Planen forsvinner av seg selv når uka eller måneden er over. PDF-en gjøres om til bilder på telefonen din, så den også kan vises på eldre nettbrett. Den lagres bare i Home Assistant hos dere. Har dere åpnet tavla for nettverket hjemme, kan alle der se planen, på samme måte som kalenderen.
+Planen forsvinner av seg selv når uka eller måneden er over. PDF-en gjøres om til bilder på telefonen din, så den også kan vises på eldre nettbrett. Den lagres bare i Home Assistant hos dere. Alle som bruker en skjerm med tavla, kan se den, på samme måte som kalenderen.
 
 ### Buss, trikk, tog og båt
 
@@ -258,6 +258,21 @@ data:
 Trykk på en av dem og så **Prøv** for å se hvordan det blir. Trengs det ikke likevel, trykk **Ikke nå**.
 
 Til egne automasjoner sendes hendelsen `familie_oppdrag_huset`, med `name`, `kind`, `entity_id` og `tasks`. Med den kan for eksempel en høyttaler si fra.
+
+### Oppgaver til de voksne
+
+![Kortene til mor og far, og oppgavene til en av dem](img/tavla-voksne.png)
+
+De voksne kan ha sine egne oppgaver på tavla, uten penger, skjermtid og godkjenning. Det er av til dere slår det på under **Foreldre → Oppdrag → Oppgaver til de voksne**. Der velger dere også hvem som skal ha kort.
+
+1. Trykk **Oppdrag** nederst, og velg den voksne.
+2. Trykk **Ny oppgave**. Skriv hva som skal gjøres, og velg hvem og når.
+3. Trykk på oppgaven når den er gjort. Trykk en gang til for å angre.
+
+- **Hver uke:** velg én eller flere dager. Ble den ikke gjort, blir den liggende til neste gang.
+- **Den som får tid:** oppgaven ligger hos alle de voksne til en av dem krysser den av.
+- **Endre eller slette:** trykk **Ny oppgave**, og så **Se alt**.
+- Det trengs ingen PIN, akkurat som på huskelista.
 
 ### Bilde av oppdraget
 

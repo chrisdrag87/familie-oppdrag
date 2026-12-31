@@ -6,52 +6,55 @@
 
 | Hvem | Hvordan | Kan |
 |---|---|---|
-| Barnet | Ingen innlogging hjemme, Home Assistant-bruker utenfra | Se status og historikk, melde oppdrag og bøker, starte og stoppe tid, be om å spare tid |
+| Barnet | Home Assistant-bruker, eller en skjerm dere har koblet til | Se status og historikk, melde oppdrag og bøker, starte og stoppe tid, be om å spare tid |
 | Voksne | Home Assistant-bruker valgt som forelder, og PIN | Godkjenne, gi bonustid, endre oppdrag, markere utbetaling, nullstille |
 | Voksne, fra varsel | Knapp i varselet | Godkjenne eller avvise det varselet gjelder. Krever ikke PIN |
-| Alle på tavla | Home Assistant-bruker, eller åpen hjemme hvis du velger det | Se og endre avtaler, middag, handleliste og ting å huske |
-| Administrator | Home Assistant-administrator | Det samme som voksne, og fjerne PIN-en |
+| Alle på tavla | Home Assistant-bruker, eller en skjerm dere har koblet til | Se og endre avtaler, middag, handleliste og ting å huske |
+| Administrator | Home Assistant-administrator | Det samme som voksne, koble til skjermer, og fjerne PIN-en |
 
 Reglene kontrolleres på serveren. Barnet kan ikke godkjenne noe eller endre saldoen, uansett hva som sendes fra nettbrettet.
 
-## Barnets side er åpen hjemme
+## Alt krever innlogging
 
-På nettverket hjemme har barnets API (`/api/familie_oppdrag/barn/`) ingen innlogging, så et nettbrett på veggen virker uten bruker. Alle på nettverket kan lese fornavn, oppdrag, beskjeder og historikk for alle barna, og melde oppdrag i navnet deres. Gi gjester et eget gjestenett, og bruk bare fornavn eller et kallenavn.
+Tavla og barnesiden krever at skjermen er logget inn i Home Assistant, også på nettverket hjemme. Før 0.8.5 var barnesiden åpen hjemme, og tavla kunne være det.
 
-Utenfra kreves en innlogget Home Assistant-bruker. Det gjelder både Nabu Casa og adresser som ikke hører til et hjemmenett. Selve siden `barn.html` kan lastes uten innlogging, men den inneholder ingenting om familien.
+## Skjermer som ikke kan logge inn
 
-**Har du en egen proxy foran Home Assistant,** må den sende med hvor besøkende kommer fra (`X-Forwarded-For`), og være lagt inn under `trusted_proxies`. Ellers ser alle ut til å være hjemme.
+Et gammelt nettbrett klarer ofte ikke å vise innloggingen til Home Assistant. Det kan få sin egen nøkkel i stedet. [Slik kobler dere til](NETTBRETT.md#koble-til-skjermen).
+
+- **Skjermen viser en kode på seks tegn.** Den gjelder i ti minutter og kan brukes én gang.
+- **Bare en administrator i Home Assistant** kan skrive den inn. Først da lages nøkkelen.
+- **Nøkkelen er tilfeldig, på 256 bit,** og ligger i en informasjonskapsel som siden selv ikke kan lese. Home Assistant lagrer bare et avtrykk (SHA-256).
+- **Den kontrolleres i hver forespørsel,** og virker bare på nettverket hjemme.
+- **En skjerm som er koblet til fra barnesiden,** slipper bare inn på barnesiden. Er adressen laget for ett barn, gjelder den bare det barnet.
+- **Mistet et nettbrett?** Fjern det under **Foreldre → Skjermer**. Det er stengt ute med en gang.
+- **En skjerm med nøkkel får aldri se kameraer,** og kan ikke koble til andre skjermer.
+
+De som bruker en skjerm som er koblet til tavla, kan se kalenderen og endre avtaler, middag og varer. Alt under **Foreldre** krever PIN.
+
+Adressene `/tavla` og `barn.html` kan lastes uten nøkkel. De gir bare en tom side og koden, og ingenting om familien.
+
+**Har du en egen proxy foran Home Assistant,** bør den sende med hvor besøkende kommer fra (`X-Forwarded-For`), og være lagt inn under `trusted_proxies`. Nøkkelen kreves uansett.
 
 ## Familietavla
-
-Når du setter opp Familie-oppdrag, er det krysset av for at **tavla åpnes uten innlogging hjemme**. Det gjør det enkelt på nettbrett og TV. Du kan ta bort krysset der, eller slå det av senere under **tannhjulet → Familietavla**. Har du oppgradert fra 0.7 eller eldre, beholder du det du hadde.
-
-Slå det av hvis andre enn familien bruker nettverket, for eksempel i bofellesskap eller når gjester får passordet til wifi. Når det er på, gjelder dette:
-
-- Alle på nettverket deres kan se avtaler med adresse og beskrivelse, bilder, beskjeder og hvem som er hjemme.
-- De kan også legge til, endre og fjerne avtaler, middager og varer.
-- Alt under **Foreldre** krever fortsatt PIN.
-- Utenfra kreves innlogging uansett.
-- Tavla svarer bare på IP-adresser, navn på hjemmenettet (for eksempel `homeassistant.local`) og adressene Home Assistant er satt opp med. Bruker du et annet navn, legg det inn under **Innstillinger → System → Nettverk**.
-- Kommer besøkende gjennom en proxy som ikke forteller hvem de er, kreves innlogging.
 
 Foreldre med PIN kan velge hvilke av kalenderne i Home Assistant som vises. Kalendere som er satt til å bare vise «Opptatt», sendes til tavla uten tittel, sted og beskrivelse. Nettleseren får dem aldri. Hvem som er opptatt, vises, også når navnet bare står i tittelen. Avtaler dere skriver på tavla, havner aldri i en slik kalender.
 
 ## Styring og Hjemmesentral
 
-Begge er av til dere slår dem på. Er tavla åpen uten innlogging hjemme, kan alle på nettverket deres bruke dem, akkurat som resten av tavla.
+Begge er av til dere slår dem på. Da kan alle som bruker en skjerm med tavla, bruke dem.
 
 | Hva | Hvem |
 |---|---|
 | Lys, varme og musikk, låse og lukke, gardiner | Alle som kan åpne tavla |
 | Låse opp en dør eller åpne en port | Bare med PIN, hver gang |
 | Åpne Hjemmesentral | Alle som kan åpne tavla, eller bare med PIN hvis dere slår det på |
-| Kamerabilder | Bare skjermer som er logget inn i Home Assistant, aldri en åpen tavle. Av fra start |
+| Kamerabilder | Bare skjermer som er logget inn i Home Assistant, aldri en skjerm som bare har nøkkel. Av fra start |
 
 - Tavla kan bare styre det den viser. Skjulte ting, og ting uten område, kan ikke styres herfra. Det kontrolleres på serveren.
 - Varmen kan bare stilles innenfor grensene dere har satt.
 - Andre nettsider kan ikke styre huset gjennom nettleseren til noen hjemme.
-- Hjemmesentral viser hvem som er hjemme, om dørene er låst, og strømforbruket. Slå på PIN hvis andre bruker nettverket.
+- Hjemmesentral viser hvem som er hjemme, om dørene er låst, og strømforbruket. Slå på PIN hvis andre enn familien bruker skjermen.
 - **Vis på denne skjermen** er for ryddighet, ikke sikkerhet. Valget ligger i nettleseren. Bruk PIN for å holde noen ute.
 
 ## Abonnementet til telefonen
@@ -92,7 +95,7 @@ Navn, hva avtalene heter, beskjeder, bilder og oppdrag blir aldri sendt til diss
 
 ## PIN
 
-PIN-en lagres som en saltet scrypt-hash. Fem feil gir ti minutters pause. Siden låses igjen etter en stund uten bruk, og når Home Assistant starter på nytt.
+PIN-en lagres som en saltet scrypt-hash. Fem feil gir ti minutters pause, også når mange prøver samtidig. Siden låses igjen etter en stund uten bruk, og når Home Assistant starter på nytt.
 
 ## Varselknapper
 

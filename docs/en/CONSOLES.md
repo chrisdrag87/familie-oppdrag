@@ -56,6 +56,8 @@ Uses the [Nintendo Switch parental controls](https://www.home-assistant.io/integ
 - The Switch must be online. Control goes through Nintendo, so it can take a minute or two.
 - If the child plays offline, the last limit the Switch received applies.
 - The limit is at most 360 minutes per day.
+- **The limit you had before is kept.** If you remove the screen, or all of Familie-oppdrag, it is put back. If you had the Switch in a version older than 0.8.5, we don't know what it was, and it is set to no limit.
+- **If Nintendo doesn't answer,** or the used time is missing, nothing is changed. It tries again until it works.
 
 ## PlayStation 5
 

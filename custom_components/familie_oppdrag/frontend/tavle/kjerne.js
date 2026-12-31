@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var API = '/api/familie_oppdrag/tavle/', FRA = 7, TIL = 22, HVILE = 180000;
+  var API = window.SKJERM.api + 'tavle/', FRA = 7, TIL = 22, HVILE = 180000;
   var inHA = false;
   try { inHA = window.top !== window.self; } catch (e) { inHA = true; }
   var D = window.DRAKT || {}, T = null, DRAKTNAVN = document.documentElement.className.slice(2), LAAST = !/[?&]auto=1/.test(location.search) && /[?&]drakt=/.test(location.search), rot = document.getElementById('rot'), st = null, off = 0, fane = 'idag', dagvalg = null, uke = 0, skjul = {}, ark = null, varetekst = '', melding = '', feil = false, sist = Date.now(), mtid = 0;
@@ -42,12 +42,11 @@
 
   // ---------- samtale med Home Assistant ----------
   function call(path, body, nokkel, forsok) {
-    var opt = { headers: {}, cache: 'no-store' }, ha = null;
+    var opt = { headers: {}, cache: 'no-store' };
     if (nokkel) { opt.headers['X-Tavle'] = nokkel; }
     if (path === 'styring' || path === 'sentral') { opt.headers['X-Styring'] = '1'; }
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-    try { ha = inHA && window.top.document.querySelector('home-assistant').hass; } catch (e) { ha = null; }
-    return (ha && ha.fetchWithAuth ? ha.fetchWithAuth(API + path, opt) : fetch(API + path, opt)).then(function (r) {
+    return window.SKJERM.hent(API + path, opt).then(function (r) {
       return r.text().then(function (t) {  // mens Home Assistant starter, svarer den med ren tekst
         var j; try { j = JSON.parse(t); } catch (x) {
           if (body && r.status === 404 && (forsok || 0) < 20) {  // ikke tatt imot ennå: send det samme en gang til, så ingenting går tapt
@@ -56,7 +55,7 @@
           }
           var e = new Error(r.status === 401 || r.status === 403 ? 'Dere må logge inn i Home Assistant igjen.' : r.status === 404 || r.status >= 500 ? 'Home Assistant starter. Prøver igjen straks.' : 'Noe gikk galt.'); e.kode = 'ikke_klar'; throw e; }
         return S.klar(j, '');
-      }).then(function (j) { if (j && j.ferdig) { return j.ferdig; } if (!r.ok) { var e = new Error(j.message || 'Noe gikk galt.'); e.kode = j.code; throw e; } return j; });
+      }).then(function (j) { if (j && j.ferdig) { return j.ferdig; } if (j && j.code === 'koble_til') { window.SKJERM.koble('tavle'); } if (!r.ok) { var e = new Error(j.message || 'Noe gikk galt.'); e.kode = j.code; throw e; } return j; });
     });
   }
   function ta(j) {
@@ -752,15 +751,17 @@
   }
 
   // ---------- oppdrag: hvem er du? ----------
-  var barnet = null;
+  var barnet = null, voksen = null;
   function barnPerson(k) { return st.people.filter(function (p) { return p.kid === k.id; })[0] || { id: '', name: k.name, color: '#5f6b73', avatar: DYRNAVN[st.kids.indexOf(k)] }; }
   function oppdragSide() {
-    if (st.kids.length === 1) { barnet = st.kids[0].id; }
+    if (voksen && !window.VOKSEN.med(st, voksen)) { voksen = null; }
+    if (voksen) { return window.VOKSEN.side(T, voksen, function () { voksen = null; tegn(); }); }
+    if (st.kids.length === 1 && !window.VOKSEN.med(st)) { barnet = st.kids[0].id; }
     if (barnet) { return null; }
-    return h('div', { 'class': 'side flate2' }, [h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Hvem er du?' })]), h('div', { 'class': 'barna' }, st.kids.map(function (k) {
+    return h('div', { 'class': 'side flate2' }, [h('div', { 'class': 'topp' }, [h('h1', { 'class': 'tittel', text: 'Hvem er du?' })]), h('div', { 'class': 'barna' + (window.VOKSEN.med(st) ? ' medvoksne' : '') }, st.kids.map(function (k) {
       return h('button', { 'class': 'barnkort', onclick: function () { barnet = k.id; tegn(); } }, [hode(barnPerson(k)), h('b', { text: k.name }), h('span', { 'class': 'linja1', text: k.ready + (k.ready === 1 ? ' oppdrag klart' : ' oppdrag klare') }),
         h('span', { 'class': 'tall1' }, [k.screen_time ? h('span', null, [h('b', { text: k.minutes + ' min' }), 'skjermtid']) : null, h('span', null, [h('b', { text: k.kr_week + ' kr' }), 'denne uka'])]), k.waiting ? h('span', { 'class': 'venter1', text: k.waiting + ' venter på en voksen' }) : null]);
-    }))]);
+    }).concat(window.VOKSEN.kort(T, function (id) { voksen = id; tegn(); rot.querySelector('.side').scrollTop = 0; })))]);
   }
 
   // ---------- ny avtale ----------
@@ -1073,7 +1074,7 @@
   function merk() { try { history.replaceState(null, '', location.pathname + location.search + (fane === 'idag' || fane === 'foreldre' ? '' : '#' + fane)); } catch (e) { /* gammel nettleser */ } }
   function bytt(f) {
     window.STYRING.familien();
-    if (f === 'oppdrag') { barnet = null; }
+    if (f === 'oppdrag') { barnet = null; voksen = null; }
     if (fane === 'foreldre' && f !== 'foreldre') { window.FORELDRE.las(); }
     fane = f; merk(); dagvalg = null; ark = null; window.KALENDER.nullstill(); si(''); clearTimeout(senere); senere = 0; if (uke) { uke = 0; hent(); } tegn(); }
   var forrigeArk = null;
@@ -1115,7 +1116,7 @@
   T = {
     hentBilde: hentBilde, forside: function () { return h('div', { 'class': 'app' }, [D.idag ? D.idag(T) : idagSide()]); },
     hentFil: hentFil, rettbilde: rettbilde, husknapper: husknapper, klare: klare, info: info, infoer: infoer, hvil: hvil, nyBeskjed: nyBeskjed, visBeskjed: visBeskjed, bil: window.TURER.merke, fane: function () { return fane; }, hviler: function () { return !!visEl && !visProve; }, vekk: function () { vekk(); }, sist: function () { return sist; }, arkOppe: function () { return !!ark; }, ledig: function () { return !ark && !skriver() && Date.now() - sist > 15000; }, bussrad: bussrad, busskort: busskort, kjoretoy: kjoretoy, dunk: dunk, brev: brev, posten: posten, viktigst: viktigst, gleder: gleder, borte: borte, reise: reise, regnReise: regnReise, reisevalg: reisevalg, reiseTekst: reiseTekst, omDager: omDager, dunkSvg: dunkSvg, hentes: hentes, avfallRad: avfallRad, beskjed: beskjed, dunkNavn: dunkNavn, liten: liten,
-    t: t_, trangt: function () { return trangt; }, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
+    t: t_, trangt: function () { return trangt; }, klokka: S.klokka, call: call, ta: ta, si: si, gjor: gjor, bakgrunn: bakgrunn, lukk: lukk, visArk: function (f) { ark = { lag: f }; tegn(); }, API: API, DYR: DYRNAVN, fraIso: fraIso, datoTekst: datoTekst, KORT: KORT, nyHusk: nyHusk, dagvelger: dagvelger, naarHusk: naarHusk, stille: stille, huskeRader: huskeRader, huskeTopp: huskeTopp, visHuskeliste: visHuskeliste, barnPerson: barnPerson, gjorBilde: gjorBilde, drakt: DRAKTNAVN, laast: LAAST,
     h: h, dyr: dyr, hode: hode, mat: mat, iso: iso, pluss: pluss, kl: kl, to: to, naa: naa, stor: stor, mobil: mobil, mandag: mandag, ukenr: ukenr, DAGER: DAGER, MND: MND, ikon: ikon, IK: IK, VAER: VAER, person: person, farge: farge, navn: navn, avtaler: avtaler, striper: striper,
     st: function () { return st; }, tegn: tegn, nyAvtale: nyAvtale, visAvtale: visAvtale, velgMiddag: velgMiddag, byttMiddag: byttMiddag, endreRett: endreRett, fjernMiddag: fjernMiddag, ryddVarer: ryddVarer, hentKnapp: hentKnapp, visRetter: visRetter, varerTilLista: varerTilLista, bytt: bytt,
     uke: function () { return uke; }, bla: function (n) { uke = n === 0 ? 0 : uke + n; tegn(); hent(); },
@@ -1151,7 +1152,7 @@
   setInterval(function () { if (!ark && !document.hidden) { hent(); } }, 15000);
   setInterval(function () { if (fane === 'handle' && !ark && !document.hidden) { hent(); } }, 4000);  // flere handler gjerne samtidig
   // Barnesiden ligger i en ramme og låner tegningene herfra
-  window.TAVLE = { hode: function (id) { var k = st.kids.filter(function (x) { return x.id === id; })[0]; return k ? hode(barnPerson(k)) : null; }, bilde: gjorBilde, bytt: function () { barnet = null; tegn(); }, flere: function () { return st.kids.length > 1; }, rort: function () { sist = Date.now(); }, nytt: hent, plan: function (id) { var p = st.people.filter(function (x) { return x.kid === id; })[0]; return p && window.PLAN.har(p.id) ? function () { window.PLAN.vis(p.id); } : null; } };
+  window.TAVLE = { hode: function (id) { var k = st.kids.filter(function (x) { return x.id === id; })[0]; return k ? hode(barnPerson(k)) : null; }, bilde: gjorBilde, bytt: function () { barnet = null; tegn(); }, flere: function () { return st.kids.length > 1 || window.VOKSEN.med(st); }, rort: function () { sist = Date.now(); }, nytt: hent, plan: function (id) { var p = st.people.filter(function (x) { return x.kid === id; })[0]; return p && window.PLAN.har(p.id) ? function () { window.PLAN.vis(p.id); } : null; } };
   window.TURER.start(T); window.OPPSKRIFT.start(T); window.PLAN.start(T); window.VAERET.start(T); window.MORGEN.start(T); window.KALENDER.start(T); window.STYRING.start(T);
   var start = /#(\w+)/.exec(location.hash);
   if (start && FANER.some(function (f) { return f[0] === start[1]; })) { fane = start[1]; }

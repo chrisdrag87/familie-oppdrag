@@ -7,7 +7,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import central, groceries, recipes, rooms, stay, trips
+from . import adults, central, groceries, recipes, rooms, stay, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
@@ -138,11 +138,14 @@ class Board:
         self.house: list[dict[str, Any]] = list(data.get("house", []))  # det huset følger med på
         self.control: dict[str, Any] = {**rooms.SETTINGS, **data.get("control", {})}  # Velgeren og Styring
         self.central: dict[str, Any] = {**central.SETTINGS, **data.get("central", {})}  # Hjemmesentral, for de voksne
+        self.adult: dict[str, Any] = {**adults.SETTINGS, **data.get("adult", {})}  # om de voksne har oppgaver, og hvem
+        self.adult_tasks: list[dict[str, Any]] = list(data.get("adult_tasks", []))
+        self.tablets: list[dict[str, Any]] = list(data.get("tablets", []))  # skjermer med egen nøkkel. Bare avtrykket av nøkkelen, og aldri med i det tavla viser
         self.plans: list[dict[str, Any]] = list(data.get("plans", []))  # ukeplaner fra skolen. Sidene ligger som bilder ved siden av
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans", "control", "central")}
+        return {k: getattr(self, k) for k in ("tablets", "adult", "adult_tasks", "dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans", "control", "central")}
 
     # ---------- middag ----------
     def _dish(self, name: str) -> dict[str, Any] | None:
@@ -517,6 +520,7 @@ class Board:
     def delete_person(self, ident: Any) -> None:
         self.people = [p for p in self.people if p["id"] != ident]
         self.remember = [r for r in self.remember if r.get("person") != ident]
+        self.adult_tasks = adults.forget(self.adult_tasks, str(ident))
         for f in [f for f in self.free if ident in f["people"]]:
             f["people"].remove(ident)
             if not f["people"]:  # tom liste ville betydd alle
@@ -794,6 +798,7 @@ class Board:
         self.countdowns = [c for c in self.countdowns if c["date"] >= today.isoformat()]
         self.count["hidden"] = [k for k in self.count["hidden"] if k[:10] >= old]
         trips.prune(self, today)
+        self.adult_tasks = adults.tidy(self.adult_tasks, today)
         self.tidy_plans(today)
         return {
             "plans": sorted(self.plans, key=lambda p: (0, p["week"]) if p["week"] else (1, p["month"]) if p.get("month") else (2, "")),
@@ -803,6 +808,7 @@ class Board:
                        for d in sorted(self.dishes.values(), key=lambda d: d["name"].casefold())],
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
             "remember": self.remember,
+            "adult": adults.view(self.adult_tasks, self.adult, self.people, today),
             "messages": [m for m in self.messages if datetime.fromisoformat(m["until"]) > now],
             "countdowns": self.next_up(today),
             "free": [f for f in self.free if f["last"] >= today.isoformat()],

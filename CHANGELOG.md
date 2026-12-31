@@ -2,6 +2,46 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.5
+
+The adults can have tasks of their own, and Controls shows the washing machine. Both were requested by a family using the board. Everything also needs a login now, even at home.
+
+> **Important when you upgrade:** tablets that are not logged in to Home Assistant show a code the first time afterwards. Enter it in Home Assistant, and the board opens again. It takes half a minute, and is done once for each screen. [How to do it](docs/en/TABLET.md#connect-the-screen)
+
+### Safer
+
+- **Everything needs a login, also at home.** Until now anyone on the network could open the child's page, and the board if you had chosen that.
+- **Old tablets get a key of their own.** They are connected with a code that only an administrator can enter, and can be removed under **Parents → Screens**. A tablet can also get only the child's page.
+- **PIN:** the lock after five wrong tries also holds when many tries arrive at the same time.
+- **Nintendo Switch:** the limit you had before is kept, and put back when the screen or the integration is removed. If the used time is missing, nothing is changed, so the console doesn't lock too early.
+- **The time zone** is the one in Home Assistant. Until now the day, the week and the weekend always followed Norwegian time.
+
+Thanks to Franck Nijhof, who reviewed the code and found this.
+
+### Tasks for the adults
+
+- **Cards for the adults** under **Chores**, next to the children. A task is ticked off with one tap. There is no money, screen time or approval.
+- **One day or every week.** What was not done stays until it is done, or until the next time it is due.
+- **Whoever has time.** The task is shown to all the adults until one of them takes it.
+- **Off until you turn it on:** **Parents → Chores → Tasks for the adults**. You also choose who should have a card there. [How it works](docs/en/BOARD.md#tasks-for-the-adults)
+
+### The machines on Controls
+
+- **Washing machine, tumble dryer and dishwasher** are drawn in the room where they stand, in all five looks. You see whether they are running, done or not running.
+- **Minutes left** are shown when the machine reports them itself. On a smart plug it says "Running".
+- **Emptied:** one tap, and "Done" is gone.
+- **The children don't need to have the chore.** Choose nobody under **The house keeps an eye out**, and the machine is only shown on Controls. [How it works](docs/en/CONTROLS.md#the-machines)
+
+### Better on phones
+
+- "Who are you?" has lower cards when the adults are included, so everyone fits.
+- In **The fridge**, the temperature covered part of long room names.
+
+**When you upgrade:** take a [backup](docs/en/BACKUP.md), restart Home Assistant, and reload the page on your phone and tablet. Machines you already follow appear on Controls by themselves, as long as they have an area in Home Assistant.
+
+**Tested:** in a real Home Assistant with test machines and a simulated Switch, in all the looks on phone, tablet and large screen, in Norwegian, Danish and English, and in the Safari engine.
+**Not tested yet:** on real phones, tablets and a Switch, and with a machine that reports the minutes left itself. Please tell us how it looks at your place.
+
 ## 0.8.4
 
 A small release that fixes the board on phones. If you only use a tablet, you will notice little.

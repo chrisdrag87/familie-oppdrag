@@ -1,4 +1,8 @@
-"""Barne-API (smalt, uten innlogging hjemme) og foreldre-kommandoer (innlogget Home Assistant-bruker + PIN)."""
+"""Tavla, barnas API og foreldre-kommandoene.
+
+Alt krever innlogging i Home Assistant. Skjermer som ikke kan logge inn, bruker egne adresser under /skjerm/. Der må hver forespørsel ha en nøkkel
+en administrator har laget for den ene skjermen (se tablets.py). Foreldre-kommandoene krever PIN i tillegg.
+"""
 from __future__ import annotations
 
 import logging
@@ -18,15 +22,15 @@ from homeassistant.helpers.network import is_cloud_connection
 from homeassistant.util import dt as dt_util
 from homeassistant.util.network import is_local
 
-from . import groceries
+from . import groceries, tablets
 from .const import DOMAIN, VERSION
 from .engine import EngineError
-from .home import hides_sender, own_host
 from .pin import make_record, valid_format
 
 _LOGGER = logging.getLogger(__name__)
 BASE = "/api/familie_oppdrag/barn"
 BOARD = "/api/familie_oppdrag/tavle"
+TABLET = "/api/familie_oppdrag/skjerm"
 
 
 def get_manager(hass: HomeAssistant):
@@ -44,29 +48,43 @@ def from_home(hass: HomeAssistant, request) -> bool:
         return False
 
 
-def open_board(hass: HomeAssistant, hub, request) -> bool:
-    """Kan tavla vises uten innlogging her? Den har kalenderen, så kravene er strengere enn for barnesiden."""
-    return hub.open_at_home and from_home(hass, request) and not hides_sender(request.headers) and own_host(request.url.host, (hass.config.internal_url, hass.config.external_url))
+def tablet_of(hass: HomeAssistant, request, scope: str) -> dict[str, Any] | None:
+    """Skjermen som spør, når nøkkelen er gyldig akkurat nå og gjelder dette. Virker bare hjemme, i tillegg til at nøkkelen kreves.
+
+    Hodet X-Skjerm kan ikke andre nettsider sende hit, så de kan ikke bruke nøkkelen gjennom nettleseren til noen hjemme.
+    """
+    hub = hass.data.get(DOMAIN, {}).get("hub")
+    if hub is None or not from_home(hass, request) or (request.method != "GET" and request.headers.get("X-Skjerm") != "1"):
+        return None
+    tablet = tablets.find(hub.board.tablets, request.cookies.get(tablets.COOKIE))
+    return tablet if tablet and tablets.allows(tablet, scope, request.query.get("barn")) else None
+
+
+def refused(view, hass: HomeAssistant) -> web.Response:
+    """Siden viser da koden for å koble til skjermen."""
+    mgr = get_manager(hass)
+    if mgr is None:
+        return view.json({"code": "ikke_klar", "message": "Home Assistant starter. Prøver igjen straks."}, HTTPStatus.SERVICE_UNAVAILABLE)
+    return view.json({**mgr.locale(), "code": "koble_til", "message": "Skjermen må kobles til på nytt."}, HTTPStatus.UNAUTHORIZED)
+
+
+def give_key(request, response: web.StreamResponse, key: str) -> None:
+    response.set_cookie(tablets.COOKIE, key, max_age=tablets.MAX_AGE, path="/api/familie_oppdrag/skjerm", httponly=True, samesite="Strict", secure=request.secure)
 
 
 class BarnView(HomeAssistantView):
-    """Ingen innlogging hjemme, men utenfra må man være logget inn i Home Assistant. Barnesiden kan bare melde oppdrag, starte/stoppe økter,
-    be om sparing og melde bøker. Den kan aldri godkjenne noe eller endre saldo.
-    """
+    """Krever innlogging. Barnesiden kan bare melde oppdrag, starte/stoppe økter, be om sparing og melde bøker. Den kan aldri godkjenne noe eller endre saldo."""
 
-    requires_auth = False
-    cors_allowed = False
+    base = BASE
 
     def __init__(self, hass: HomeAssistant, path: str, method: str, fn):
         self.hass = hass
-        self.url = f"{BASE}/{path}"
-        self.name = f"api:familie_oppdrag:barn:{path.replace('/', ':')}"
+        self.url = f"{self.base}/{path}"
+        self.name = f"{self.base.strip('/').replace('/', ':')}:{path.replace('/', ':')}"
         self._fn = fn
         setattr(self, method, self._handle)
 
     async def _handle(self, request):
-        if not request.get(KEY_AUTHENTICATED) and not from_home(self.hass, request):
-            return self.json({"code": "logg_inn", "message": "Utenfor hjemmet må du åpne siden i Home Assistant."}, HTTPStatus.UNAUTHORIZED)
         mgr = get_manager(self.hass)
         if mgr is None:
             return self.json({"code": "ikke_klar", "message": "Systemet er ikke klart ennå."}, HTTPStatus.SERVICE_UNAVAILABLE)
@@ -84,6 +102,19 @@ class BarnView(HomeAssistantView):
             return self.json({**mgr.locale(), "code": err.code, "message": err.message}, HTTPStatus.BAD_REQUEST)
         except (KeyError, TypeError, ValueError):
             return self.json({"code": "ugyldig", "message": "Ugyldig forespørsel."}, HTTPStatus.BAD_REQUEST)
+
+
+class TabletBarnView(BarnView):
+    """Det samme for en skjerm uten innlogging. Nøkkelen til skjermen kontrolleres i hver forespørsel, før noe annet skjer."""
+
+    requires_auth = False
+    cors_allowed = False
+    base = f"{TABLET}/barn"
+
+    async def _handle(self, request):
+        if tablet_of(self.hass, request, "barn") is None:
+            return refused(self, self.hass)
+        return await super()._handle(request)
 
 
 async def _state(mgr, kid, body):
@@ -145,7 +176,10 @@ def register_views(hass: HomeAssistant) -> None:
         ("carry", "post", _carry), ("book", "post", _book), ("look", "post", _look),
     ):
         hass.http.register_view(BarnView(hass, path, method, fn))
+        hass.http.register_view(TabletBarnView(hass, path, method, fn))
     hass.http.register_view(BoardView(hass))
+    hass.http.register_view(TabletBoardView(hass))
+    hass.http.register_view(PairView(hass))
     hass.http.register_view(ShortView(hass))
     hass.http.register_view(FeedView(hass))
     hass.http.register_view(ProofView(hass))
@@ -153,10 +187,7 @@ def register_views(hass: HomeAssistant) -> None:
 
 # ---------------------------------------------------------------- den korte adressen
 class ShortView(HomeAssistantView):
-    """/tavla er lett å taste på et nettbrett. Er tavla åpen hjemme, kommer den rett opp, uten resten av Home Assistant.
-
-    Ellers sendes man til tavla i Home Assistant, som ber om innlogging. Siden selv har ingen opplysninger om familien.
-    """
+    """/tavla er lett å taste på et nettbrett. Adressen gir bare den tomme siden, uten noe om familien. Alt innhold hentes med nøkkelen til skjermen."""
 
     requires_auth = False
     cors_allowed = False
@@ -168,12 +199,47 @@ class ShortView(HomeAssistantView):
         self.hass = hass
 
     async def get(self, request) -> web.StreamResponse:
-        hub = self.hass.data.get(DOMAIN, {}).get("hub")
-        if hub is None or not open_board(self.hass, hub, request):
-            raise web.HTTPFound("/familietavla")
         page = await self.hass.async_add_executor_job((Path(__file__).parent / "frontend/tavle.html").read_text, "utf-8")
         page = page.replace("<head>", f'<head>\n<base href="/familie_oppdrag_static/">\n<script>window.VERSJON = "{VERSION}";</script>', 1)
         return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+class PairView(HomeAssistantView):
+    """Koble til en skjerm. Gir bare en kode å vise fram, og nøkkelen først når en administrator har skrevet koden inn i Home Assistant.
+
+    Ingenting om familien, og ingenting settes i gang, før det.
+    """
+
+    requires_auth = False
+    cors_allowed = False
+    url = f"{TABLET}/par"
+    name = "api:familie_oppdrag:skjerm:par"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+
+    async def post(self, request) -> web.StreamResponse:
+        hub, mgr = self.hass.data.get(DOMAIN, {}).get("hub"), get_manager(self.hass)
+        if hub is None or mgr is None:
+            return self.json({"code": "ikke_klar", "message": "Home Assistant starter. Prøver igjen straks."}, HTTPStatus.SERVICE_UNAVAILABLE)
+        if request.headers.get("X-Skjerm") != "1" or not from_home(self.hass, request):
+            return self.json({**mgr.locale(), "code": "ikke_hjemme", "message": "Skjermer kan bare kobles til på nettverket hjemme. Logg inn i Home Assistant i stedet."}, HTTPStatus.FORBIDDEN)
+        try:
+            body = await request.json()
+            if not isinstance(body, dict):
+                raise ValueError
+            if body.get("hemmelig"):
+                key = await hub.tablet_collect(body["hemmelig"])
+                response = self.json({**mgr.locale(), "klar": key is not None})
+                if key:
+                    give_key(request, response, key)
+                return response
+            kid = body.get("barn") if body.get("barn") in mgr.kids else None
+            return self.json({**mgr.locale(), **hub.pairing.begin(body.get("hva"), kid, request.remote or "")})
+        except EngineError as err:
+            return self.json({**mgr.locale(), "code": err.code, "message": err.message}, HTTPStatus.BAD_REQUEST)
+        except ValueError:
+            return self.json({"code": "ugyldig", "message": "Ugyldig forespørsel."}, HTTPStatus.BAD_REQUEST)
 
 
 # ---------------------------------------------------------------- abonnement for kalenderen på telefonen
@@ -216,13 +282,8 @@ class ProofView(HomeAssistantView):
 
 # ---------------------------------------------------------------- familietavla
 class BoardView(HomeAssistantView):
-    """Tavla viser kalenderen til familien, og krever derfor innlogging. Familien kan selv åpne den for nettverket hjemme.
+    """Krever innlogging. Alt under voksen/ krever i tillegg en nøkkel, som bare gis ut når PIN-en er riktig."""
 
-    Alt under voksen/ krever i tillegg en nøkkel, som bare gis ut når PIN-en er riktig.
-    """
-
-    requires_auth = False
-    cors_allowed = False
     url = BOARD + "/{path:.+}"
     name = "api:familie_oppdrag:tavle"
 
@@ -237,8 +298,6 @@ class BoardView(HomeAssistantView):
         hub, mgr = self.hass.data.get(DOMAIN, {}).get("hub"), get_manager(self.hass)
         if hub is None or mgr is None:
             return self._no("ikke_klar", "Home Assistant starter. Prøver igjen straks.", HTTPStatus.SERVICE_UNAVAILABLE)
-        if not request.get(KEY_AUTHENTICATED) and not open_board(self.hass, hub, request):
-            return self._no("logg_inn", "Åpne tavla i Home Assistant, og logg inn.", HTTPStatus.UNAUTHORIZED)
         try:
             return await fn(hub, mgr)
         except EngineError as err:
@@ -258,7 +317,7 @@ class BoardView(HomeAssistantView):
                 return self.json(await hub.central_view(bool(request.get(KEY_AUTHENTICATED))))
             if path.startswith("kamera/"):
                 # Kameraene vises aldri uten innlogging, heller ikke når tavla er åpen for nettverket hjemme
-                if not request.get(KEY_AUTHENTICATED):
+                if not request.get(KEY_AUTHENTICATED):  # en skjerm med nøkkel får dem ikke
                     return self._no("logg_inn", "Logg inn i Home Assistant for å se kameraene.", HTTPStatus.FORBIDDEN)
                 self._central_open(hub, mgr, request)
                 raw = await hub.camera(path[7:])
@@ -308,6 +367,8 @@ class BoardView(HomeAssistantView):
                 key = f"tavle-{request.headers.get('X-Tavle', '')}"
                 if not mgr.pin.is_unlocked(key):
                     return self._no("pin_kreves", "Tast PIN-koden på nytt.", HTTPStatus.FORBIDDEN)
+                if path == "voksen/skjerm/ny" and not (user and user.is_admin):
+                    return self._no("bare_admin", "Bare en administrator kan koble til skjermer. Åpne Familien i Home Assistant på telefonen eller PC-en din, og logg inn som administrator.", HTTPStatus.FORBIDDEN)
                 result = await hub.parent_act(path[7:], body, uid)
                 mgr.pin.touch(key)
                 return self.json({**await hub.state(week, parent=True), "result": result})
@@ -338,6 +399,26 @@ class BoardView(HomeAssistantView):
         if res != "ok":
             raise EngineError("feil_pin", "Feil PIN.")
         return token
+
+
+class TabletBoardView(BoardView):
+    """Tavla på en skjerm uten innlogging. Nøkkelen til skjermen kontrolleres i hver forespørsel, før noe annet skjer."""
+
+    requires_auth = False
+    cors_allowed = False
+    url = TABLET + "/tavle/{path:.+}"
+    name = "api:familie_oppdrag:skjerm:tavle"
+
+    async def get(self, request, path: str) -> web.StreamResponse:
+        if (tablet := tablet_of(self.hass, request, "tavle")) is None:
+            return refused(self, self.hass)
+        response = await super().get(request, path)
+        if path == "state" and await self.hass.data[DOMAIN]["hub"].tablet_seen(tablet):
+            give_key(request, response, request.cookies[tablets.COOKIE])  # fornyes én gang i døgnet
+        return response
+
+    async def post(self, request, path: str) -> web.StreamResponse:
+        return refused(self, self.hass) if tablet_of(self.hass, request, "tavle") is None else await super().post(request, path)
 
 
 # ------------------------------------------------- foreldre: handlinger (delt av ws og tjenester)

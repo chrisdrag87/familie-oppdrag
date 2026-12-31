@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CODE = ROOT / "custom_components/familie_oppdrag"
-PURE = ("engine", "board", "school", "groceries", "transport", "waste", "pictures", "language", "doubles", "feed", "trips", "recipes", "house", "mail", "stay", "places", "cook", "home", "rooms", "central")
+PURE = ("engine", "board", "adults", "school", "groceries", "transport", "waste", "pictures", "language", "doubles", "feed", "trips", "recipes", "house", "mail", "stay", "places", "cook", "tablets", "rooms", "central")
 
 
 def zone(name: str) -> bytes:

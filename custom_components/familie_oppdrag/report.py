@@ -23,6 +23,8 @@ def board(b: Board) -> dict[str, Any]:
         "people": {"adults": sum(not (p.get("kid") or p.get("school")) for p in people), "children": sum(bool(p.get("kid") or p.get("school")) for p in people),
                    "with_person": sum(bool(p.get("tracker")) for p in people), "with_phone": sum(bool(p.get("phone")) for p in people), "own_calendars": sum(len(p.get("calendars") or []) for p in people)},
         "two_homes": [{k: plan[k] for k in ("kind", "even", "day", "at", "until", "extra") if k in plan} for p in people if (plan := (p.get("stay") or {}).get("plan"))],
+        "tablets": [{"scope": t.get("scope"), "used": bool(t.get("seen"))} for t in b.tablets],
+        "adult_tasks": {"on": bool(b.adult["on"]), "tasks": len(b.adult_tasks)},
         "house": [{"kind": r.get("kind"), "sensor": bool(r.get("entity")), "ask": bool(r.get("ask")), "ready": bool(r.get("ready"))} for r in b.house],
         "stops": [{"source": s.get("source"), "lines": len(s.get("routes") or [])} for s in b.stops],
         "waste": {"looked_up": bool(b.waste["address"]), "own_plans": len(b.waste["plans"])},

@@ -24,6 +24,7 @@ from .const import (
     CHILD_KEYS, CONF_BOARD, CONF_CHILD, CONF_FREE, CONF_KIND, CONF_NAME, CONF_OWN, CONF_SCREEN_TIME, DOMAIN, FIRST_CHILD, LEGACY_AUTOMATIC,
     LEGACY_FREE, LEGACY_SCREENS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION,
 )
+from .control import restore
 from .engine import EngineError
 from .hub import Hub
 from .manager import Manager
@@ -240,7 +241,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass, "iframe", sidebar_title=mgr.tr("Familien"), sidebar_icon="mdi:home-heart", frontend_url_path=BOARD_URL,
             config={"url": f"{STATIC_URL}/tavle.html?v={PANEL_VERSION}"}, require_admin=False, update=True)
         entry.async_on_unload(lambda: frontend.async_remove_panel(hass, BOARD_URL))
-    # Barnesiden som panel i HA, ett per barn. Siden har ingen hemmeligheter og kan bare melde oppdrag
+    # Barnesiden som panel i HA, ett per barn. Siden bruker innloggingen, og kan bare melde oppdrag
     # og starte eller stoppe skjermtid. Adressen er barnets navn, for eksempel /alex.
     for kid in mgr.kids.values():
         url = kid.slug
@@ -263,6 +264,17 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
         hub.quiet = False
         return
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Integrasjonen fjernes: Switch-ene får tilbake grensen foreldrene hadde. Resten av dataene blir liggende, som før."""
+    store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    data = await store.async_load() or {}
+    left = {k: old for k, old in (data.get("before") or {}).items() if not await restore(hass, old)}
+    if left:
+        _LOGGER.warning("Switch svarte ikke, så grensen ble ikke satt tilbake. Endre den i appen til Nintendo")
+    if data.get("before"):
+        await store.async_save({**data, "before": left})
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -29,10 +29,10 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import central, cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, transport, trips, waste
+from . import adults, central, cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, tablets, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
-    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_OPEN, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
+    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
 from .engine import EngineError
 from .language import start_amounts
@@ -53,6 +53,7 @@ SEP = "\x1f"
 
 class Hub:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, mgr: Manager) -> None:
+        self.pairing = tablets.Pairing()
         self.hass = hass
         self.mgr = mgr
         self.options = dict(entry.options)
@@ -858,7 +859,7 @@ class Hub:
             for x in await self._waste(now.date(), 90):
                 ahead.setdefault(x["kind"] if x["kind"] != "annet" else x["name"], x)
             out["voksen"] = {
-                "control": self._control_settings(), "central": self._central_settings(),
+                "tablets": tablets.view(self.board.tablets), "adult": {**self.board.adult, "people": adults.grown(self.board.people)}, "control": self._control_settings(), "central": self._central_settings(),
                 "school": "skoleruta" if (self.hass.config.country or "NO") == "NO" else "openholidays" if self.hass.config.country in school.OPEN else None, "stops": self.board.stops, "address": self.address(),
                 "waste": {"address": (a := self.board.waste["address"]) and {**a, "from": waste.WHO[waste.source_of(a["id"])]}, "plans": self.board.waste["plans"], "next": list(ahead.values()), "calendars": [self.name(e) for e in self._waste_calendars()],
                           "kinds": [{"id": k, "name": v[0], "color": self.board.waste["colors"].get(k) or v[1]} for k, v in ((k, waste.KINDS[k]) for k in waste.ORDER)], "lookup": (self.hass.config.country or "NO") == "NO",
@@ -901,6 +902,28 @@ class Hub:
                 out.append({"id": e.entity_id, "domain": e.domain, "area": area, "name": state.name, "state": state.state, "attributes": state.attributes, "device": e.device_id, "changed": state.last_changed})
         return out
 
+    def _machines(self) -> list[dict[str, Any]]:
+        """Maskinene huset følger med på, i rommet de står i."""
+        registry, devices, now, out = er.async_get(self.hass), dr.async_get(self.hass), dt_util.now(), []
+        for rule in self.board.house:
+            if rule["kind"] not in house.MACHINES or not rule["entity"] or not (e := registry.async_get(rule["entity"])):
+                continue
+            device = devices.async_get(e.device_id) if e.device_id else None
+            if not (area := e.area_id or (device.area_id if device else None)):
+                continue
+            near = [{"id": x.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
+                    for x in (er.async_entries_for_device(registry, e.device_id) if e.device_id else []) if x.domain == "sensor" and (s := self.hass.states.get(x.entity_id))]
+            state = self.hass.states.get(rule["entity"])
+            out.append({**house.machine(rule, house.minutes_left(near, now), bool(state) and state.state not in rooms.GONE), "area": area})
+        return out
+
+    async def _emptied(self, ident: str) -> None:
+        before = {r["id"] for r in self.board.house if r.get("ready")}
+        for r in self.board.house:
+            if r["id"] == ident:
+                house.settle(r)
+        await self._house_changed(before, True)
+
     def _limits(self) -> dict[str, Any]:
         """Grensene for varme er lagret i celsius."""
         c = self.board.control
@@ -909,10 +932,15 @@ class Hub:
     def control_view(self) -> dict[str, Any]:
         if not self.board.control["on"]:
             raise EngineError("av", "Styring er slått av. En voksen slår det på under Foreldre.")
-        return rooms.build(self._areas(), self._things(("light", "switch", "climate", "media_player", "lock", "cover", "binary_sensor", "sensor")), self._limits())
+        return rooms.build(self._areas(), self._things(("light", "switch", "climate", "media_player", "lock", "cover", "binary_sensor", "sensor")), self._limits(), machines=self._machines())
 
     async def control_act(self, body: dict[str, Any], adult: bool = False) -> None:
         """Ett trykk på Styring. rooms.plan avgjør hva som er lov."""
+        if body.get("do") == "tomt":  # alle som ser at maskinen er tømt, kan si fra
+            view = self.control_view()
+            if any(m["id"] == body.get("id") for r in view["rooms"] for m in r.get("machines", [])):
+                await self._emptied(str(body["id"]))
+            return
         await self._do(rooms.plan(self.control_view(), body, adult))
 
     async def _do(self, steps: list[tuple[str, str, dict[str, Any], list[str]]]) -> None:
@@ -1044,9 +1072,21 @@ class Hub:
         except NoURLAvailableError:
             return None
 
-    @property
-    def open_at_home(self) -> bool:
-        return bool(self.options.get(CONF_OPEN))
+    # ---------- skjermer uten innlogging ----------
+    async def tablet_collect(self, secret: Any) -> str | None:
+        async with self._lock:
+            if key := self.pairing.collect(self.board.tablets, secret):
+                await self.save()
+        return key
+
+    async def tablet_seen(self, tablet: dict[str, Any]) -> bool:
+        """Sant første gang skjermen brukes en ny dag."""
+        today = dt_util.now().date().isoformat()
+        if tablet.get("seen") == today:
+            return False
+        tablet["seen"] = today
+        await self.save()
+        return True
 
     # ---------- det alle kan gjøre ----------
     async def act(self, name: str, b: dict[str, Any]) -> Any:
@@ -1083,6 +1123,12 @@ class Hub:
                 board.set_portions(b.get("id"), b.get("want"))
             elif name == "remember":
                 board.save_remember(b)
+            elif name == "adult":
+                adults.save(board.adult_tasks, b, board.people, dt_util.now().date())
+            elif name == "adult/delete":
+                board.adult_tasks = [t for t in board.adult_tasks if t["id"] != b.get("id")]
+            elif name == "adult/done":
+                adults.tick(board.adult_tasks, b.get("id"), b.get("done"), b.get("by"), board.people, dt_util.now().date())
             elif name == "remember/delete":
                 board.delete_remember(b.get("id"))
             elif name == "trip":
@@ -1447,6 +1493,7 @@ class Hub:
             when = (kid.engine.tasks.get(sub.get("task_id", "")) or {}).get("when")
             if rule := next((r for r in self.board.house if when and r["id"] == when), None):
                 rule["ready"] = None if ev["type"] == "task_submitted" else dt_util.now().isoformat()
+                rule["full"] = rule["ready"] if rule["kind"] in house.MACHINES else None
                 self._set_ready()
                 await self.save()
         if ev["type"] in ("task_approved", "task_rejected"):
@@ -1468,11 +1515,12 @@ class Hub:
         """Lagre det huset skal følge med på, og gi oppdraget til barna som er valgt."""
         name = clean(b.get("task"), 80)
         kids = [k for k in self.mgr.kids.values() if k.key in (b.get("kids") or [])]
-        if not kids or not name:
+        only_shown = not kids and b.get("kind") in house.MACHINES and bool(b.get("entity"))  # maskinen vises på Styring, og ingen får oppdrag
+        if not only_shown and (not kids or not name):
             raise EngineError("mangler_navn", "Velg hvem som skal få oppdraget, og hva det heter.")
         chosen, tasks = [k.key for k in kids], {k.key: k.engine.tasks for k in self.mgr.kids.values()}
         house.check(self.board.house, b.get("id"), name, chosen, tasks)
-        rule = house.save(self.board.house, b)
+        rule = house.save(self.board.house, {**b, "ask": False} if only_shown else b)
         await self._link(rule, name, chosen, user_id)
         await self.save()
         self._watch()
@@ -1780,6 +1828,18 @@ class Hub:
             async with self._lock:
                 known = {s.entity_id for s in self.hass.states.async_all()}
                 board.central = central.settings(board.central, b, [a["id"] for a in self._areas()], known)
+                await self.save()
+            return None
+        if name == "skjerm/ny":  # api.py slipper bare inn administratorer hit
+            return self.pairing.approve(self.board.tablets, b.get("kode"), b.get("navn"), dt_util.now().date().isoformat())["name"]
+        if name == "skjerm/slett":
+            async with self._lock:
+                board.tablets = [t for t in board.tablets if t["id"] != b.get("id")]
+                await self.save()
+            return None
+        if name == "adult/settings":
+            async with self._lock:
+                board.adult = adults.settings(board.adult, b, board.people)
                 await self.save()
             return None
         if name == "control":

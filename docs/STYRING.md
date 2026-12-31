@@ -6,7 +6,7 @@
 
 Styr lys, varme, musikk og dører fra den samme skjermen som familietavla. Rommene lages av områdene dere alt har i Home Assistant, så det er ingenting å tegne eller sette sammen.
 
-**På denne siden:** [Slå det på](#slå-det-på) · [Hva som blir med](#hva-som-blir-med) · [Hva dere kan styre](#hva-dere-kan-styre) · [Velgeren](#velgeren) · [Hvem kan styre?](#hvem-kan-styre) · [Når noe ikke stemmer](#når-noe-ikke-stemmer)
+**På denne siden:** [Slå det på](#slå-det-på) · [Hva som blir med](#hva-som-blir-med) · [Hva dere kan styre](#hva-dere-kan-styre) · [Maskinene](#maskinene) · [Velgeren](#velgeren) · [Hvem kan styre?](#hvem-kan-styre) · [Når noe ikke stemmer](#når-noe-ikke-stemmer)
 
 ## Slå det på
 
@@ -51,6 +51,18 @@ En side vises bare når den har noe å vise. Styring følger utseendet på tavla
 
 ![Styring i Huset, Kjøleskapet, Fargene, Døgnet og Tidslinja](img/styring-utseender.png)
 
+## Maskinene
+
+Vaskemaskin, tørketrommel og oppvaskmaskin vises i rommet de står i: om de går, er ferdige eller står stille.
+
+1. Gå til **Foreldre → Oppdrag → Huset følger med**, og trykk **Legg til**.
+2. Velg maskinen, eller smartpluggen den står i.
+3. Velg hvem av barna som skal få oppdraget når den er ferdig. Velger dere ingen, vises maskinen bare i Styring.
+
+- **Den må ha et område** i Home Assistant. Ellers vet ikke tavla hvilket rom den står i.
+- **Minuttene igjen** vises når maskinen selv oppgir det til Home Assistant. En smartplugg gjør ikke det, og da står det «I gang».
+- **Tømt:** trykk på rommet, og så på **Tømt**. Det trengs ingen PIN. Starter noen maskinen på nytt, regnes den også som tømt.
+
 ## Velgeren
 
 ![Den delte Velgeren med tre dashbord, og Velgeren i Huset](img/velgeren.png)
@@ -73,7 +85,7 @@ Er Hjemmesentral på, vises dashbordene side om side, med klokka i midten. Har d
 | Låse en dør, lukke en port, kjøre gardiner | Ja | |
 | **Låse opp en dør eller åpne en port** | Nei | Hver gang |
 
-> **Er tavla åpen uten innlogging hjemme?** Da kan alle på nettverket deres styre lys, varme og musikk når Styring er på. Har dere gjester på samme nettverk, eller deler det med andre, bør dere la være å slå på Styring, eller kreve innlogging. [Les mer om sikkerhet](SIKKERHET.md#styring-og-hjemmesentral).
+> **Bruker andre enn familien skjermen?** Alle som bruker en skjerm med tavla, kan styre lys, varme og musikk når Styring er på. [Les mer om sikkerhet](SIKKERHET.md#styring-og-hjemmesentral).
 
 Tavla kan bare styre det den viser. Skjuler dere et rom, kan det heller ikke styres herfra.
 

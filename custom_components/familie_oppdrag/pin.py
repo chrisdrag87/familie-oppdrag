@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import threading
 import time
 from typing import Callable
 
@@ -51,6 +52,7 @@ class PinGate:
         self._clock = clock
         self._unlocked: dict[str, float] = {}
         self._fails: list[float] = []
+        self._guard = threading.Lock()  # forsøkene kommer fra flere tråder samtidig
 
     @property
     def has_pin(self) -> bool:
@@ -99,11 +101,15 @@ class PinGate:
         """Prøv en PIN. Returnerer 'ok', 'feil', 'last' (for mange forsøk) eller 'ingen_pin'."""
         if not self.has_pin:
             return "ingen_pin"
-        if self.locked_out():
-            return "last"
-        if check_record(self.record, pin):
-            self._fails.clear()
-            self.unlock(uid)
-            return "ok"
-        self._fails.append(self._clock())
-        return "last" if self.locked_out() else "feil"
+        with self._guard:  # forsøket telles før PIN-en sjekkes, så mange på en gang ikke slipper forbi sperren
+            if self.locked_out():
+                return "last"
+            record = self.record
+            self._fails.append(self._clock())
+        good = check_record(record, pin)
+        with self._guard:
+            if good and record is self.record:  # PIN-en kan ha blitt byttet i mellomtiden
+                self._fails.clear()
+                self.unlock(uid)
+                return "ok"
+            return "last" if self.locked_out() else "feil"

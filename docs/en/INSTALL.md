@@ -49,14 +49,14 @@ Open this address in the browser on the tablet, with the address of your own Hom
 http://homeassistant.local:8123/familie_oppdrag_static/barn.html
 ```
 
-The page needs no login at home, and only works there. With several children, they choose their name first. If the tablet belongs to one child, add the name: `barn.html?barn=Alex`. On an iPad you can put it on the Home Screen with **Share → Add to Home Screen**.
+The first time, the tablet shows a code. Enter it in Home Assistant, and it is [connected](TABLET.md#connect-the-screen). The page only works on your home network. With several children, they choose their name first. If the tablet belongs to one child, add the name: `barn.html?barn=Alex`. On an iPad you can put it on the Home Screen with **Share → Add to Home Screen**.
 
 ### Through your own web server
 
 You only need this if the child's page is to be part of a dashboard you already have on a web server.
 
-1. Copy `custom_components/familie_oppdrag/frontend/barn.html` `sprak.js`, and the folders `sprak` and `tavle` to the web server, for example as `/barn/index.html`.
-2. Put [`nginx-barn.conf`](../nginx-barn.conf) in the server block, and change the address. It only lets the child's API through.
+1. Copy `custom_components/familie_oppdrag/frontend/barn.html`, `skjerm.js`, `sprak.js`, and the folders `sprak` and `tavle` to the web server, for example as `/barn/index.html`.
+2. Put [`nginx-barn.conf`](../nginx-barn.conf) in the server block, and change the address. It only lets through what screens with a key use, and is connected with a code like other screens.
 3. If you want a **Home** button back to the dashboard, write its address in the line `<meta name="hjem" content="">` at the top of the copy.
 
 The Marketplace does not update the copy. Copy the files again after each update.

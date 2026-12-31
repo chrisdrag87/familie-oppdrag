@@ -2,6 +2,46 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.5
+
+De voksne kan ha egne oppgaver, og Styring viser vaskemaskinen. Begge deler er ønsket av en familie som bruker tavla. I tillegg krever alt nå innlogging, også hjemme.
+
+> **Viktig når dere oppdaterer:** nettbrett som ikke er logget inn i Home Assistant, viser en kode første gang etterpå. Skriv den inn i Home Assistant, så åpner tavla seg igjen. Det tar et halvt minutt, og gjøres én gang for hver skjerm. [Slik gjør dere det](docs/NETTBRETT.md#koble-til-skjermen)
+
+### Tryggere
+
+- **Alt krever innlogging, også hjemme.** Før kunne alle på nettverket åpne barnesiden, og tavla hvis dere hadde valgt det.
+- **Gamle nettbrett får sin egen nøkkel.** De kobles til med en kode som bare en administrator kan skrive inn, og kan fjernes under **Foreldre → Skjermer**. Et nettbrett kan også få bare barnesiden.
+- **PIN:** sperren etter fem feil gjelder også når mange prøver samtidig.
+- **Nintendo Switch:** grensen dere hadde fra før, tas vare på og settes tilbake når skjermen eller integrasjonen fjernes. Mangler tallet på brukt tid, endres ingenting, så konsollen ikke låses for tidlig.
+- **Tidssonen** er den dere har i Home Assistant. Før fulgte dagen, uka og helgen alltid norsk tid.
+
+Takk til Franck Nijhof, som gikk gjennom koden og fant dette.
+
+### Oppgaver til de voksne
+
+- **Egne kort for de voksne** under **Oppdrag**, ved siden av barna. Oppgaven krysses av med ett trykk. Den har ingen penger, skjermtid eller godkjenning.
+- **Én dag eller hver uke.** Det som ikke ble gjort, blir liggende til det er gjort, eller til neste gang det skal gjøres.
+- **Den som får tid.** Oppgaven ligger hos alle de voksne til en av dem tar den.
+- **Av til dere slår det på:** **Foreldre → Oppdrag → Oppgaver til de voksne**. Der velger dere også hvem som skal ha kort. [Slik virker det](docs/TAVLA.md#oppgaver-til-de-voksne)
+
+### Maskinene i Styring
+
+- **Vaskemaskin, tørketrommel og oppvaskmaskin** er tegnet i rommet de står i, i alle fem utseender. Dere ser om de går, er ferdige eller står stille.
+- **Minuttene igjen** vises når maskinen selv oppgir det. Står den i en smartplugg, står det «I gang».
+- **Tømt:** ett trykk, så er «Ferdig» borte.
+- **Barna må ikke ha oppdraget.** Velger dere ingen under **Huset følger med**, vises maskinen bare i Styring. [Slik virker det](docs/STYRING.md#maskinene)
+
+### Bedre på mobil
+
+- «Hvem er du?» har lavere kort når de voksne er med, så alle får plass.
+- I **Kjøleskapet** la temperaturen seg oppå lange romnavn.
+
+**Når dere oppdaterer:** ta en [sikkerhetskopi](docs/BACKUP.md), start Home Assistant på nytt, og last siden på nytt på telefonen og nettbrettet. Maskiner dere alt følger med på, kommer i Styring av seg selv når de har et område i Home Assistant.
+
+**Prøvd:** i en ekte Home Assistant med prøvemaskiner og en oppdiktet Switch, i alle utseender på mobil, nettbrett og stor skjerm, på norsk, dansk og engelsk, og i motoren til Safari.
+**Ikke prøvd ennå:** på ekte telefoner, nettbrett og Switch, og med en maskin som selv oppgir minuttene igjen. Si gjerne fra hvordan det ser ut hos dere.
+
 ## 0.8.4
 
 En liten utgave som retter tavla på mobil. Bruker dere bare nettbrett, merker dere lite.

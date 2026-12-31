@@ -16,6 +16,7 @@ Everything about calendars is on the board, under **Parents → Calendars**.
 |---|---|---|---|
 | [Google](#google-calendar) | Add, change and delete | Everything | Within 15 minutes |
 | [iCloud](#icloud) | Add only | Everything | Within 15 minutes |
+| Outlook, with [Microsoft Calendar](https://github.com/svrooij/homeassistant-microsoft-calendar) and read-write access | Add, change and delete. We have not tried it ourselves | Everything | Within 15 minutes |
 | [Only on the board](#the-calendar-in-home-assistant) | No | No | At once |
 | [Subscription (ICS)](#subscriptions) | No | Read-only | Once a day |
 

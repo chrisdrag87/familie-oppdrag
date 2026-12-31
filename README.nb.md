@@ -182,11 +182,11 @@ Integrasjonen stopper skjermene selv når tiden er ute, uten at du lager automas
 
 <details><summary><b>Barnets side sier «Får ikke kontakt»</b></summary>
 
-Åpnes siden utenfor Home Assistant, må nettbrettet nå Home Assistant på nettverket hjemme. Bruker du en egen webserver, må den sende videre `/api/familie_oppdrag/barn/`. Se [installasjonsguiden](docs/INSTALL.md#eget-nettbrett).
+Åpnes siden utenfor Home Assistant, må nettbrettet nå Home Assistant på nettverket hjemme. Bruker du en egen webserver, må den sende videre `/api/familie_oppdrag/skjerm/`. Se [installasjonsguiden](docs/INSTALL.md#eget-nettbrett).
 </details>
-<details><summary><b>Barnets side sier «Utenfor hjemmet må du åpne siden i Home Assistant»</b></summary>
+<details><summary><b>Nettbrettet viser en kode</b></summary>
 
-Åpne siden fra menyen i Home Assistant-appen, der barnet er logget inn. Uten innlogging virker den bare på nettverket hjemme.
+Skjermer som ikke er logget inn i Home Assistant, må kobles til én gang. Skriv inn koden under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Koble til en skjerm**. [Slik gjør dere det](docs/NETTBRETT.md#koble-til-skjermen). Utenfra åpner barnet siden fra menyen i Home Assistant-appen.
 </details>
 <details><summary><b>Kalenderen er tom, eller tar ikke imot avtaler</b></summary>
 
@@ -229,8 +229,8 @@ Start Home Assistant på nytt og last siden på nytt. I appen: dra siden ned, el
 
 - Alt lagres i ditt eget Home Assistant. Varsler går gjennom Home Assistant-appen.
 - Tavla henter bussavganger, tømmedager og skoleferier fra nettet bare hvis du legger dem inn. Skriver du en adresse på en avtale, slås den opp for å finne reisetiden. Det kan slås av. Navn, hva avtalene heter, beskjeder og bilder blir aldri sendt dit. [Se nøyaktig hva som hentes](docs/SIKKERHET.md#hva-som-hentes-fra-nettet).
-- **Hjemme har barnets side ingen innlogging.** Alle på nettverket ditt kan se barnets fornavn, oppdrag og historikk, og melde oppdrag. De kan aldri godkjenne noe. Utenfra må man være logget inn i Home Assistant. Mer står på [sikkerhetssiden](docs/SIKKERHET.md).
-- **Familietavla** kan åpnes uten innlogging på nettverket hjemme. Det er slått på når du setter opp på nytt, og du kan ta det bort. Utenfra kreves alltid innlogging, og alt som gjelder foreldrene, krever PIN.
+- **Alt krever innlogging, også hjemme.** Et nettbrett som ikke kan logge inn, kobles til med en kode og får sin egen nøkkel. Den kan trekkes tilbake når som helst. Mer står på [sikkerhetssiden](docs/SIKKERHET.md).
+- **Barnet kan aldri godkjenne noe,** og alt som gjelder foreldrene, krever PIN.
 - De voksnes side krever både en Home Assistant-bruker og PIN, og begge deler kontrolleres på serveren.
 
 ## For utviklere

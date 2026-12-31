@@ -10,9 +10,25 @@ The board is an ordinary web page. It does not need the Home Assistant app, and 
 http://homeassistant.local:8123/family
 ```
 
-You find your own address, with a QR code to scan, under **Settings → Devices & services → Familie-oppdrag → the gear → Address of the board**.
+You find your own address, with a QR code to scan, under **Settings → Devices & services → Familie-oppdrag → the gear → Connect a screen**.
 
-**Login:** the board opens straight away on your home network, if you left the box ticked when you set up Familie-oppdrag. If it asks for a login, turn on **Open without login at home** under **the gear → Family board**. Everyone on your network can then see the calendar, including addresses and descriptions, and change what does not need the PIN. From outside, a login is always required. [Read more about security](SECURITY.md#the-family-board).
+## Connect the screen
+
+![The code the tablet shows the first time](../img/en/koble-til.png)
+
+The first time, the tablet shows a code with six characters. This is only done once for each screen:
+
+1. Open Home Assistant on your phone or computer. You must be an administrator.
+2. Go to **Settings → Devices & services → Familie-oppdrag → the gear → Connect a screen**.
+3. Enter the code and a name, for example "Kitchen". The board opens on the tablet by itself.
+
+You can also do it under **Parents → Screens** in Home Assistant. There you see the connected screens, and can remove them.
+
+- **iPad:** add the board to the Home Screen first, and open it from there before you connect. Safari and the icon on the Home Screen remember separately.
+- **Can the tablet log in to Home Assistant?** Press **Log in instead**. Then no code is needed, and the cameras in Home centre work too.
+- **Does it ask for a code again?** Then the browser data was cleared, or the screen was removed. Connect it again.
+
+[Read more about security](SECURITY.md#screens-that-cant-log-in).
 
 ## iPad
 

@@ -10,9 +10,25 @@ Tavla er en vanlig nettside. Den trenger ikke Home Assistant-appen, og er laget 
 http://homeassistant.local:8123/tavla
 ```
 
-Du finner adressen din, med en QR-kode du kan skanne, under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Adressen til tavla**.
+Du finner adressen din, med en QR-kode du kan skanne, under **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Koble til en skjerm**.
 
-**Innlogging:** tavla åpnes rett opp på nettverket hjemme, hvis du lot krysset stå da du satte opp Familie-oppdrag. Spør den om innlogging, slår du på **Åpen uten innlogging hjemme** under **tannhjulet → Familietavla**. Alle på nettverket deres kan da se kalenderen, også adresser og beskrivelser, og endre det som ikke krever PIN. Utenfra kreves alltid innlogging. [Les mer om sikkerhet](SIKKERHET.md#familietavla).
+## Koble til skjermen
+
+![Koden nettbrettet viser første gang](img/koble-til.png)
+
+Første gang viser nettbrettet en kode på seks tegn. Det gjøres bare én gang for hver skjerm:
+
+1. Åpne Home Assistant på telefonen eller PC-en din. Du må være administrator.
+2. Gå til **Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Koble til en skjerm**.
+3. Skriv inn koden og et navn, for eksempel «Kjøkkenet». Tavla åpner seg på nettbrettet av seg selv.
+
+Du kan også gjøre det under **Foreldre → Skjermer** i Home Assistant. Der ser du skjermene som er koblet til, og kan fjerne dem.
+
+- **iPad:** legg tavla på Hjem-skjermen først, og åpne den derfra før du kobler til. Safari og ikonet på Hjem-skjermen husker hver for seg.
+- **Kan nettbrettet logge inn i Home Assistant?** Trykk **Logg inn i stedet**. Da trengs ingen kode, og kameraene i Hjemmesentral virker også.
+- **Spør den om kode igjen?** Da er nettleserdataene slettet, eller skjermen er fjernet. Koble den til på nytt.
+
+[Les mer om sikkerhet](SIKKERHET.md#skjermer-som-ikke-kan-logge-inn).
 
 ## iPad
 

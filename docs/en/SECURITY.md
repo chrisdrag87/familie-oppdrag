@@ -6,52 +6,55 @@
 
 | Who | How | Can |
 |---|---|---|
-| The child | No login at home, a Home Assistant user from outside | See status and history, report chores and books, start and stop time, ask to save time |
-| Everyone at the board | A Home Assistant user, or open at home if you choose so | See and change events, dinners, the shopping list and reminders |
+| The child | A Home Assistant user, or a screen you have connected | See status and history, report chores and books, start and stop time, ask to save time |
+| Everyone at the board | A Home Assistant user, or a screen you have connected | See and change events, dinners, the shopping list and reminders |
 | Adults | A Home Assistant user chosen as a parent, and the PIN | Approve, give bonus time, edit chores, mark payouts, reset |
 | Adults, from a notification | A button in the notification | Approve or reject what the notification is about. No PIN needed |
-| Administrator | A Home Assistant administrator | The same as adults, and remove the PIN |
+| Administrator | A Home Assistant administrator | The same as adults, connect screens, and remove the PIN |
 
 The rules are checked on the server. The child cannot approve anything or change the balance, whatever is sent from the tablet.
 
-## The child's page is open at home
+## Everything needs a login
 
-On your home network the child's API (`/api/familie_oppdrag/barn/`) has no login, so a tablet on the wall works without a user. Everyone on the network can read first names, chores, messages and history for all the children, and report chores in their name. Give guests their own guest network, and use only first names or a nickname.
+The board and the child's page need a screen that is logged in to Home Assistant, also on your home network. Before 0.8.5 the child's page was open at home, and the board could be.
 
-From outside, a logged-in Home Assistant user is required. That applies to both Nabu Casa and addresses that do not belong to a home network. The page `barn.html` itself loads without a login, but it contains nothing about the family.
+## Screens that can't log in
 
-**If you have your own proxy in front of Home Assistant,** it must pass on where visitors come from (`X-Forwarded-For`), and be listed under `trusted_proxies`. Otherwise everyone seems to be at home.
+An old tablet often can't show the Home Assistant login. It can get a key of its own instead. [How to connect it](TABLET.md#connect-the-screen).
+
+- **The screen shows a code with six characters.** It is valid for ten minutes and works once.
+- **Only a Home Assistant administrator** can enter it. The key is not made until then.
+- **The key is random, 256 bits,** and is kept in a cookie that the page itself can't read. Home Assistant only stores a digest (SHA-256).
+- **It is checked on every request,** in constant time, and only works on your home network.
+- **A screen connected from the child's page** only gets the child's page. If the address was made for one child, it only covers that child.
+- **Lost a tablet?** Remove it under **Parents → Screens**. It is locked out at once.
+- **A screen with a key never sees cameras,** and can't connect other screens.
+
+Those who use a screen connected to the board can see the calendar and change events, dinners and shopping. Everything under **Parents** needs the PIN.
+
+The addresses `/family` and `barn.html` load without a key. They only give an empty page and the code, and nothing about the family.
+
+**If you have your own proxy in front of Home Assistant,** it should pass on where visitors come from (`X-Forwarded-For`), and be listed under `trusted_proxies`. The key is required in any case.
 
 ## The family board
-
-When you set up Familie-oppdrag, **the board opens without login at home** is ticked. It makes things easy on tablets and TVs. You can untick it there, or turn it off later under **the gear → Family board**. If you upgraded from 0.7 or earlier, you keep what you had.
-
-Turn it off if others than the family use the network, for example in shared housing or when guests get the wifi password. When it is on, this applies:
-
-- Everyone on your network can see events with address and description, photos, messages and who is home.
-- They can also add, change and remove events, dinners and shopping items.
-- Everything under **Parents** still needs the PIN.
-- From outside, a login is always required.
-- The board only answers to IP addresses, names on the home network (for example `homeassistant.local`) and the addresses Home Assistant is set up with. If you use another name, add it under **Settings → System → Network**.
-- If visitors come through a proxy that does not say who they are, a login is required.
 
 Parents with the PIN can choose which of the calendars in Home Assistant are shown. Calendars set to only show "Busy" are sent to the board without title, place and description. The browser never gets them. Who is busy is shown, also when the name is only in the title. Events you write on the board never end up in such a calendar.
 
 ## Controls and Home centre
 
-Both are off until you turn them on. If the board opens without login at home, everyone on your network can use them, just like the rest of the board.
+Both are off until you turn them on. Then everyone who uses a screen with the board can use them.
 
 | What | Who |
 |---|---|
 | Lights, heating and music, locking and closing, covers | Everyone who can open the board |
 | Unlock a door or open a gate | Only with the PIN, every time |
 | Open Home centre | Everyone who can open the board, or only with the PIN if you turn it on |
-| Camera pictures | Only screens that are logged in to Home Assistant, never an open board. Off to begin with |
+| Camera pictures | Only screens that are logged in to Home Assistant, never a screen that only has a key. Off to begin with |
 
 - The board can only control what it shows. Hidden things, and things without an area, can't be controlled from here. The server checks this.
 - The heating can only be set within your limits.
 - Other websites can't control the house through the browser of someone at home.
-- Home centre shows who is home, whether the doors are locked, and the energy use. Turn on the PIN if others use the network.
+- Home centre shows who is home, whether the doors are locked, and the energy use. Turn on the PIN if others than the family use the screen.
 - **Show on this screen** is for tidiness, not security. The choice is kept in the browser. Use the PIN to keep someone out.
 
 ## The phone subscription
@@ -92,7 +95,7 @@ Names, event titles, messages, photos and chores are never sent to these service
 
 ## PIN
 
-The PIN is stored as a salted scrypt hash. Five wrong tries give a ten-minute pause. The page locks again after a while without use, and when Home Assistant restarts.
+The PIN is stored as a salted scrypt hash. Five wrong tries give a ten-minute pause, also when many arrive at the same time. The page locks again after a while without use, and when Home Assistant restarts.
 
 ## Notification buttons
 

@@ -7,13 +7,11 @@
         "data": {
           "child_name": "Barnets fornavn",
           "adults": "Hvem barnet kan spørge",
-          "screen_time": "Barnet har skærmtid",
-          "open_at_home": "Tavlen åbnes uden login hjemme"
+          "screen_time": "Barnet har skærmtid"
         },
         "data_description": {
           "adults": "For eksempel »Mor, Far«. Vises på barnets side. Et tomt felt giver »en voksen«.",
-          "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere.",
-          "open_at_home": "Gør det nemt på tablets og tv. Alle på netværket hjemme kan så se kalenderen og ændre på tavlen. Forældre kræver PIN, og udefra kræves der altid login. Kan slås fra senere."
+          "screen_time": "Er den slået fra, giver opgaver kun penge. Kan slås til senere."
         }
       },
       "enheter": {
@@ -35,7 +33,7 @@
         "menu_options": {
           "familien": "Voksne, adgang og beskeder",
           "tavla": "Familietavle",
-          "adressen": "Adressen til tavlen"
+          "adressen": "Tilslut en skærm"
         }
       },
       "familien": {
@@ -64,36 +62,32 @@
           "waste_calendars": "Affaldskalender",
           "weather": "Vejr",
           "shopping_list": "Indkøbsliste",
-          "dinner_time": "Aftensmaden er klokken",
-          "open_at_home": "Åben uden login hjemme"
+          "dinner_time": "Aftensmaden er klokken"
         },
         "data_description": {
           "calendars": "Alt, der ligger som kalender i Home Assistant, kan bruges, også fra Google og iCloud.",
           "private_calendars": "Tidspunktet vises, men ikke hvad det handler om. Kalenderen skal også være valgt ovenfor.",
           "weather": "Et tomt felt bruger det første vejr, der findes.",
           "shopping_list": "Et tomt felt giver tavlen sin egen liste.",
-          "open_at_home": "Alle på netværket hjemme kan så se kalenderen og ændre på tavlen. Forældre kræver PIN, og udefra kræves der altid login. Slå den fra, hvis andre bruger jeres netværk.",
           "waste_calendars": "Et tomt felt bruger kalenderne fra Waste Collection Schedule, hvis I har den. Skraldedage kan også lægges ind på tavlen under Forældre."
         }
       },
       "adressen": {
-        "title": "Tavlen på en anden skærm",
-        "description": "Åbn denne adresse på tabletten, eller scan koden:\n\n**{adresse}**\n\nSkærmen skal være på netværket hjemme. Virker adressen ikke på en ældre tablet, så brug IP-adressen til Home Assistant i stedet for navnet. Åbn menuen i browseren, og vælg »Føj til hjemmeskærm« for at få tavlen i fuld skærm.",
+        "title": "Tilslut en skærm",
+        "description": "Åbn denne adresse på tabletten, eller scan koden:\n\n**{adresse}**\n\nSkærmen viser en kode på seks tegn. Skriv den nedenfor. Det gøres kun én gang, og skærmen skal være på netværket hjemme.\n\nVirker adressen ikke på en ældre tablet, så brug IP-adressen til Home Assistant i stedet for navnet. Åbn menuen i browseren, og vælg »Føj til hjemmeskærm«, før I tilslutter, for at få tavlen i fuld skærm.\n\nDe skærme, I har tilsluttet, står på tavlen under Forældre, Skærme. Der kan de fjernes.",
         "data": {
-          "qr": "Adresse"
-        }
-      },
-      "adressen_innlogget": {
-        "title": "Tavlen på en anden skærm",
-        "description": "Åbn denne adresse på tabletten, eller scan koden:\n\n**{adresse}**\n\nSkærmen skal være på netværket hjemme. Virker adressen ikke på en ældre tablet, så brug IP-adressen til Home Assistant i stedet for navnet. Åbn menuen i browseren, og vælg »Føj til hjemmeskærm« for at få tavlen i fuld skærm.\n\nTavlen beder om login. Er tabletten for gammel til at vise Home Assistant, så slå »Åben uden login hjemme« til under Familietavle.",
-        "data": {
-          "qr": "Adresse"
+          "qr": "Adresse",
+          "kode": "Koden på skærmen",
+          "navn": "Navn på skærmen, for eksempel Køkkenet"
         }
       }
     },
     "abort": {
       "tavla_av": "Tavlen er slået fra. Slå først »Vis familietavlen i sidemenuen« til under Familietavle.",
       "ingen_adresse": "Home Assistant har ingen lokal adresse. Sæt den under Indstillinger, System og Netværk."
+    },
+    "error": {
+      "feil_kode": "Fandt ingen skærm med den kode. Se, hvad der står på skærmen nu, og prøv igen."
     }
   },
   "config_subentries": {

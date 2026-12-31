@@ -92,7 +92,7 @@ Den samme skærm kan styre huset. Tryk **Skift**, og vælg mellem Familien, Styr
 - **Hjemmecentral, til de voksne:** ur, vejr, strøm, musik, døre, aftaler og alle rummene på én skærm. Lad tavlen udfylde den, eller vælg det hele selv.
 - **Trygt:** at låse en dør op eller åbne en port kræver PIN hver gang. Kameraer vises kun på skærme, der er logget ind i Home Assistant.
 
-> **Er tavlen åben uden login hjemme?** Så kan alle på jeres netværk styre lys, varme og musik, når Styring er slået til. Slå **Kræv PIN** til i Hjemmecentral, hvis andre bruger netværket.
+> **Bruger andre end familien skærmen?** Alle, der bruger en skærm med tavlen, kan styre lys, varme og musik, når Styring er slået til. Slå **Kræv PIN** til i Hjemmecentral.
 
 ![Huset i Styring, og et af rummene](docs/img/da/styring.png)
 
@@ -186,8 +186,8 @@ Genstart Home Assistant, og indlæs siden igen. I appen: træk siden ned, eller 
 
 - Alt gemmes i dit eget Home Assistant. Beskeder går gennem Home Assistant-appen.
 - Tavlen henter kun busafgange fra nettet, hvis du tilføjer et stoppested. Skriver du en adresse på en aftale, bliver den slået op for at finde rejsetiden. Det kan slås fra. Navne, aftalernes titler, beskeder og billeder bliver aldrig sendt derhen.
-- **Hjemme kræver barnets side ikke login.** Alle på dit netværk kan se barnets fornavn, opgaver og historik og melde opgaver. De kan aldrig godkende noget. Udefra skal man være logget ind i Home Assistant.
-- **Familietavlen** kan åbnes uden login på netværket hjemme. Det er slået til, når du sætter op på ny, og du kan fjerne det. Udefra kræves der altid login, og alt for forældrene kræver PIN.
+- **Alt kræver login, også hjemme.** En tablet, der ikke kan logge ind, tilsluttes med en kode og får sin egen nøgle. Den kan fjernes når som helst.
+- **Barnet kan aldrig godkende noget,** og alt for forældrene kræver PIN.
 - De voksnes side kræver både en Home Assistant-bruger og PIN.
 
 Fejl og ideer er velkomne i [Issues](https://github.com/chrisdrag87/familie-oppdrag/issues), også på dansk. Skriv ikke navne, billeder eller andet privat om børn.

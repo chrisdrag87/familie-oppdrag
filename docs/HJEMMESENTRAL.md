@@ -85,7 +85,7 @@ Slår dere sammen eller skjuler rom i [Styring](STYRING.md), gjelder sammenslåi
 
 Kameraer er av til dere slår dem på under **Foreldre → Hjemmesentral → Kameraer**.
 
-- **Bildene vises bare på skjermer som er logget inn i Home Assistant.** Åpner dere tavla uten innlogging, for eksempel på adressen `/tavla`, står det at dere må logge inn. Slik kan ikke gjester på nettverket se kameraene deres.
+- **Bildene vises bare på skjermer som er logget inn i Home Assistant.** På en skjerm som er koblet til med kode, står det at dere må logge inn.
 - Vil dere ha dem på et nettbrett, åpner dere **Familien** i sidemenyen i Home Assistant og logger inn der.
 - Dere får et bilde som skiftes ut hvert tiende sekund på forsiden og hvert tredje sekund på kamerasiden. Det er ikke video.
 
@@ -108,7 +108,7 @@ Historikken kommer fra Home Assistant. Er måleren ny, fylles den etter hvert.
 | Se kameraene | Bare skjermer som er logget inn i Home Assistant |
 | Endre hva som vises | PIN, som alt annet under Foreldre |
 
-> **Er tavla åpen uten innlogging hjemme?** Da kan alle på nettverket deres åpne Hjemmesentral, og se hvem som er hjemme, om dørene er låst og hvor mye strøm dere bruker. Slå på **Krev PIN for å åpne** hvis andre bruker nettverket. [Les mer om sikkerhet](SIKKERHET.md#styring-og-hjemmesentral).
+> **Bruker andre enn familien skjermen?** Da kan de åpne Hjemmesentral, og se hvem som er hjemme, om dørene er låst og hvor mye strøm dere bruker. Slå på **Krev PIN for å åpne**. [Les mer om sikkerhet](SIKKERHET.md#styring-og-hjemmesentral).
 
 Med PIN låses Hjemmesentral når skjermen går tilbake til Velgeren.
 

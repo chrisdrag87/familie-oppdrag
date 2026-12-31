@@ -103,7 +103,7 @@ def _door(e: dict[str, Any], a: dict[str, Any]) -> dict[str, Any] | None:
     return {"kind": OPENINGS[kind], "state": "apen" if s == "on" else "lukket"} if kind in OPENINGS else None
 
 
-def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: dict[str, Any], more: bool = False) -> dict[str, Any]:
+def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: dict[str, Any], more: bool = False, machines: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """areas: id, name, floor, level, temperature, humidity. entities: id, domain, area, name, state, attributes. Skjulte og tekniske ting er alt tatt bort."""
     rooms: dict[str, dict[str, Any]] = {}
     home: dict[str, str] = {}
@@ -154,6 +154,9 @@ def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: d
             r["motion"] = bool(r["motion"]) or e["state"] == "on"
         elif more and e["domain"] == "binary_sensor" and a.get("device_class") in ALARMS:
             r["alarms"].append({**base, "kind": ALARMS[a["device_class"]], "on": e["state"] == "on"})
+    for m in machines or []:  # det «Huset følger med» vet om vaskemaskinen og slikt
+        if (r := rooms.get(home.get(m["area"] or "", ""))) is not None:
+            r.setdefault("machines", []).append({k: v for k, v in m.items() if k != "area"})
     out = []
     for r in rooms.values():
         r["media"] = _speakers(r["media"])
@@ -163,7 +166,7 @@ def build(areas: list[dict[str, Any]], entities: list[dict[str, Any]], chosen: d
         lit = [x for x in r["lights"] if x["on"] and x["ok"]]
         r["on"], r["pct"] = len(lit), round(sum(x["pct"] for x in lit) / len(lit)) if lit else 0
         r.pop("names")
-        if r["temp"] is not None or any(r[k] for k in ("lights", "heat", "media", "doors")) or (more and (r["alarms"] or r["co2"] is not None)):
+        if r["temp"] is not None or any(r[k] for k in ("lights", "heat", "media", "doors")) or r.get("machines") or (more and (r["alarms"] or r["co2"] is not None)):
             out.append(r)
     out.sort(key=lambda r: (r["out"], -(r["level"] if r["level"] is not None else 0)))  # ellers i samme rekkefølge som i Home Assistant
     floors = {r["floor"] for r in out if not r["out"]}

@@ -25,11 +25,13 @@ if TYPE_CHECKING:
     from .manager import Manager
 
 _LOGGER = logging.getLogger(__name__)
+NINTENDO_DOMAIN = "nintendo_parental_controls"
 GUARD_DELAY = 20  # sekunder en skjerm får være på uten økt før vakten stopper den
 RETRY_DELAY = 40  # sekunder til vi sjekker om den faktisk stoppet
 MAX_TRIES = 3
 ONE_WAY = ("button", "input_button", "script", "scene")  # kan bare stoppe, og viser ikke om skjermen er på
 MQTT_NAMES = {PS5: ("playstation 5", "ps5"), PS4: ("playstation 4", "ps4")}
+GONE = ("unavailable", "unknown")
 NOT_ON = {"off", "standby", "unavailable", "unknown"}
 
 
@@ -59,7 +61,26 @@ def device_entities(hass: HomeAssistant, kind: str, device_id: str) -> dict[str,
 
 
 def device_complete(kind: str, found: dict[str, str]) -> bool:
-    return {"limit", "lock"} <= set(found) if kind == NINTENDO else "power" in found
+    return {"limit", "lock", "used"} <= set(found) if kind == NINTENDO else "power" in found
+
+
+async def restore(hass: HomeAssistant, old: dict[str, Any]) -> bool:
+    """Sett grensen og låsen på en Switch tilbake. Usant når den ikke svarer, så det kan prøves igjen."""
+    registry = er.async_get(hass)
+    limit, lock = (registry.async_get_entity_id(d, NINTENDO_DOMAIN, u) if u else None for d, u in (("number", old["limit"]), ("switch", old["lock"])))
+    if not limit and not lock:
+        return True  # konsollen er ikke i Home Assistant lenger
+    if any((s := hass.states.get(e)) is None or s.state in GONE for e in (limit, lock) if e):
+        return False
+    try:
+        if limit:
+            await hass.services.async_call("number", "set_value", {"entity_id": limit, "value": old["value"]}, blocking=True)
+        if lock:
+            await hass.services.async_call("switch", "turn_on" if old["suspend"] else "turn_off", {"entity_id": lock}, blocking=True)
+    except Exception:  # noqa: BLE001 - Nintendo svarer ikke alltid
+        _LOGGER.warning("Klarte ikke å sette tilbake grensen på Switch. Prøver igjen", exc_info=True)
+        return False
+    return True
 
 
 class Screen:
@@ -76,6 +97,7 @@ class Screen:
         self._tries = 0
         self._pending: CALLBACK_TYPE | None = None
         self._entities: dict[str, str] = {}
+        self._waiting = False  # venter på at Switch skal svare
 
     # ---------- egenskaper ----------
     def used_by(self, kid_key: str) -> bool:
@@ -90,6 +112,11 @@ class Screen:
     def controlled(self) -> bool:
         """Integrasjonen stopper skjermen selv."""
         return not self.options.get(CONF_OWN) and bool(self.options.get(CONF_DEVICE) or self.options.get(CONF_STOP))
+
+    @property
+    def nintendo(self) -> bool:
+        """En Switch vi låser og åpner selv."""
+        return self.controlled and self.kind == NINTENDO and bool(self.options.get(CONF_DEVICE))
 
     @property
     def level(self) -> str:
@@ -180,7 +207,7 @@ class Screen:
 
     async def sync(self) -> None:
         """Når Home Assistant har startet: en Switch er låst til noen har tid."""
-        if self.controlled and self.kind == NINTENDO and self.options.get(CONF_DEVICE):
+        if self.nintendo:
             await (self.open() if self.session() or self.adult else self.close())
         self.check()
 
@@ -190,26 +217,84 @@ class Screen:
         self._tries, self.failed = 0, False
         if not self.controlled:
             return
-        if self.kind == NINTENDO and self.options.get(CONF_DEVICE):
-            session = self.session()
-            if session and not self.adult:
-                left = (datetime.fromisoformat(session["ends"]) - dt_util.utcnow()).total_seconds() / 60
-                used = self.hass.states.get(self._entities.get("used", ""))
-                try:
-                    spent = float(used.state) if used else 0.0
-                except ValueError:
-                    spent = 0.0
-                await self._call("number", "set_value", self._entities.get("limit"), value=min(360, math.ceil(spent + max(1, left))))
-            await self._call("switch", "turn_off", self._entities.get("lock"))
+        if self.nintendo:
+            await self._switch_open()
             return
         if self.options.get(CONF_WAKE):
             await self._switch(on=True)
+
+    # ---------- Nintendo Switch ----------
+    def _read(self, what: str) -> str | None:
+        state = self.hass.states.get(self._entities.get(what, ""))
+        return None if state is None or state.state in GONE else state.state
+
+    async def _keep(self) -> bool:
+        """Ta vare på grensen foreldrene hadde, før vi rører den første gang. Usant når den ikke kan leses, og da skrives ingenting."""
+        device, registry = self.options.get(CONF_DEVICE), er.async_get(self.hass)
+        await self.mgr.restore_removed()  # byttet til en annen konsoll: den gamle først
+        if (old := self.mgr.before.get(self.key)) and old["device"] == device:
+            return True
+        if old:
+            return False  # den forrige konsollen venter på å bli satt tilbake
+        limit, lock = self._read("limit"), self._read("lock")
+        ids = {k: e.unique_id for k in ("limit", "lock") if (e := registry.async_get(self._entities.get(k, "")))}
+        try:
+            value = float(limit or "")
+        except ValueError:
+            return False
+        if lock not in ("on", "off") or len(ids) < 2:
+            return False
+        if self.key in self.mgr.unsure:  # tallene er våre egne fra en eldre versjon: tilbake til uten grense, slik en Switch er fra start
+            value, lock = -1, "off"
+        self.mgr.before[self.key] = {"device": device, **ids, "value": value, "suspend": lock == "on"}
+        self.mgr.unsure.discard(self.key)
+        await self.mgr.save_pin()
+        return True
+
+    async def _switch_open(self) -> None:
+        """Åpne konsollen: like lenge som økten varer, eller uten grense for en voksen."""
+        if not await self._keep():
+            self._again()
+            return
+        session = self.session()
+        if self.adult:
+            value = -1
+        elif session:
+            left = (datetime.fromisoformat(session["ends"]) - dt_util.utcnow()).total_seconds() / 60
+            try:
+                spent = float(self._read("used") or "")
+            except ValueError:  # uten brukt tid ville grensen blitt for lav, og konsollen låst seg for tidlig
+                self._again()
+                return
+            value = min(360, math.ceil(spent + max(1, left)))
+        else:
+            return
+        await self._call("number", "set_value", self._entities.get("limit"), value=value)
+        await self._call("switch", "turn_off", self._entities.get("lock"))
+
+    @callback
+    def _again(self) -> None:
+        """Switch svarer ikke nå. Prøv igjen om litt, med det som gjelder da."""
+        if not self._waiting:
+            _LOGGER.warning("%s svarer ikke ennå. Prøver igjen", self.name)
+        self._waiting = True
+
+        async def _run(now: datetime) -> None:
+            self._pending = None
+            await self.sync()
+            if not self._pending:
+                self._waiting = False
+        self._cancel()
+        self._pending = async_call_later(self.hass, RETRY_DELAY, _run)
 
     async def close(self, retry: bool = False) -> None:
         """Økten er over, eller vakten sier fra."""
         if not self.controlled or self.adult or self.session():
             return
-        if self.kind == NINTENDO and self.options.get(CONF_DEVICE):
+        if self.nintendo:
+            if not await self._keep():
+                self._again()
+                return
             # Grensen 0 og «Suspend software» på låser konsollen, også når barnet stopper før tiden er ute.
             await self._call("number", "set_value", self._entities.get("limit"), value=0)
             await self._call("switch", "turn_on", self._entities.get("lock"))
@@ -261,9 +346,8 @@ class Screen:
         if on:
             self._cancel()
             self._tries, self.failed = 0, False
-            if self.kind == NINTENDO and self.options.get(CONF_DEVICE):
-                await self._call("number", "set_value", self._entities.get("limit"), value=-1)
-                await self._call("switch", "turn_off", self._entities.get("lock"))
+            if self.nintendo:
+                await self._switch_open()
         elif not self.session():
             await self.close()
         self.mgr.notify_listeners()

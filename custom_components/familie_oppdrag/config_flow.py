@@ -15,14 +15,15 @@ from homeassistant.helpers.selector import (
     BooleanSelector, DeviceFilterSelectorConfig, DeviceSelector, DeviceSelectorConfig, EntitySelector, EntitySelectorConfig, NumberSelector, NumberSelectorConfig,
     NumberSelectorMode, QrCodeSelector, QrCodeSelectorConfig, QrErrorCorrectionLevel, SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector, TimeSelector,
 )
+from homeassistant.util import dt as dt_util
 
 from .const import (
     AUTO, CONF_LANGUAGE, CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_CHILDREN, CONF_DEVICE, CONF_DINNER_TIME, CONF_FREE, CONF_GUARD, CONF_KIND, CONF_NAME, CONF_NOTIFY,
-    CONF_OPEN, CONF_OWN, CONF_PARENTS, CONF_PRIVATE, CONF_REVERSE, CONF_SCREEN_TIME, CONF_SHOPPING, CONF_STOP, CONF_WAKE, CONF_WASTE, CONF_WEATHER, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
+    CONF_OWN, CONF_PARENTS, CONF_PRIVATE, CONF_REVERSE, CONF_SCREEN_TIME, CONF_SHOPPING, CONF_STOP, CONF_WAKE, CONF_WASTE, CONF_WEATHER, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
     MONEY_NUMBERS, MONEY_SWITCHES, NINTENDO, OTHER, STOP_DOMAINS, SUBENTRY_CHILD, SUBENTRY_SCREEN, TIME_NUMBERS, TIME_SWITCHES,
 )
 from .control import device_complete, device_entities, suggested_device
-from .engine import DEFAULT_SETTINGS
+from .engine import DEFAULT_SETTINGS, EngineError
 from .language import NORWEGIAN, available, start_amounts
 from .manager import _services
 
@@ -66,7 +67,6 @@ class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_CHILD): str,
             vol.Optional(CONF_ADULTS): str,
             vol.Required(CONF_SCREEN_TIME, default=True): BooleanSelector(),
-            vol.Required(CONF_OPEN, default=True): BooleanSelector(),
         }))
 
     async def async_step_enheter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -85,7 +85,7 @@ class FamilieOppdragConfigFlow(ConfigFlow, domain=DOMAIN):
             data={CONF_NAME: KINDS[k], CONF_KIND: k, CONF_FREE: True}, subentry_type=SUBENTRY_SCREEN, title=KINDS[k], unique_id=None,
         ) for k in kinds or []]
         return self.async_create_entry(
-            title="Familie-oppdrag", data={}, options={CONF_ADULTS: self._input.get(CONF_ADULTS, ""), CONF_BOARD: True, CONF_OPEN: self._input.get(CONF_OPEN, False), CONF_LANGUAGE: AUTO},
+            title="Familie-oppdrag", data={}, options={CONF_ADULTS: self._input.get(CONF_ADULTS, ""), CONF_BOARD: True, CONF_LANGUAGE: AUTO},
             subentries=[ConfigSubentryData(
                 data={CONF_CHILD: name, **start_amounts(self.hass.config.currency), **child}, subentry_type=SUBENTRY_CHILD, title=name, unique_id=FIRST_CHILD), *screens])
 
@@ -140,26 +140,30 @@ class FamilieOppdragOptionsFlow(OptionsFlow):
             **pick(CONF_CALENDARS, "calendar", True), **pick(CONF_PRIVATE, "calendar", True), **pick(CONF_WASTE, "calendar", True),
             **pick(CONF_WEATHER, "weather"), **pick(CONF_SHOPPING, "todo"),
             vol.Required(CONF_DINNER_TIME, default=cur.get(CONF_DINNER_TIME, "17:00:00")): TimeSelector(),
-            vol.Required(CONF_OPEN, default=cur.get(CONF_OPEN, False)): BooleanSelector(),
         }))
 
-
     async def async_step_adressen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Adressen til tavla, som tekst og QR-kode. Her er det ingenting å lagre."""
+        """Koble til en skjerm: adressen som tekst og QR-kode, og koden skjermen viser. Bare administratorer kommer hit."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return await self.async_step_init()
-        cur = self.config_entry.options
+            hub = self.hass.data.get(DOMAIN, {}).get("hub")
+            if not (user_input.get("kode") or "").strip() or hub is None:
+                return await self.async_step_init()
+            try:
+                hub.pairing.approve(hub.board.tablets, user_input["kode"], user_input.get("navn"), dt_util.now().date().isoformat())
+                return self.async_create_entry(data=dict(self.config_entry.options))
+            except EngineError:
+                errors["kode"] = "feil_kode"
         try:
             url = get_url(self.hass, allow_external=False, allow_cloud=False) + "/tavla"
         except NoURLAvailableError:
             return self.async_abort(reason="ingen_adresse")
-        if not cur.get(CONF_BOARD, False):
+        if not self.config_entry.options.get(CONF_BOARD, False):
             return self.async_abort(reason="tavla_av")
-        return self.async_show_form(step_id="adressen" if cur.get(CONF_OPEN, False) else "adressen_innlogget", description_placeholders={"adresse": url}, data_schema=vol.Schema({
-            vol.Optional("qr"): QrCodeSelector(QrCodeSelectorConfig(data=url, scale=6, error_correction_level=QrErrorCorrectionLevel.QUARTILE))}))
-
-    async def async_step_adressen_innlogget(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return await self.async_step_adressen(user_input)
+        return self.async_show_form(step_id="adressen", errors=errors, description_placeholders={"adresse": url}, data_schema=vol.Schema({
+            vol.Optional("qr"): QrCodeSelector(QrCodeSelectorConfig(data=url, scale=6, error_correction_level=QrErrorCorrectionLevel.QUARTILE)),
+            vol.Optional("kode", description={"suggested_value": (user_input or {}).get("kode")}): str,
+            vol.Optional("navn", description={"suggested_value": (user_input or {}).get("navn")}): str}))
 
 
 class ChildFlow(ConfigSubentryFlow):

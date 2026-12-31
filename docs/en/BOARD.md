@@ -182,7 +182,7 @@ If you get a weekly plan from school or a monthly plan from kindergarten, as a P
 
 The front page then gets a **Weekly plan** or **Monthly plan** button. It is also in the calendar and on the child's page under **Chores**. Press **+** and **−** to make the plan larger and smaller. From Friday afternoon, next week's plan is opened if you have added it.
 
-The plan goes away by itself when the week or month is over. The PDF is turned into pictures on your phone, so older tablets can show it too. It is only stored in your own Home Assistant. If you have opened the board for your home network, everyone there can see the plan, just like the calendar.
+The plan goes away by itself when the week or month is over. The PDF is turned into pictures on your phone, so older tablets can show it too. It is only stored in your own Home Assistant. Everyone who uses a screen with the board can see it, just like the calendar.
 
 ### Bus, tram, train and ferry
 
@@ -257,6 +257,21 @@ data:
 Tap one of them and then **Try it** to see what it looks like. If it isn't needed after all, press **Not now**.
 
 For your own automations, the event `familie_oppdrag_huset` is sent with `name`, `kind`, `entity_id` and `tasks`. You can use it to have a speaker announce it, for example.
+
+### Tasks for the adults
+
+![The cards for mum and dad, and the tasks of one of them](../img/tavla-voksne.png)
+
+The adults can have tasks of their own on the board, without money, screen time or approval. It is off until you turn it on under **Parents → Chores → Tasks for the adults**. You also choose who should have a card there.
+
+1. Press **Chores** at the bottom, and choose the adult.
+2. Press **New task**. Write what needs doing, and choose who and when.
+3. Tap the task when it is done. Tap again to undo.
+
+- **Every week:** choose one or more days. If it wasn't done, it stays until the next time.
+- **Whoever has time:** the task is shown to all the adults until one of them ticks it off.
+- **Edit or delete:** press **New task**, then **See all**.
+- No PIN is needed, just like the list of things to remember.
 
 ### A photo of the chore
 

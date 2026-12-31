@@ -7,13 +7,11 @@
         "data": {
           "child_name": "The child's first name",
           "adults": "Who the child can ask",
-          "screen_time": "The child has screen time",
-          "open_at_home": "The board opens without login at home"
+          "screen_time": "The child has screen time"
         },
         "data_description": {
           "adults": "For example \"Mum, Dad\". Shown on the child's page. Leave empty for \"an adult\".",
-          "screen_time": "When off, chores only give money. Can be turned on later.",
-          "open_at_home": "Makes it easy on tablets and TVs. Anyone on your home network can then see the calendar and change the board. The parents tab needs the PIN, and a login is always required from outside. Can be turned off later."
+          "screen_time": "When off, chores only give money. Can be turned on later."
         }
       },
       "enheter": {
@@ -35,7 +33,7 @@
         "menu_options": {
           "familien": "Adults, access and notifications",
           "tavla": "Family board",
-          "adressen": "Address of the board"
+          "adressen": "Connect a screen"
         }
       },
       "familien": {
@@ -64,36 +62,32 @@
           "waste_calendars": "Waste collection calendar",
           "weather": "Weather",
           "shopping_list": "Shopping list",
-          "dinner_time": "Dinner is at",
-          "open_at_home": "Open without login at home"
+          "dinner_time": "Dinner is at"
         },
         "data_description": {
           "calendars": "Any calendar in Home Assistant works, including Google and iCloud.",
           "private_calendars": "The time is shown, but not what it is about. The calendar must also be selected above.",
           "weather": "Leave empty to use the first weather entity found.",
           "shopping_list": "Leave empty to give the board its own list.",
-          "open_at_home": "Anyone on your home network can then see the calendar and change the board. The parents tab needs the PIN, and a login is always required from outside. Turn it off if others use your network.",
           "waste_calendars": "Leave empty to use the calendars from Waste Collection Schedule, if you have it. Collection days can also be added on the board, under Parents."
         }
       },
       "adressen": {
-        "title": "The board on another screen",
-        "description": "Open this address on the tablet, or scan the code:\n\n**{adresse}**\n\nThe screen must be on your home network. If the address does not work on an older tablet, use the IP address of Home Assistant instead of the name. In the browser menu, choose Add to Home Screen to get the board in full screen.",
+        "title": "Connect a screen",
+        "description": "Open this address on the tablet, or scan the code:\n\n**{adresse}**\n\nThe screen shows a code with six characters. Enter it below. This is only done once, and the screen must be on your home network.\n\nIf the address does not work on an older tablet, use the IP address of Home Assistant instead of the name. In the browser menu, choose Add to Home Screen before you connect, to get the board in full screen.\n\nThe screens you have connected are listed on the board under Parents, Screens. You can remove them there.",
         "data": {
-          "qr": "Address"
-        }
-      },
-      "adressen_innlogget": {
-        "title": "The board on another screen",
-        "description": "Open this address on the tablet, or scan the code:\n\n**{adresse}**\n\nThe screen must be on your home network. If the address does not work on an older tablet, use the IP address of Home Assistant instead of the name. In the browser menu, choose Add to Home Screen to get the board in full screen.\n\nThe board asks you to log in. If the tablet is too old to show Home Assistant, turn on open access at home under the family board.",
-        "data": {
-          "qr": "Address"
+          "qr": "Address",
+          "kode": "The code on the screen",
+          "navn": "Name of the screen, for example Kitchen"
         }
       }
     },
     "abort": {
       "tavla_av": "The board is turned off. Turn it on under the family board first.",
       "ingen_adresse": "Home Assistant has no local address. Set one under Settings, System, Network."
+    },
+    "error": {
+      "feil_kode": "Found no screen with that code. Check what the screen shows now, and try again."
     }
   },
   "config_subentries": {

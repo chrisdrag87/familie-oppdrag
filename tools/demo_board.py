@@ -148,6 +148,7 @@ def week_plan(person: str, lang: str) -> str:
 
 
 ENGLISH = {
+    "Bestille time til bilen": "Book the car in", "Vanne plantene": "Water the plants", "Handle til middag": "Shop for dinner", "Svare på lappen fra skolen": "Answer the school letter", "Skifte på sengene": "Change the beds", "Vaske badet": "Clean the bathroom", "Skifte lyspære på badet": "Change the bathroom bulb", "Pumpe syklene": "Pump up the bikes", "Støvsuge oppe": "Hoover upstairs", "Vaske bilen": "Wash the car", "Tørketrommelen": "The tumble dryer",
     "Stue": "Living room", "Alle lys i stua": "All living room lights", "Leselampe": "Reading light", "Boddør": "Shed door", "Ruter status LED": "Router status LED", "Kjøkken": "Kitchen", "Gang": "Hallway", "Bad": "Bathroom", "Soverom": "Bedroom", "Hage": "Garden", "Kontor": "Office", "Vaskerom": "Laundry", "Toalett": "Toilet", "Hovedsoverom": "Main bedroom", "Taklys": "Ceiling light", "Nattbord": "Bedside", "Pult": "Desk", "Vegglampe": "Wall light", "Hylle": "Shelf", "Benk": "Counter", "Vindu": "Window", "Speil": "Mirror", "Hagelys": "Garden light", "Inngang": "Entrance", "Varmepumpe": "Heat pump", "Gulvvarme": "Floor heating", "Panelovn": "Heater", "Høyttaler": "Speaker", "Kjøkkenradio": "Kitchen radio", "Kveldsmusikk": "Evening music", "Terrassedør": "Patio door", "Ytterdør": "Front door", "Garasjeport": "Garage door", "Rullegardin": "Blind", "Kaffetrakter": "Coffee maker", "Lader": "Charger", "Andre etasje": "Upstairs", "Første etasje": "Downstairs",
     "Vannflaske": "Water bottle", "Leggskinn": "Shin pads", "Badetøy": "Swimwear", "Håndkle": "Towel", "Lys i gangen": "Hall light", "Kjøkkenet": "Kitchen",
     "Mamma": "Mum", "Pappa": "Dad", "Bestefar": "Grandad", "Jobb": "Work", "Trening": "Practice", "Fiskegrateng": "Fish pie", "Kjøttkaker": "Meatballs", "Pannekaker": "Pancakes", "Laks og ris": "Salmon and rice", "Tomatsuppe": "Tomato soup",
@@ -164,6 +165,7 @@ ENGLISH = {
 
 
 DANISH = {
+    "Bestille time til bilen": "Bestille tid til bilen", "Vanne plantene": "Vande planterne", "Handle til middag": "Handle til aftensmaden", "Svare på lappen fra skolen": "Svare på sedlen fra skolen", "Skifte på sengene": "Skifte sengetøj", "Vaske badet": "Gøre badeværelset rent", "Skifte lyspære på badet": "Skifte pære på badeværelset", "Pumpe syklene": "Pumpe cyklerne", "Støvsuge oppe": "Støvsuge ovenpå", "Vaske bilen": "Vaske bilen", "Tørketrommelen": "Tørretumbleren",
     "Stue": "Stue", "Alle lys i stua": "Alt lys i stuen", "Leselampe": "Læselampe", "Boddør": "Skurdør", "Ruter status LED": "Router status LED", "Kjøkken": "Køkken", "Gang": "Entré", "Bad": "Bad", "Soverom": "Soveværelse", "Hage": "Have", "Kontor": "Kontor", "Vaskerom": "Bryggers", "Toalett": "Toilet", "Hovedsoverom": "Stort værelse", "Taklys": "Loftslampe", "Nattbord": "Natbord", "Pult": "Skrivebord", "Vegglampe": "Væglampe", "Hylle": "Hylde", "Benk": "Køkkenbord", "Vindu": "Vindue", "Speil": "Spejl", "Hagelys": "Havelys", "Inngang": "Indgang", "Varmepumpe": "Varmepumpe", "Gulvvarme": "Gulvvarme", "Panelovn": "Panelovn", "Høyttaler": "Højttaler", "Kjøkkenradio": "Køkkenradio", "Kveldsmusikk": "Aftenmusik", "Terrassedør": "Terrassedør", "Ytterdør": "Hoveddør", "Garasjeport": "Garageport", "Rullegardin": "Rullegardin", "Kaffetrakter": "Kaffemaskine", "Lader": "Oplader", "Andre etasje": "Første sal", "Første etasje": "Stuen",
     "Vannflaske": "Drikkedunk", "Leggskinn": "Benskinner", "Badetøy": "Badetøj", "Håndkle": "Håndklæde", "Lys i gangen": "Lys i gangen", "Kjøkkenet": "Køkkenet",
     "Mamma": "Mor", "Pappa": "Far", "Bestefar": "Bedstefar", "Jobb": "Arbejde", "Trening": "Træning", "Fiskegrateng": "Fiskefrikadeller", "Kjøttkaker": "Frikadeller", "Pannekaker": "Pandekager", "Laks og ris": "Laks og ris", "Tomatsuppe": "Tomatsuppe", "Taco": "Tacos",
@@ -349,6 +351,10 @@ def plate(n: int) -> str:
             '<circle cx="500" cy="355" r="250" fill="#fffdf6"/><circle cx="500" cy="355" r="190" fill="#efe6d2"/><path d="M370 360c20-130 240-130 262-6 18 110-250 120-240 18 10-80 190-84 196-2 4 62-140 62-140 6" stroke="#edc65b" stroke-width="30" fill="none" stroke-linecap="round"/><path d="M420 330q80-70 170 6-20 80-100 70-80-10-70-76z" fill="#c8402b"/><path d="M480 320c10-50 60-50 70-30-10 30-40 44-70 30zM520 350c40-30 76 0 70 20-30 14-60 6-70-20z" fill="#3f8a4c"/>')
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="710" viewBox="0 0 1000 710"><rect width="1000" height="710" fill="{"#7fb6b0" if n == 0 else "#e9b872"}"/>{food}</svg>'
 
+# Oppgavene til de voksne: hvem, hva, dager fram, hver uke, gjort
+ADULT = [("mamma", "Bestille time til bilen", 0, False, False), ("mamma", "Vanne plantene", 0, True, True), (None, "Handle til middag", 0, False, False), ("mamma", "Svare på lappen fra skolen", 2, False, False), ("mamma", "Skifte på sengene", 3, True, False),
+         ("pappa", "Vaske badet", 0, True, True), ("pappa", "Skifte lyspære på badet", 0, False, False), ("pappa", "Pumpe syklene", 1, False, False), ("pappa", "Støvsuge oppe", 3, True, False), (None, "Vaske bilen", 4, False, False)]
+STANDS = {"sensor.vaskemaskin_effekt": "vaskerom", "sensor.torketrommel_effekt": "vaskerom", "binary_sensor.oppvaskmaskin": "kjokken"}  # rommet maskinen står i
 HOUSE = [("sensor.vaskemaskin_effekt", "Vaskemaskin effekt", "2", "W", "power"), ("binary_sensor.oppvaskmaskin", "Oppvaskmaskin", "off", None, "running"), ("sensor.torketrommel_effekt", "Tørketrommel effekt", "0", "W", "power"),
          ("sensor.stue_effekt", "Stua effekt", "140", "W", "power"), ("binary_sensor.kattedo_full", "Kattedoen full", "off", None, "problem"), ("input_boolean.gjester", "Vi får gjester", "off", None, None)]
 WASHING = ("Vaskemaskinen", "Henge opp klesvasken", "Heng det pent, så slipper vi å stryke.")
@@ -365,7 +371,7 @@ def house_things() -> tuple[list[dict], list[dict]]:
     up, down = "Andre etasje", "Første etasje"
     areas = [{"id": i, "name": n, "floor": f, "level": lv, "temperature": t, "humidity": h} for i, n, f, lv, t, h in (
         ("soverom", "Soverom", up, 2, 18, None), ("alex", "Alex", up, 2, 20.5, None), ("sam", "Sam", up, 2, 21, None), ("stue", "Stue", down, 1, 21.5, 34), ("kjokken", "Kjøkken", down, 1, 22, None),
-        ("gang", "Gang", down, 1, 19.5, None), ("bad", "Bad", down, 1, 24, 58), ("hage", "Hage", "Ute", 0, 9, None))]
+        ("gang", "Gang", down, 1, 19.5, None), ("bad", "Bad", down, 1, 24, 58), ("vaskerom", "Vaskerom", down, 1, 20, None), ("hage", "Hage", "Ute", 0, 9, None))]
     dim, onoff = {"supported_color_modes": ["brightness"]}, {"supported_color_modes": ["onoff"]}
 
     def x(ident, area, name, state, **a):
@@ -374,6 +380,7 @@ def house_things() -> tuple[list[dict], list[dict]]:
         x("light.soverom_tak", "soverom", "Taklys", "off", **dim), x("light.soverom_natt", "soverom", "Nattbord", "off", **dim), x("light.alex_tak", "alex", "Taklys", "off", **dim), x("light.alex_pult", "alex", "Pult", "on", brightness=102, **dim),
         x("light.sam_tak", "sam", "Taklys", "off", **dim), x("light.stue_tak", "stue", "Taklys", "on", brightness=204, **dim), x("light.stue_vegg", "stue", "Vegglampe", "on", brightness=115, supported_color_modes=["color_temp", "xy"], min_color_temp_kelvin=2000, max_color_temp_kelvin=6500, color_temp_kelvin=2700, rgb_color=(255, 176, 96)), x("light.stue_hylle", "stue", "Hylle", "on", **onoff),
         x("light.kjokken_tak", "kjokken", "Taklys", "on", brightness=153, **dim), x("light.kjokken_benk", "kjokken", "Benk", "on", brightness=153, **dim), x("light.kjokken_vindu", "kjokken", "Vindu", "off", **onoff), x("light.gang", "gang", "Taklys", "off", **dim),
+        x("light.vaskerom", "vaskerom", "Taklys", "on", **onoff),
         x("light.bad", "bad", "Speil", "on", **onoff), x("light.hage", "hage", "Hagelys", "on", **onoff), x("light.port", "hage", "Inngang", "off", **onoff),
         x("climate.stue", "stue", "Varmepumpe", "heat", temperature=22, current_temperature=21.5, min_temp=10, max_temp=30, target_temp_step=.5, hvac_action="heating"), x("climate.bad", "bad", "Gulvvarme", "heat", temperature=24, current_temperature=24, min_temp=5, max_temp=30, hvac_action="idle"),
         x("climate.sam", "sam", "Panelovn", "heat", temperature=20, current_temperature=21, min_temp=5, max_temp=30, hvac_action="idle"),

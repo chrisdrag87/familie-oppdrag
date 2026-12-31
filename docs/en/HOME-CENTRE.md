@@ -85,7 +85,7 @@ If you merge rooms in [Controls](CONTROLS.md), they are merged here too. What yo
 
 Cameras are off until you turn them on under **Parents → Home centre → Cameras**.
 
-- **The pictures are only shown on screens that are logged in to Home Assistant.** If you open the board without login, for example at the address `/tavla`, it says that you need to log in. That way guests on your network can't see your cameras.
+- **The pictures are only shown on screens that are logged in to Home Assistant.** On a screen connected with a code, it says that you need to log in.
 - To see them on a tablet, open **Family** in the Home Assistant sidebar and log in there.
 - You get a picture that is replaced every ten seconds on the front page and every three seconds on the camera page. It is not video.
 
@@ -108,7 +108,7 @@ The history comes from Home Assistant. If the sensor is new, it fills up over ti
 | See the cameras | Only screens that are logged in to Home Assistant |
 | Change what is shown | The PIN, like everything else under Parents |
 
-> **Does the board open without login at home?** Then everyone on your network can open Home centre, and see who is home, whether the doors are locked and how much energy you use. Turn on **Require PIN to open** if others use the network. [Read more about security](SECURITY.md#controls-and-home-centre).
+> **Do others than the family use the screen?** Then they can open Home centre, and see who is home, whether the doors are locked and how much energy you use. Turn on **Require PIN to open**. [Read more about security](SECURITY.md#controls-and-home-centre).
 
 With the PIN on, Home centre locks when the screen goes back to the chooser.
 

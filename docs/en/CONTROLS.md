@@ -6,7 +6,7 @@
 
 Control lights, heating, music and doors from the same screen as the family board. The rooms are built from the areas you already have in Home Assistant, so there is nothing to draw or put together.
 
-**On this page:** [Turn it on](#turn-it-on) · [What is included](#what-is-included) · [What you can control](#what-you-can-control) · [The chooser](#the-chooser) · [Who can control the house?](#who-can-control-the-house) · [When something is not right](#when-something-is-not-right)
+**On this page:** [Turn it on](#turn-it-on) · [What is included](#what-is-included) · [What you can control](#what-you-can-control) · [The machines](#the-machines) · [The chooser](#the-chooser) · [Who can control the house?](#who-can-control-the-house) · [When something is not right](#when-something-is-not-right)
 
 ## Turn it on
 
@@ -51,6 +51,18 @@ A page only appears when it has something to show. Controls follows the look of 
 
 ![Controls in The house, The fridge, The colours, The day and The line](../img/en/styring-utseender.png)
 
+## The machines
+
+Washing machine, tumble dryer and dishwasher are shown in the room where they stand: running, done or not running.
+
+1. Go to **Parents → Chores → The house keeps an eye out**, and press **Add**.
+2. Choose the machine, or the smart plug it is connected to.
+3. Choose which of the children should get the chore when it is done. Choose nobody, and the machine is only shown on Controls.
+
+- **It must have an area** in Home Assistant. Otherwise the board does not know which room it is in.
+- **Minutes left** are shown when the machine reports them to Home Assistant. A smart plug does not, and then it says "Running".
+- **Emptied:** tap the room, then **Emptied**. No PIN is needed. If someone starts the machine again, it also counts as emptied.
+
 ## The chooser
 
 ![The split chooser with three dashboards, and the chooser in The house](../img/en/velgeren.png)
@@ -73,7 +85,7 @@ With Home centre turned on, the dashboards are shown side by side, with the cloc
 | Lock a door, close a gate, move covers | Yes | |
 | **Unlock a door or open a gate** | No | Every time |
 
-> **Does the board open without login at home?** Then everyone on your network can control lights, heating and music when Controls is on. If guests use the same network, or you share it with others, leave Controls off or require login. [Read more about security](SECURITY.md#controls-and-home-centre).
+> **Do others than the family use the screen?** Everyone who uses a screen with the board can control lights, heating and music when Controls is on. [Read more about security](SECURITY.md#controls-and-home-centre).
 
 The board can only control what it shows. If you hide a room, it can't be controlled from here either.
 

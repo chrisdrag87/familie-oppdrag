@@ -146,11 +146,12 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
 <body>
 <div id="root"></div>
 <script src="sprak.js"></script>
+<script src="skjerm.js"></script>
 <script>
 (function () {
   'use strict';
   var S = window.FOSprak, t_ = S.t;
-  var API = '/api/familie_oppdrag/barn/';
+  var API = window.SKJERM.api + 'barn/';
   var inHA = false;
   try { inHA = window.top !== window.self; } catch (e) { inHA = true; }
   var HJEM = inHA ? '' : document.querySelector('meta[name=hjem]').getAttribute('content');
@@ -206,17 +207,14 @@ input[type=text], input[type=tel], textarea { width: 100%; font-size: 20px; padd
   function call(path, body) {
     var opt = { headers: {}, cache: 'no-store' }, url = API + path + (hvem ? '?barn=' + encodeURIComponent(hvem) : ''), for_hvem = hvem;
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
-    // Inne i Home Assistant følger innloggingen med, så siden også virker utenfra.
-    var ha = null;
-    try { ha = inHA && window.top.document.querySelector('home-assistant').hass; } catch (e) { ha = null; }
-    var send = ha && ha.fetchWithAuth ? ha.fetchWithAuth(url, opt) : fetch(url, opt);
-    return send.then(function (r) {
+    return window.SKJERM.hent(url, opt).then(function (r) {
       return r.json().then(function (j) { return S.klar(j, ''); }).then(function (j) { return { status: r.status, json: j, hvem: for_hvem }; }, function () { return { status: r.status, json: {} }; });
     });
   }
 
   function apply(res) {
     if (res.hvem !== undefined && res.hvem !== hvem) { return false; }  // svaret gjelder et barn vi har gått bort fra
+    if (res.json && res.json.code === 'koble_til') { (TAVLE && window.parent.SKJERM || window.SKJERM).koble(TAVLE ? 'tavle' : 'barn', LAAST ? hvem : null); }
     if (res.status >= 400) { err = (res.json && res.json.message) || 'Noe gikk galt.'; return false; }
     state = res.json; err = '';
     offset = Date.parse(state.now) - Date.now();

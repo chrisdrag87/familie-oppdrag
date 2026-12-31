@@ -209,3 +209,30 @@ def test_ask_the_parents_first():
     assert b["asked"] and not b["ready"]
     house.bins(b, ["2026-12-02"], T0 + timedelta(hours=20))
     assert not b["asked"]
+
+
+def test_the_machine_on_controls():
+    """Styring viser maskinen til noen har tømt den, også når ingen barn har fått oppdraget."""
+    r = rule("vask")
+    show = lambda: (house.machine(r, 12)["state"], house.machine(r, 12)["left"])
+    assert show() == ("stille", None)
+    play(r, [(0, "off"), (5, "on"), (30, "on")], None)
+    assert show() == ("gaar", 12)
+    play(r, [(31, "on"), (60, "off")], None)
+    assert show() == ("ferdig", None) and r["full"]
+    r["ready"] = None  # «Ikke nå»: barna får det ikke, men tøyet ligger der fortsatt
+    assert show() == ("ferdig", None)
+    house.settle(r)
+    assert show() == ("stille", None)
+    asked = rule("tork", ask=True)
+    play(asked, [(0, "off"), (5, "on"), (60, "off")], None)
+    assert not asked.get("ready") and house.machine(asked)["state"] == "ferdig"
+
+
+def test_minutes_left():
+    s = lambda i, state, unit=None, kind=None: {"id": i, "name": i, "state": state, "unit": unit, "device_class": kind}
+    left = lambda *near: house.minutes_left(list(near), T0)
+    assert left(s("sensor.washer_finish_time", (T0 + timedelta(minutes=38)).isoformat(), kind="timestamp")) == 38
+    assert left(s("sensor.vask_remaining_time", "1.5", "h")) == 90 and left(s("sensor.vask_gjenstaende_tid", "42", "min")) == 42
+    assert left(s("sensor.washer_finish_time", (T0 - timedelta(minutes=5)).isoformat(), kind="timestamp")) is None  # fra forrige gang
+    assert left(s("sensor.vask_remaining_time", "unavailable", "min"), s("sensor.vask_effekt", "1900", "W"), s("sensor.last_seen", T0.isoformat(), kind="timestamp")) is None

@@ -11,17 +11,18 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_time_change
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
-    CONF_ADULTS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_LANGUAGE, CONF_NOTIFY, CONF_PARENTS, EVENT_NAME, FIRST_CHILD, HISTORY_DIR,
+    CONF_ADULTS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_DEVICE, CONF_LANGUAGE, CONF_NOTIFY, CONF_PARENTS, EVENT_NAME, FIRST_CHILD, HISTORY_DIR,
     NINTENDO, RULE_KEYS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION, WARN_MINUTES,
 )
-from .control import Screen
+from .control import Screen, restore
 from .engine import Engine, EngineError, default_tasks
 from .language import NORWEGIAN, Translator, available, pick, start_amounts
 from .pin import PinGate
@@ -71,7 +72,7 @@ class Kid:
         settings.update(
             devices=list(self.screens), free_devices=[k for k, s in self.screens.items() if s.free],
             device_names={k: s.name for k, s in self.screens.items()})
-        self.engine = Engine(tasks=stored.get("tasks") or self.starters(), settings=settings, events=events)
+        self.engine = Engine(tasks=stored.get("tasks") or self.starters(), settings=settings, events=events, tz=dt_util.get_default_time_zone())
 
     def starters(self) -> dict[str, dict]:
         """Oppdragene et nytt barn begynner med, på familiens språk."""
@@ -140,6 +141,8 @@ class Manager:
             if sub.subentry_type == SUBENTRY_CHILD:
                 key = sub.unique_id or sub.subentry_id
                 self.kids[key] = Kid(key, sub.subentry_id, dict(sub.data), self.directory, list(self.screens.values()))
+        self.before: dict[str, dict[str, Any]] = {}  # slik Switch-ene sto før vi rørte dem, for hver skjerm
+        self.unsure: set[str] = set()  # Switch-er en eldre versjon alt hadde endret
         self._removed: dict[str, Any] = {}  # oppdragene til barn som er fjernet. Tas vare på, men brukes ikke
         self._listeners: list[Callable[[], None]] = []
         self.hooks: list[Callable[[Kid, dict], Any]] = []  # tavla vil vite hva som skjer med oppdragene
@@ -168,7 +171,12 @@ class Manager:
             kid.tr = self.tr
             kid.load(stored.get(kid.key) or {}, events)
         self._removed = {k: v for k, v in stored.items() if k not in self.kids}
-        if "kids" not in data:
+        self.before = dict(data.get("before") or {})
+        self.unsure = set(data.get("unsure") or [])
+        if "before" not in data and not self.fresh:
+            # Før 0.8.5 ble ikke det som sto fra før, tatt vare på. Da er tallene på konsollen våre egne, og ikke noe å sette tilbake
+            self.unsure = {k for k, s in self.screens.items() if s.nintendo}
+        if "kids" not in data or "before" not in data:
             await self._save_store()
 
     def _keep_copy(self) -> None:
@@ -182,7 +190,7 @@ class Manager:
                 shutil.copy2(src, target)
 
     async def _save_store(self) -> None:
-        await self._store.async_save({"pin": self.pin.record, "kids": {
+        await self._store.async_save({"pin": self.pin.record, "before": self.before, "unsure": sorted(self.unsure), "kids": {
             **self._removed, **{k: {"tasks": x.engine.tasks, "settings": x.engine.settings} for k, x in self.kids.items()}}})
 
     # ---------- hvilket barn ----------
@@ -306,14 +314,26 @@ class Manager:
         for kid in list(self.kids.values()):
             await self.act(kid, lambda e, n: e.tick(n))
             await self._check_warning(kid)
+        await self.restore_removed()
         for screen in self.screens.values():
             screen.check()
+
+    async def restore_removed(self) -> None:
+        """Skjermer som er fjernet, byttet ut eller styres av noen andre, får tilbake grensen foreldrene hadde."""
+        for key, old in list(self.before.items()):
+            screen = self.screens.get(key)
+            if screen and screen.nintendo and screen.options.get(CONF_DEVICE) == old["device"]:
+                continue
+            if await restore(self.hass, old):
+                self.before.pop(key, None)
+                await self.save_pin()
 
     # ---------- skjermene ----------
     def start_screens(self) -> Callable[[], None]:
         stops = [s.start() for s in self.screens.values()]
 
         async def _started(hass: HomeAssistant) -> None:
+            await self.restore_removed()
             for screen in self.screens.values():
                 await screen.sync()
 
@@ -321,6 +341,11 @@ class Manager:
             for screen in self.screens.values():  # «Voksen bruker» skal ikke bli stående på
                 if screen.adult and not screen.is_on():
                     await screen.set_adult(False)
+        @callback
+        def _zone(event: Event) -> None:  # tidssonen kan byttes mens Home Assistant kjører
+            for kid in self.kids.values():
+                kid.engine.tz = dt_util.get_default_time_zone()
+        stops.append(self.hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, _zone))
         stops.append(async_at_started(self.hass, _started))
         stops.append(async_track_time_change(self.hass, _night, hour=4, minute=0, second=0))
         self._schedule_end()

@@ -49,14 +49,14 @@ Følg [guiden for tavla](TAVLA.md), og heng den gjerne opp på et [gammelt nettb
 http://homeassistant.local:8123/familie_oppdrag_static/barn.html
 ```
 
-Siden krever ingen innlogging hjemme, og virker bare der. Med flere barn velger de navnet sitt først. Skal nettbrettet bare tilhøre ett barn, legger du til navnet: `barn.html?barn=Alex`. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
+Første gang viser nettbrettet en kode. Skriv den inn i Home Assistant, så er det [koblet til](NETTBRETT.md#koble-til-skjermen). Siden virker bare på nettverket hjemme. Med flere barn velger de navnet sitt først. Skal nettbrettet bare tilhøre ett barn, legger du til navnet: `barn.html?barn=Alex`. På iPad kan du legge den på Hjem-skjermen med **Del → Legg til på Hjem-skjerm**.
 
 ### Gjennom en egen webserver
 
 Dette trenger du bare hvis barnesiden skal være en del av et dashbord du allerede har på en webserver.
 
-1. Kopier `custom_components/familie_oppdrag/frontend/barn.html`, og `sprak.js` med mappen `sprak`, og mappen `tavle`, til webserveren, for eksempel som `/barn/index.html`.
-2. Legg [`nginx-barn.conf`](nginx-barn.conf) i server-blokken, og bytt ut adressen. Den slipper bare barnets API gjennom.
+1. Kopier `custom_components/familie_oppdrag/frontend/barn.html`, `skjerm.js`, `sprak.js`, og mappene `sprak` og `tavle`, til webserveren, for eksempel som `/barn/index.html`.
+2. Legg [`nginx-barn.conf`](nginx-barn.conf) i server-blokken, og bytt ut adressen. Den slipper bare gjennom det skjermer med nøkkel bruker, og kobles til med kode som andre skjermer.
 3. Vil du ha en **Hjem**-knapp tilbake til dashbordet, skriver du adressen i linjen `<meta name="hjem" content="">` øverst i kopien.
 
 Kopien blir ikke oppdatert av Marketplace. Kopier filene på nytt etter hver oppdatering.

@@ -1,6 +1,6 @@
 """Huset følger med: oppdrag som dukker opp når oppvaskmaskinen er ferdig, dunken skal ut, eller noe annet i huset trenger noen. Ren Python, uten Home Assistant.
 
-En regel er {"id", "kind", "name", "entity"}, og det den husker: "run" (i gang siden), "low" (stille siden), "last" (siste lesing), "ready" (klar siden), "asked" (foreldrene er spurt siden).
+En regel er {"id", "kind", "name", "entity"}, og det den husker: "run" (i gang siden), "low" (stille siden), "last" (siste lesing), "ready" (klar siden), "asked" (foreldrene er spurt siden), "full" (maskinen er ferdig, og ingen har tømt den siden).
 Med "ask" får barna oppdraget først når en voksen har svart ja på telefonen.
 """
 from __future__ import annotations
@@ -27,7 +27,8 @@ RUN = {"on", "run", "running", "in_use", "inuse", "active", "started", "in_progr
 END = {"finished", "finish", "end", "ended", "complete", "completed", "done", "program_ended", "program_finished", "ferdig"}
 IDLE = {"off", "idle", "ready", "standby", "stop", "stopped", "inactive", "not_running", "power_off"}
 SHORTEST = timedelta(minutes=8)  # kortere enn dette er ikke et program
-STATE = ("run", "low", "last", "ready", "asked", "day")
+STATE = ("run", "low", "last", "ready", "asked", "day", "full")
+MACHINES = ("oppvask", "vask", "tork")
 
 
 def read(rule: dict[str, Any], state: str | None, unit: str | None) -> str | None:
@@ -52,10 +53,41 @@ def _at(value: str | None) -> datetime | None:
 def signal(rule: dict[str, Any], stamp: str) -> None:
     """Noe er ferdig: spør foreldrene først, eller legg ut oppdraget med en gang."""
     rule.update(ready=None, asked=stamp) if rule.get("ask") else rule.update(ready=stamp, asked=None)
+    if rule["kind"] in MACHINES:
+        rule["full"] = stamp
 
 
 def settle(rule: dict[str, Any]) -> None:
-    rule.update(ready=None, asked=None)
+    rule.update(ready=None, asked=None, full=None)
+
+
+ENDS = re.compile(r"finish|end_?time|complet|slutt|ferdig|færdig|sluttid", re.IGNORECASE)
+LEFT = re.compile(r"remain|time_?left|gjenst|resttid|tilbage", re.IGNORECASE)
+
+
+def minutes_left(near: list[dict[str, Any]], now: datetime) -> int | None:
+    """Minuttene igjen, når maskinen selv oppgir det. near er sensorene på samme enhet: id, name, state, unit, device_class."""
+    for s in near:
+        words = f"{s['id']} {s['name']}"
+        try:
+            if s.get("device_class") == "timestamp" and (ENDS.search(words) or LEFT.search(words)):
+                left = (datetime.fromisoformat(s["state"]) - now).total_seconds() / 60
+            elif s.get("unit") in ("min", "h", "s") and LEFT.search(words):
+                left = float(s["state"]) * {"min": 1, "h": 60, "s": 1 / 60}[s["unit"]]
+            else:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if 0 < left < 24 * 60:
+            return max(1, round(left))
+    return None
+
+
+def machine(rule: dict[str, Any], left: int | None = None, ok: bool = True) -> dict[str, Any]:
+    """Slik maskinen vises på Styring."""
+    done = rule.get("full") or rule.get("ready") or rule.get("asked")
+    state = "gaar" if rule.get("run") and not done else "ferdig" if done else "stille"
+    return {"id": rule["id"], "name": rule["name"], "kind": rule["kind"], "state": state, "at": done or rule.get("run"), "left": left if state == "gaar" else None, "ok": ok, "maskin": True}
 
 
 def step(rule: dict[str, Any], reading: str | None, now: datetime, power: bool = False) -> bool:
@@ -74,7 +106,7 @@ def step(rule: dict[str, Any], reading: str | None, now: datetime, power: bool =
     if reading == "run":
         rule["run"] = rule.get("run") or stamp
         rule["low"] = None
-        if (rule.get("ready") or rule.get("asked")) and now - _at(rule["run"]) >= timedelta(minutes=3):  # startet på nytt, så noen har tømt den
+        if (rule.get("ready") or rule.get("asked") or rule.get("full")) and now - _at(rule["run"]) >= timedelta(minutes=3):  # startet på nytt, så noen har tømt den
             settle(rule)
     elif reading == "middle":
         rule["low"] = None

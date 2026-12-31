@@ -40,7 +40,7 @@ board = importlib.import_module("fo.board")
 sys.path.insert(0, str(Path(__file__).parent))
 import demo_board  # noqa: E402
 
-school, transport, waste, doubles, trips, recipes, house, mail, stay, places, rooms, central = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay", "places", "rooms", "central"))
+school, transport, waste, doubles, trips, recipes, house, mail, stay, places, rooms, central, adults, tablets = (importlib.import_module(f"fo.{n}") for n in ("school", "transport", "waste", "doubles", "trips", "recipes", "house", "mail", "stay", "places", "rooms", "central", "adults", "tablets"))
 language = importlib.import_module("fo.language")
 TRIPS = demo_board.departures
 
@@ -81,7 +81,7 @@ def now() -> datetime:
 
 
 def build_alex() -> engine.Engine:
-    e = engine.Engine(tasks=starters(), settings={"book_bonus_kr": 20, **START_AMOUNTS, "devices": list(NAMES), "free_devices": ["appletv"], "device_names": NAMES})
+    e = engine.Engine(tasks=starters(), tz=ZoneInfo("Europe/Oslo"), settings={"book_bonus_kr": 20, **START_AMOUNTS, "devices": list(NAMES), "free_devices": ["appletv"], "device_names": NAMES})
     monday = NOW.replace(hour=0, minute=0) - timedelta(days=NOW.weekday())
     n = 0
 
@@ -124,7 +124,7 @@ CAT = {"nb": "mate_katten", "da": "fodre_katten"}.get(SET["lang"], "feed_the_cat
 
 def build_sam() -> engine.Engine:
     """Fem år, uten skjermtid."""
-    e = engine.Engine(tasks=starters(), settings={**START_AMOUNTS, "screen_time": False, "devices": [], "device_names": NAMES})
+    e = engine.Engine(tasks=starters(), tz=ZoneInfo("Europe/Oslo"), settings={**START_AMOUNTS, "screen_time": False, "devices": [], "device_names": NAMES})
     for tid in ("matpakke", "matboks", "middag_hjelp", "rydde_bord", "tomme_oppvask", "sopla", "handle"):
         del e.tasks[tid]
     e.upsert_task(NOW - timedelta(days=30), {"name": W("Mate katten"), "description": W("En skje i skåla."), "minutes": 0, "kr": 1 if START_AMOUNTS else 2, "category": W("Dyr")}, W("Pappa"))
@@ -436,6 +436,15 @@ if "--ny" not in sys.argv:
     save_house({"kind": "vask", "entity": "sensor.vaskemaskin_effekt", "name": demo_board.WASHING[0], "task": demo_board.WASHING[1], "text": demo_board.WASHING[2], "kids": ["1"]})
     set_house({"id": BOARD.house[0]["id"]}, True)
     save_house({"kind": "oppvask", "entity": "", "manual": True, "name": W("Oppvaskmaskinen"), "task": KIDS["1"][1].tasks["tomme_oppvask"]["name"], "kids": ["1"]})
+    save_house({"kind": "tork", "entity": "sensor.torketrommel_effekt", "name": W("Tørketrommelen"), "task": "", "kids": []})
+    BOARD.house[0].update(full=(now() - timedelta(minutes=38)).isoformat())
+    BOARD.house[2].update(run=(now() - timedelta(minutes=22)).isoformat(), minutes=48)
+    BOARD.adult["on"] = True
+    for who_, what_, ahead_, weekly_, done_ in demo_board.ADULT:
+        d_ = now().date() + timedelta(days=ahead_)
+        t_ = adults.save(BOARD.adult_tasks, {"text": W(what_), "person": who_, "days": [d_.weekday()] if weekly_ else [], "date": d_.isoformat()}, BOARD.people, now().date())
+        if done_:
+            adults.tick(BOARD.adult_tasks, t_["id"], True, who_, BOARD.people, now().date())
 
 
 def unlock(b) -> dict:
@@ -478,6 +487,9 @@ def waste_address(b) -> None:
     BOARD.waste["items"] = [{"date": (now().date() + timedelta(days=5)).isoformat(), "name": "Glass- og metallemballasje"}] if b.get("id") else []
 
 
+PAIRING = tablets.Pairing()
+if "--ny" not in sys.argv and "--koble" not in sys.argv:
+    BOARD.tablets = [{"id": "demo", "name": W("Kjøkkenet"), "scope": "tavle", "kid": None, "digest": "", "added": "2026-12-28", "seen": now().date().isoformat()}]
 AREAS, THINGS = demo_board.house_things()
 for _x in (*AREAS, *THINGS):
     _x["name"] = W(_x["name"])
@@ -493,11 +505,17 @@ BOARD.control["on"] = not {"--ny", "--uten-styring"} & set(sys.argv)
 
 
 def control_view() -> dict:
-    return rooms.build(AREAS, THINGS, BOARD.control)
+    return rooms.build(AREAS, THINGS, BOARD.control, machines=[{**house.machine(r, r.get("minutes")), "area": demo_board.STANDS[r["entity"]]} for r in BOARD.house if r["kind"] in house.MACHINES and r["entity"] in demo_board.STANDS])
 
 
 def control_act(b, adult: bool = False, steps=None) -> dict:
     """Det Home Assistant ellers ville gjort."""
+    if b.get("do") == "tomt":
+        for r in BOARD.house:
+            if r["id"] == b.get("id"):
+                house.settle(r)
+        house_ready()
+        return control_view()
     for domain, service, data, ids in steps or rooms.plan(control_view(), b, adult):
         for x in (x for x in (*THINGS, *MORE) if x["id"] in ids):
             a = x["attributes"]
@@ -580,7 +598,8 @@ def control_settings() -> dict:
 
 PARENT_BOARD = {
     "styring": lambda b: control_act(b, True) and None,
-    "sentral": lambda b: control_act(b, steps=central.plan(central_rooms(), b, True)) and None, "central": central_save, "central/find": lambda b: central_find(),
+    "sentral": lambda b: control_act(b, steps=central.plan(central_rooms(), b, True)) and None, "central": central_save, "skjerm/ny": lambda b: PAIRING.approve(BOARD.tablets, b.get("kode"), b.get("navn"), now().date().isoformat()) and None,
+    "skjerm/slett": lambda b: setattr(BOARD, "tablets", [t for t in BOARD.tablets if t["id"] != b["id"]]), "adult/settings": lambda b: setattr(BOARD, "adult", adults.settings(BOARD.adult, b, BOARD.people)), "central/find": lambda b: central_find(),
     "control": lambda b: setattr(BOARD, "control", rooms.settings(BOARD.control, b, [a["id"] for a in AREAS], [x["id"] for x in THINGS if x["domain"] == "switch"])),
     "stop/search": lambda b: [{"id": f"demo{n}", "name": f"{b['text'].title()} {x}".strip(), "place": W("Demobyen"), "modes": [m]} for n, (x, m) in enumerate((("", "buss"), (W("skole"), "buss"), (W("stasjon"), "tog")))],
     "stop/routes": lambda b: transport.routes(TRIPS(NOW)), "stop": lambda b: BOARD.save_stop(b, "entur") and None, "stop/delete": lambda b: BOARD.delete_stop(b["id"]),
@@ -647,6 +666,8 @@ def place_travel(b) -> dict:
 
 BOARD_CALLS = {
     "place/search": place_search, "place/travel": place_travel,
+    "adult": lambda b: adults.save(BOARD.adult_tasks, b, BOARD.people, now().date()) and None, "adult/delete": lambda b: setattr(BOARD, "adult_tasks", [t for t in BOARD.adult_tasks if t["id"] != b["id"]]),
+    "adult/done": lambda b: adults.tick(BOARD.adult_tasks, b["id"], b["done"], b.get("by"), BOARD.people, now().date()),
     "remember": lambda b: BOARD.save_remember(b), "remember/delete": lambda b: BOARD.delete_remember(b["id"]), "remember/done": lambda b: BOARD.tick(b["date"], b["id"], b["done"]),
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,
@@ -699,6 +720,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        if getattr(self, "cookie", None):
+            self.send_header("Set-Cookie", self.cookie)
+            self.cookie = None
         self.end_headers()
         self.wfile.write(data)
 
@@ -706,7 +730,21 @@ class Handler(BaseHTTPRequestHandler):
         key = (parse_qs(urlsplit(self.path).query).get("barn") or [(body or {}).get("barn")])[0]
         return key if key in KIDS else "1"
 
+    def unpaired(self) -> bool:
+        """Med --koble må skjermen kobles til først, slik det er hjemme. Ellers slipper alle inn i demoen."""
+        inside = "/api/familie_oppdrag/skjerm/" in self.path
+        self.path = self.path.replace("/api/familie_oppdrag/skjerm/", "/api/familie_oppdrag/", 1)
+        if not inside or "--koble" not in sys.argv or self.path.endswith("/par"):
+            return False
+        jar = dict(x.strip().split("=", 1) for x in (self.headers.get("Cookie") or "").split(";") if "=" in x)
+        if tablets.find(BOARD.tablets, jar.get(tablets.COOKIE)):
+            return False
+        self.reply({**SET, "code": "koble_til", "message": "Skjermen må kobles til på nytt."}, 401)
+        return True
+
     def do_GET(self):
+        if self.unpaired():
+            return
         path = self.path.split("?")[0]
         pages = {"/": lambda: INDEX, "/voksen/": lambda: PARENT, "/barn/": lambda: (ROOT / "frontend/barn.html").read_bytes(),
                  "/tavle/": lambda: (ROOT / "frontend/tavle.html").read_bytes(), "/tavle/barn.html": lambda: (ROOT / "frontend/barn.html").read_bytes()}
@@ -715,6 +753,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(page.replace("SETT", json.dumps({**SET, "look": BOARD.look(True), "dark": DARK})) if isinstance(page, str) else page, kind="text/html")
         elif path == "/panel.js":
             self.reply((ROOT / "frontend/panel.js").read_bytes(), kind="text/javascript")
+        elif path.endswith("/skjerm.js"):
+            self.reply((ROOT / "frontend/skjerm.js").read_bytes(), kind="text/javascript")
         elif path.endswith("/sprak.js"):
             self.reply((ROOT / "frontend/sprak.js").read_bytes(), kind="text/javascript")
         elif "/sprak/" in path and (ROOT / "frontend/sprak" / Path(path).name).is_file():
@@ -765,6 +805,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        if self.unpaired():
+            return
+        if self.path == "/api/familie_oppdrag/par":
+            try:
+                if not body.get("hemmelig"):
+                    return self.reply({**SET, **PAIRING.begin(body.get("hva"), None, "demo")})
+                key = PAIRING.collect(BOARD.tablets, body["hemmelig"])
+                self.cookie = key and f"{tablets.COOKIE}={key}; Path=/api/familie_oppdrag/skjerm; HttpOnly; SameSite=Strict"
+                return self.reply({**SET, "klar": bool(key)})
+            except engine.EngineError as err:
+                return self.reply({**SET, "code": err.code, "message": err.message}, 400)
         if self.path.startswith("/api/familie_oppdrag/tavle/"):
             name = urlsplit(self.path).path.split("/tavle/")[1]
             try:
@@ -781,7 +832,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply({"code": "pin_kreves", "message": "Tast PIN-koden på nytt."}, 401)
                     GATE["until"] = time.monotonic() + 300
                     res = PARENT_BOARD[name[7:]](body)
-                    return self.reply(board_state(self.week(), voksen={"control": control_settings(), "central": {**BOARD.central, "meters": METERS}, "waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "can_locate": [p["id"] for p in BOARD.people if not p.get("kid")], "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
+                    return self.reply(board_state(self.week(), voksen={"tablets": tablets.view(BOARD.tablets), "adult": {**BOARD.adult, "people": adults.grown(BOARD.people)}, "control": control_settings(), "central": {**BOARD.central, "meters": METERS}, "waiting": waiting(), "kids": kids_view(True), "stops": BOARD.stops, "house": house_view(), "all_calendars": CALENDARS, "calendars": [c for c in CALENDARS if c["on"]], "hidden": [], "guide": BOARD.guide, "feed": feed_view(), "mail": mail_view(), "marks": BOARD.marks, "count": BOARD.count_view(now().date()), "phone_list": [{"id": "mobile_app_mamma", "name": W("Mamma") + " iPhone"}, {"id": "mobile_app_pappa", "name": W("Pappa") + " Pixel"}], "cook": {**{k: BOARD.cook[k] for k in ("on", "lead")}, "phones": 2, "missing": []}, "schools": BOARD.schools, "drive": {**BOARD.drive, "phones": 1, "voice": True, "can_locate": [p["id"] for p in BOARD.people if not p.get("kid")], "lights": [{"id": "light.gang", "name": W("Lys i gangen")}], "speakers": [{"id": "media_player.kjokken", "name": W("Kjøkkenet")}]}, "address": "http://homeassistant.local:8123/tavla", "waste": waste_view(), "school": "skoleruta" if SET["country"] == "NO" else "openholidays" if SET["country"] in school.OPEN else None, "pictures": [{"id": str(n), "own": True} for n in range(len(PICTURES))]}, result=res))
                 added = BOARD_CALLS[urlsplit(self.path).path.split("/tavle/")[1]](body)
                 return self.reply(board_state(self.week(), added=added if isinstance(added, (int, str, list, dict)) else 0))
             except engine.EngineError as err:

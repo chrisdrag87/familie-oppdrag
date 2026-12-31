@@ -16,6 +16,7 @@ Alt om kalendere ligger på tavla, under **Foreldre → Kalendere**.
 |---|---|---|---|
 | [Google](#google-kalender) | Legge til, endre og slette | Alt | Innen et kvarter |
 | [iCloud](#icloud) | Bare legge til | Alt | Innen et kvarter |
+| Outlook, med [Microsoft Calendar](https://github.com/svrooij/homeassistant-microsoft-calendar) og lese- og skrivetilgang | Legge til, endre og slette. Vi har ikke prøvd den selv | Alt | Innen et kvarter |
 | [Bare på tavla](#kalenderen-i-home-assistant) | Nei | Nei | Med en gang |
 | [Abonnement (ICS)](#abonnement) | Nei | Kan bare leses | Én gang i døgnet |
 

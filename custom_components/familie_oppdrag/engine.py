@@ -10,11 +10,9 @@ import copy
 import math
 import re
 import uuid
-from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone, tzinfo
 
 DEFAULT_SETTINGS = {
-    "timezone": "Europe/Oslo",
     "screen_time": True,  # av: oppdrag gir bare penger, og ingen økter, sparing eller bonustid
     "free_minutes_weekday": 20,
     "free_minutes_weekend": 20,
@@ -86,17 +84,14 @@ def _parse(ts: str) -> datetime:
 
 class Engine:
     def __init__(self, tasks: dict | None = None, settings: dict | None = None,
-                 events: list | None = None):
-        self.settings = {**DEFAULT_SETTINGS, **(settings or {})}
+                 events: list | None = None, tz: tzinfo = timezone.utc):
+        self.tz = tz  # tidssonen til familien. Dagen, uka og helgen følger den
+        self.settings = {**DEFAULT_SETTINGS, **{k: v for k, v in (settings or {}).items() if k != "timezone"}}
         self.tasks = copy.deepcopy(tasks) if tasks is not None else default_tasks()
         self.events: list[dict] = list(events or [])
         self.ready: set[str] = set()  # det i huset som venter på noen nå (se house.py)
 
     # ---------- hjelpere ----------
-    @property
-    def tz(self) -> ZoneInfo:
-        return ZoneInfo(self.settings["timezone"])
-
     def local_date(self, dt: datetime) -> date:
         return _utc(dt).astimezone(self.tz).date()
 

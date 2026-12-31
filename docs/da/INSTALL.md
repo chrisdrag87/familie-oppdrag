@@ -51,7 +51,7 @@ Følg guiden for konsoller på [norsk](../KONSOLLER.md) eller [engelsk](../en/CO
 http://homeassistant.local:8123/familie_oppdrag_static/barn.html
 ```
 
-Siden kræver ikke login hjemme og virker kun der. Med flere børn vælger de deres navn først. Skal tabletten kun tilhøre ét barn, tilføjer du navnet: `barn.html?barn=Alex`. På iPad kan du lægge den på hjemmeskærmen med **Del → Føj til hjemmeskærm**.
+Første gang viser tabletten en kode. Skriv den i Home Assistant under **Familie-oppdrag → tandhjulet → Tilslut en skærm**. Siden virker kun på netværket hjemme. Med flere børn vælger de deres navn først. Skal tabletten kun tilhøre ét barn, tilføjer du navnet: `barn.html?barn=Alex`. På iPad kan du lægge den på hjemmeskærmen med **Del → Føj til hjemmeskærm**.
 
 ## Opdatere
 

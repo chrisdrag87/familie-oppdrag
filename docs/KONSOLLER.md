@@ -56,6 +56,8 @@ Bruker integrasjonen [Nintendo Switch parental controls](https://www.home-assist
 - Switchen må være på nett. Styringen går gjennom Nintendo, så det kan ta et minutt eller to.
 - Spiller barnet uten nett, gjelder den siste grensen Switchen fikk.
 - Grensen er høyst 360 minutter per dag.
+- **Grensen dere hadde fra før, tas vare på.** Fjerner dere skjermen eller hele Familie-oppdrag, settes den tilbake. Hadde dere Switchen i en eldre versjon enn 0.8.5, vet vi ikke hva den var. Da settes den til uten grense.
+- **Svarer ikke Nintendo,** eller mangler tallet på brukt tid, endres ingenting. Det prøves igjen til det virker.
 
 ## PlayStation 5
 

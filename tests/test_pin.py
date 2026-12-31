@@ -1,5 +1,6 @@
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "familie_oppdrag"))
+import pin as pin_
 from pin import PinGate, check_record, make_record, valid_format
 
 
@@ -83,3 +84,30 @@ def test_set_record_locks_everyone():
     g.attempt("u1", "1234")
     g.set_record(make_record("9999"))
     assert not g.is_unlocked("u1") and g.attempt("u1", "9999") == "ok"
+
+
+def test_many_at_once_do_not_get_past_the_limit():
+    """Forsøket telles før PIN-en sjekkes. Ellers kunne hundre samtidige forsøk fått svar på hver sin PIN."""
+    import threading
+    gate = PinGate(make_record("2468"))
+    real, seen, start = pin_.check_record, [], threading.Barrier(40)
+
+    def slow(record, value):
+        seen.append(value)
+        return real(record, value)
+    pin_.check_record = slow
+    try:
+        def go(n):
+            start.wait()
+            gate.attempt(f"x{n}", f"{n:04d}")
+        threads = [threading.Thread(target=go, args=(n,)) for n in range(40)]
+        [t.start() for t in threads], [t.join() for t in threads]
+    finally:
+        pin_.check_record = real
+    assert len(seen) == 5 and gate.attempt("a", "2468") == "last"
+
+
+def test_the_right_pin_clears_the_count():
+    gate = PinGate(make_record("2468"))
+    for _ in range(3):
+        assert [gate.attempt("a", "1111") for _ in range(4)] == ["feil"] * 4 and gate.attempt("a", "2468") == "ok"

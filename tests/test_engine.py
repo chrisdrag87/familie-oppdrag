@@ -2,7 +2,12 @@ import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "familie_oppdrag"))
 from datetime import datetime, timedelta, timezone
 import pytest
-from engine import Engine, EngineError
+from functools import partial
+from zoneinfo import ZoneInfo
+
+from engine import Engine as Motor, EngineError
+
+Engine = partial(Motor, tz=ZoneInfo("Europe/Oslo"))
 
 UTC = timezone.utc
 TUE = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)      # tirsdag 11:00 Oslo
@@ -268,3 +273,14 @@ def test_skjermtid_kan_slas_pa_senere():
     e.approve_task(TUE, "a", "pappa")
     later = Engine(tasks=e.tasks, settings={"screen_time": True}, events=e.events)
     assert later.summary(TUE)["remaining_minutes"] == 20  # bare gratistiden, ikke minutter fra før
+
+
+def test_the_day_follows_the_home_and_not_oslo():
+    """En familie i New York får ny dag ved midnatt hos seg, og ikke klokka 18."""
+    e = Motor(tz=ZoneInfo("America/New_York"), settings={"timezone": "Europe/Oslo"})  # gamle lagrede valg skal ikke telle
+    assert "timezone" not in e.settings
+    before, after = datetime(2026, 12, 2, 4, 30, tzinfo=UTC), datetime(2026, 12, 2, 5, 30, tzinfo=UTC)  # 23:30 og 00:30 i New York
+    evening = datetime(2026, 12, 1, 23, 30, tzinfo=UTC)  # 18:30 i New York, og onsdag i Oslo
+    do(e, evening, "matpakke", "a")
+    assert e.summary(before)["kr_today"] == 5 and e.summary(after)["kr_today"] == 0
+    assert e.local_date(datetime(2026, 12, 5, 2, 0, tzinfo=UTC)).weekday() == 4  # fortsatt fredag, ikke helg

@@ -2,6 +2,7 @@
    Skrevet for Safari 12. Alt som kan trykkes på, har data-gjor. Alt som kan dras, har data-dra. */
 window.STYRING = (function () {
   'use strict';
+  var MASKIN = window.MASKIN;
   var T, h, D = window.DRAKT || {}, modus = 'familien', fane = 'rom', rom = null, d = null, sett = '', feil = '', drar = null, vent = {}, kilde = 'bytt', aapnet = 0, foreslatt = null, pin = null, hentet = 0, sisteStart = 0, rotEl = null, lager = {}, nokkel = null, F = window.SENTRAL;
   var IK = {
     bytt: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', rom: '<path d="M3 11l9-7 9 7v9H3zM12 4v16M3 13h18"/>', lys: '<path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM9.500 20.500h5"/>',
@@ -51,11 +52,22 @@ window.STYRING = (function () {
   }
   var DOR = { last: 'Låst', ulast: 'Ulåst', feil: 'Låsen har satt seg fast', apen: 'Åpen', lukket: 'Lukket', ukjent: 'Vet ikke' };
   function dorrad(x) {
+    if (x.maskin) { return maskinrad(x); }
     var k = '', ikon = x.kind === 'las' ? (x.state === 'last' ? 'dorer' : 'ulast') : x.kind;
     if (x.ok && x.kind === 'las') { k = x.state === 'last' ? knapp('Lås opp', 'apne', x.id) : knapp('Lås', 'las', x.id, 'sterk'); }
     if (x.ok && x.kind === 'port') { k = x.state === 'apen' ? knapp('Lukk', 'lukk', x.id, 'sterk') : knapp('Åpne', 'apne', x.id); }
     if (x.ok && x.kind === 'gardin') { k = '<span class="tre">' + knapp('Opp', 'apne', x.id) + knapp('Stopp', 'stopp', x.id) + knapp('Ned', 'lukk', x.id) + '</span>'; }
     return '<div class="sr srdor' + (x.state === 'ulast' || x.state === 'feil' || (x.state === 'apen' && x.kind !== 'gardin') ? ' obs' : '') + (x.kind === 'gardin' ? ' medtre' : '') + '"><span class="srn">' + ik(ikon) + '<span><b>' + E(x.name) + '</b><small>' + t(x.ok ? DOR[x.state] : 'Uten kontakt') + '</small></span></span>' + k + '</div>';
+  }
+  // Maskinene står sammen med dørene på romsiden, øverst
+  function medMaskiner(r) { var n = {}, k; for (k in r) { n[k] = r[k]; } n.doors = (r.machines || []).concat(r.doors); return n; }
+  function maskinrad(x) { return '<div class="sr srmask ' + x.state + '">' + MASKIN.tegn(x, 70) + '<span class="srn"><span><b>' + E(x.name) + '</b><small>' + t(MASKIN.lang(x, T.kl)) + '</small></span></span>' + (x.state === 'ferdig' ? knapp(MASKIN.egen('Maskinen er tømt', 'Tømt'), 'tomt', x.id, 'sterk') : '') + '</div>'; }
+  function maskinmerke(r, h, k) { var x = MASKIN.viktigst(r); return x ? '<span class="mmerke ' + (k || '') + ' ' + x.state + '">' + MASKIN.tegn(x, h) + '<i>' + t(MASKIN.kort(x)) + '</i></span>' : ''; }
+  // Vaskerommet får de maskinene som faktisk står der
+  function mobler(r) {
+    var s = slag(r), l = (r.machines || []).slice(0, 2);
+    if (s !== 'vask' || !l.length) { return MOBLER[s][1]; }
+    return l.map(function (x, i) { return '<g transform="translate(' + (l.length > 1 ? 14 + i * 64 : 12) + ' 0)">' + MASKIN.del(x) + (x.state === 'ferdig' ? MASKIN.hake(47, -57, .8) : '') + '</g>'; }).join('') + (l.length > 1 ? '' : '<path d="M84 -32h50l-6 32H90z" fill="#e0a13a"/><path d="M88 -34q20 -16 42 0z" fill="#fff"/>');
   }
   var RAD = { lights: lysrad, heat: varmerad, media: musikkrad, doors: dorrad };
 
@@ -118,11 +130,16 @@ window.STYRING = (function () {
     var paa = r.on > 0, q = MOBLER[slag(r)], id = 'cel' + (navn ? 'n' : 'v') + nr, k = Math.min((w - (navn ? 26 : 10)) / 152, (H - (navn ? 66 : 16)) / 88, navn ? Math.max(1.150, H / 190) : 9), st1 = Math.min(M() ? 21 : 24, (w - 64) / (r.name.length * .56)), o, i;
     o = '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '"/></clipPath><g clip-path="url(#' + id + ')"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '" fill="' + q[0] + '"/>';
     for (i = x + 18; i < x + w; i += 24) { o += '<path d="M' + i + ' ' + y + 'v' + H + '" stroke="#fff" opacity=".28" stroke-width="5"/>'; }
-    o += '<rect x="' + x + '" y="' + (y + H - 12) + '" width="' + w + '" height="12" fill="#a87650"/><g transform="translate(' + (x + w / 2 - 75 * k) + ' ' + (y + H - 11) + ') scale(' + k + ')">' + q[1] + '</g>';
+    o += '<rect x="' + x + '" y="' + (y + H - 12) + '" width="' + w + '" height="12" fill="#a87650"/><g transform="translate(' + (x + w / 2 - 75 * k) + ' ' + (y + H - 11) + ') scale(' + k + ')">' + mobler(r) + '</g>';
     if (!paa) { o += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + H + '" fill="#1d2549" opacity=".72"/>'; }
     o += lampe(x + w - (navn ? 34 : w * .3), y, navn ? 1 : .6, paa) + '</g>';
     if (navn) {
-      o += '<text x="' + (x + 14) + '" y="' + (y + 30) + '" font-size="' + st1.toFixed(1) + '" font-weight="600" fill="' + (paa ? '#26363b' : '#fff') + '">' + E(r.name) + '</text><text x="' + (x + 14) + '" y="' + (y + 54) + '" font-size="' + (M() ? 17 : 20) + '" font-weight="500" fill="' + (paa ? '#4a4a3c' : '#d5daf0') + '">' + romtekst(r, !M() && w > 168) + '</text>';
+      var mx = MASKIN.viktigst(r);
+      o += '<text x="' + (x + 14) + '" y="' + (y + 30) + '" font-size="' + st1.toFixed(1) + '" font-weight="600" fill="' + (paa ? '#26363b' : '#fff') + '">' + E(r.name) + '</text><text x="' + (x + 14) + '" y="' + (y + 54) + '" font-size="' + (M() ? 17 : 20) + '" font-weight="500" fill="' + (paa ? '#4a4a3c' : '#d5daf0') + '">' + romtekst(r, !mx && !M() && w > 168) + '</text>';
+      if (mx) {
+        var ms = M() ? 16 : 18, mt = T.t(MASKIN.kort(mx)), mi = slag(r) === 'vask' ? 0 : 22, mb = mt.length * ms * .56 + 22 + mi, mxx = x + 14 + (r.temp === null ? 0 : E(gr(r.temp)).length * (M() ? 9.500 : 11.500) + 8);
+        o += '<g transform="translate(' + mxx + ' ' + (y + (M() ? 37 : 36)) + ')"><rect width="' + mb + '" height="' + (ms + 11) + '" rx="' + (ms + 11) / 2 + '" fill="' + (mx.state === 'ferdig' ? '#1d7a49' : '#1a66b5') + '"/>' + (mi ? '<g transform="translate(9 ' + (ms + 7) + ') scale(.32)">' + MASKIN.del(mx) + '</g>' : '') + '<text x="' + (mi + (mb - mi) / 2) + '" y="' + (ms + 3) + '" text-anchor="middle" font-size="' + ms + '" font-weight="600" fill="#fff">' + E(mt) + '</text></g>';
+      }
       o = '<g class="trykk" role="button" tabindex="0" aria-label="' + E(r.name) + '"' + gjor('rom', r.id) + '>' + o + '</g>';
     }
     return o;
@@ -257,7 +274,7 @@ window.STYRING = (function () {
           o += '<rect x="0" y="250" width="' + b + '" height="40" fill="#a87650"/>';
           var x0 = m ? 24 : 440;  // vinduet, møblene, og ei hylle når det er plass
           o += '<rect x="' + x0 + '" y="66" width="150" height="104" fill="#fffaf0"/><rect x="' + (x0 + 8) + '" y="74" width="64" height="88" fill="url(#hi)"/><rect x="' + (x0 + 78) + '" y="74" width="64" height="88" fill="url(#hi)"/><path d="M' + (x0 + 8) + ' 162v-22l28-26 36 34v14zM' + (x0 + 78) + ' 162v-14l30-30 34 30v14z" fill="' + bland('#9db9cf', '#1f2d5a', n[2] * .8) + '"/><rect x="' + (x0 - 6) + '" y="168" width="162" height="8" rx="3" fill="#e5d8bd"/>';
-          o += '<ellipse cx="' + (x0 + 330) + '" cy="266" rx="220" ry="8" fill="#d9b48c"/><g transform="translate(' + (x0 + 190) + ' 262) scale(1.800)">' + q[1] + '</g>';
+          o += '<ellipse cx="' + (x0 + 330) + '" cy="266" rx="220" ry="8" fill="#d9b48c"/><g transform="translate(' + (x0 + 190) + ' 262) scale(1.800)">' + mobler(r) + '</g>';
           if (r.heat.length) { o += '<rect x="' + (x0 + 196) + '" y="52" width="132" height="38" rx="9" fill="#fff"/><path d="M' + (x0 + 208) + ' 80h108" stroke="#c9d3d6" stroke-width="5" stroke-linecap="round"/>' + (r.heat.some(function (x) { return x.doing === 'varmer'; }) ? '<g stroke="#e8894a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"><path d="M' + (x0 + 230) + ' 100q7 6 0 12t0 12M' + (x0 + 262) + ' 100q7 6 0 12t0 12M' + (x0 + 294) + ' 100q7 6 0 12t0 12"/></g>' : ''); }
           x = x0 + 400;
           o += '<rect x="' + x + '" y="128" width="' + (m ? 130 : 150) + '" height="8" rx="2" fill="#8a5a3a"/><path d="M' + (x + 10) + ' 128v-36h11v36M' + (x + 24) + ' 128v-42h13v42M' + (x + 40) + ' 128v-32h9v32" fill="#c8482f"/><path d="M' + (x + 52) + ' 128v-38h10v38" fill="#3a72b8"/><path d="M' + (x + 84) + ' 128h26l-4-18h-18z" fill="#fffaf0"/><path d="M' + (x + 97) + ' 110c-11-4-13-16-9-23 9 4 10 14 9 23zM' + (x + 97) + ' 110c9-5 13-14 12-21-10 2-13 12-12 21z" fill="#4f9a63"/>';
@@ -280,12 +297,12 @@ window.STYRING = (function () {
       hus: function () {
         var n = d.rooms.length, kol = M() ? 2 : innerWidth < 961 ? 3 : 4, rader = Math.ceil(n / kol), plass = (innerHeight - (M() ? 200 : 250)) / rader - 50, H = Math.max(96, Math.min(190, plass)), w = Math.round(Math.min(120, H * .68 + 4));
         return '<div class="frys">' + magnettall(klokke()) + '<div class="papir kdato"><b>' + lysPa() + '</b><span>' + inne() + '</span></div><button class="papir gul kav"' + gjor('alt_av') + '>' + mag('#d63b2f') + t('Slå av alt') + '</button><i class="haandtak"></i></div><div class="dor"><i class="haandtak"></i><div class="kgrid">' +
-          d.rooms.map(function (r, i) { var navn = navnPaa(r), vri = 'rotate(' + [-1.500, 1, -.8, 1.400, 1.200, -1.200, 1, -1][i % 8] + 'deg)'; return '<div class="krm" style="width:' + 100 / kol + '%"><button class="kpl' + (r.lights.length ? '' : ' uten') + '" aria-label="' + E(navn) + '" aria-pressed="' + (r.on > 0) + '"' + (r.lights.length ? gjor(r.on ? 'rom_av' : 'rom_pa', r.id) : gjor('rom', r.id)) + '>' + bryter(r.on > 0, r.pct, w, H) + '</button><button class="papir teip" style="-webkit-transform:' + vri + ';transform:' + vri + '"' + gjor('rom', r.id) + '><b' + passe(navn, (innerWidth - (M() ? 46 : 100)) / kol - (M() ? 66 : 80), M() ? 22 : 28, .47) + '>' + E(navn) + '</b><em>' + E(gr(r.temp, false)) + '</em>' + ik('tilbake') + '</button></div>'; }).join('') + '</div></div>';
+          d.rooms.map(function (r, i) { var navn = navnPaa(r), vri = 'rotate(' + [-1.500, 1, -.8, 1.400, 1.200, -1.200, 1, -1][i % 8] + 'deg)'; return '<div class="krm" style="width:' + 100 / kol + '%">' + (MASKIN.viktigst(r) ? '<span class="kbox med">' : '') + '<button class="kpl' + (r.lights.length ? '' : ' uten') + '" aria-label="' + E(navn) + '" aria-pressed="' + (r.on > 0) + '"' + (r.lights.length ? gjor(r.on ? 'rom_av' : 'rom_pa', r.id) : gjor('rom', r.id)) + '>' + bryter(r.on > 0, r.pct, w, H) + '</button>' + maskinmerke(r, M() ? 50 : 72, 'kmask') + (MASKIN.viktigst(r) ? '</span>' : '') + '<button class="papir teip" style="-webkit-transform:' + vri + ';transform:' + vri + '"' + gjor('rom', r.id) + '><b' + passe(navn, (innerWidth - (M() ? 46 : 100)) / kol - (M() ? 66 : 80), M() ? 22 : 28, .47) + '>' + E(navn) + '</b><em>' + E(gr(r.temp, false)) + '</em>' + ik('tilbake') + '</button></div>'; }).join('') + '</div></div>';
       },
       rom: function (r) {
         var navn = navnPaa(r), u = under(r), hoyre;
         hoyre = r.heat.map(function (x) { return '<section class="papir kvarm">' + mag('#1f6fb8') + varmerad(x) + '</section>'; }).concat(r.media.map(function (x) { return '<section class="papir gul kmus">' + mag('#2b8a4b') + musikkrad(x) + '</section>'; })).concat(r.doors.map(function (x) { return '<section class="papir kdor">' + dorrad(x) + '</section>'; })).join('');
-        return '<div class="frys"><button class="papir ktil" aria-label="' + t('Tilbake') + '"' + gjor('fane', 'rom') + '>' + ik('tilbake') + '</button><h1 class="kst' + (navn.length > 8 ? ' lang' : '') + '" aria-label="' + E(navn) + '">' + navn.split(' ').map(function (o) { return '<span class="kord">' + o.split('').map(function (c, i) { var a = 'rotate(' + [-6, 4, -3, 5][i % 4] + 'deg)'; return '<span style="color:' + TALL[[0, 1, 3, 4][i % 4]] + ';-webkit-transform:' + a + ';transform:' + a + '">' + E(c) + '</span>'; }).join('') + '</span>'; }).join('') + '</h1>' + (u.length ? '<div class="papir kdato"><b>' + u[0] + '</b><span>' + (u[1] || '') + '</span></div>' : '') + '<i class="haandtak"></i></div><div class="dor"><i class="haandtak"></i>' +
+        return '<div class="frys"><button class="papir ktil" aria-label="' + t('Tilbake') + '"' + gjor('fane', 'rom') + '>' + ik('tilbake') + '</button><h1 class="kst' + (navn.length > (M() ? 6 : 8) ? ' lang' : '') + '" aria-label="' + E(navn) + '">' + navn.split(' ').map(function (o) { return '<span class="kord">' + o.split('').map(function (c, i) { var a = 'rotate(' + [-6, 4, -3, 5][i % 4] + 'deg)'; return '<span style="color:' + TALL[[0, 1, 3, 4][i % 4]] + ';-webkit-transform:' + a + ';transform:' + a + '">' + E(c) + '</span>'; }).join('') + '</span>'; }).join('') + '</h1>' + (u.length ? '<div class="papir kdato"><b>' + u[0] + '</b><span>' + (u[1] || '') + '</span></div>' : '') + '<i class="haandtak"></i></div><div class="dor"><i class="haandtak"></i>' +
           (r.lights.length ? '<section class="papir ark1 klys">' + mag('#d63b2f') + '<div class="ktopp"><h2>' + t('Lys') + '</h2><button class="kavl"' + gjor('rom_av', r.id) + '>' + t('Slå av alle') + '</button></div>' + r.lights.map(lysrad).join('') + '</section>' : '') + (hoyre ? '<div class="kho">' + hoyre + '</div>' : '') + '</div>';
       },
       kort: function (navn, inn, i) { return '<section class="papir samlet' + (i % 3 === 1 ? ' gul' : '') + '">' + mag(TALL[[0, 1, 4, 3][i % 4]]) + '<h2>' + navn + '</h2>' + inn + '</section>'; }
@@ -299,7 +316,7 @@ window.STYRING = (function () {
       hus: function () {
         var kol = M() ? 2 : 4, rader = Math.ceil(d.rooms.length / kol);
         return topp(false, kl(), lysPa(), inne(), altAv()) + '<div class="fgrid" style="grid-template-rows:repeat(' + rader + ',minmax(' + (M() ? 124 : 150) + 'px,1fr))">' + d.rooms.map(function (r, i) {
-          var f = PALETT[i % 8], navn = navnPaa(r); return '<button class="ff"' + gjor('rom', r.id) + ' style="background:' + bland(f, '#16130f', r.on ? .42 : .84) + '"><u style="height:' + flatehoyde(r.pct, M() ? 74 : 92, 54) + ';background:' + f + '"></u><b' + passe(navn, innerWidth / kol - 42, M() ? 30 : 40, .5) + '>' + E(navn) + '</b><span>' + E(gr(r.temp)) + '</span><em>' + (r.lights.length ? t(r.on ? antall(r.on) : 'Av') : '') + '</em></button>'; }).join('') + '</div>';
+          var f = PALETT[i % 8], navn = navnPaa(r); return '<button class="ff"' + gjor('rom', r.id) + ' style="background:' + bland(f, '#16130f', r.on ? .42 : .84) + '"><u style="height:' + flatehoyde(r.pct, M() ? 74 : 92, 54) + ';background:' + f + '"></u><b' + passe(navn, innerWidth / kol - 42, M() ? 30 : 40, .5) + '>' + E(navn) + '</b><span>' + E(gr(r.temp)) + '</span><em>' + (r.lights.length ? t(r.on ? antall(r.on) : 'Av') : '') + '</em>' + maskinmerke(r, M() ? 44 : 66, 'fmask') + '</button>'; }).join('') + '</div>';
       },
       rom: function (r) {
         var F = ['#d6432f', '#1f78d1', '#1d8a54', '#8b4fc4', '#b0541a', '#0d7f86', '#b8356f', '#4355c4'], n = r.lights.length + r.heat.length, kol = M() ? Math.min(2, n) : Math.min(n > 8 ? 5 : 4, n, Math.floor(innerWidth / 190)), u = under(r);
@@ -317,7 +334,7 @@ window.STYRING = (function () {
       },
       hus: function () {
         var n = d.rooms.length, kol = M() ? 2 : 4, rader = Math.ceil(n / kol), s = Math.round(Math.max(112, Math.min(220, innerWidth / kol - 24, (innerHeight - (M() ? 150 : 180)) / rader - 60)));
-        return topp(false, kl(), lysPa(), inne(), altAv()) + '<div class="dgrid">' + d.rooms.map(function (r) { var navn = navnPaa(r); return '<button class="dm"' + gjor('rom', r.id) + '>' + maane(r.pct, s) + '<b' + passe(navn, innerWidth / kol - 24, M() ? 21 : 26, .6) + '>' + E(navn) + '</b><span>' + romtekst(r, true) + '</span></button>'; }).join('') + '</div>';
+        return topp(false, kl(), lysPa(), inne(), altAv()) + '<div class="dgrid">' + d.rooms.map(function (r) { var navn = navnPaa(r); return '<button class="dm"' + gjor('rom', r.id) + '>' + '<span class="dmm">' + maane(r.pct, s) + maskinmerke(r, M() ? 42 : 58, 'dmask') + '</span><b' + passe(navn, innerWidth / kol - 24, M() ? 21 : 26, .6) + '>' + E(navn) + '</b><span>' + romtekst(r, true) + '</span></button>'; }).join('') + '</div>';
       },
       rom: function (r) {
         var m = M(), s = m ? Math.min(340, innerWidth - 40) : Math.round(Math.min(600, innerWidth * .58, innerHeight - 110)), paaring = r.lights.filter(function (x) { return x.ok; }).slice(0, 4), u = under(r);
@@ -336,7 +353,7 @@ window.STYRING = (function () {
           valg('styring', v, '', 'lv', '<div class="lvl"><s></s><i class="lbar" style="left:0;width:' + p + '%;background:var(--middag)"></i><b class="lkn" style="left:' + p + '%"></b></div>') + '</div>';
       },
       hus: function () {
-        return topp(false, kl(), lysPa(), inne(), altAv()) + '<div class="lin1' + (d.rooms.length > 8 ? ' tett1' : '') + '">' + RUT + d.rooms.map(function (r, i) { return linje(r.id, navnPaa(r), r.lights.length ? t(r.on ? antall(r.on) : 'Av') : '', r.pct, PALETT[i % 8], E(gr(r.temp)), r.lights.length ? 'rom_nivaa' : '', gjor('rom', r.id)); }).join('') + skala() + '</div>';
+        return topp(false, kl(), lysPa(), inne(), altAv()) + '<div class="lin1' + (d.rooms.length > 8 ? ' tett1' : '') + '">' + RUT + d.rooms.map(function (r, i) { return linje(r.id, navnPaa(r), MASKIN.viktigst(r) ? t(MASKIN.kort(MASKIN.viktigst(r))) : r.lights.length ? t(r.on ? antall(r.on) : 'Av') : '', r.pct, PALETT[i % 8], E(gr(r.temp)), r.lights.length ? 'rom_nivaa' : '', gjor('rom', r.id)).replace('</span></button>', '</span>' + (MASKIN.viktigst(r) ? MASKIN.tegn(MASKIN.viktigst(r), M() ? 28 : 44) : '') + '</button>'); }).join('') + skala() + '</div>';
       },
       rom: function (r) {
         var u = under(r);
@@ -402,7 +419,7 @@ window.STYRING = (function () {
     if (rom && !r && d) { rom = null; }
     rotEl = rot; rot.innerHTML = ''; maaner = 0;
     if (modus === 'velger') { inn = UT[T.drakt].velger(forslag()); } else {
-      inn = '<div class="side ' + { huset: 'huset', kjoleskapet: 'kjol', fargene: '', dognet: 'dhus', linja: '' }[T.drakt] + ' s-' + (d ? r ? 'ettrom' : fane === 'rom' ? 'hus' : 'samlet1 flate2' : 'venter') + '"' + (r && T.drakt === 'huset' ? ' style="background:' + bland(D.bakke(T.naa())[2], '#14213a', natt()[2] * .62) + '"' : '') + '>' + (!d ? '<p class="sventer">' + t(feil || 'Laster …') + '</p>' : !d.rooms.length ? '<p class="sventer">' + t('Fant ingen rom. Legg lysene i områder i Home Assistant, så kommer de hit.') + '</p>' : r ? UT[T.drakt].rom(r) : fane === 'rom' ? UT[T.drakt].hus() : samling()) + '</div>' + faner();
+      inn = '<div class="side ' + { huset: 'huset', kjoleskapet: 'kjol', fargene: '', dognet: 'dhus', linja: '' }[T.drakt] + ' s-' + (d ? r ? 'ettrom' : fane === 'rom' ? 'hus' : 'samlet1 flate2' : 'venter') + '"' + (r && T.drakt === 'huset' ? ' style="background:' + bland(D.bakke(T.naa())[2], '#14213a', natt()[2] * .62) + '"' : '') + '>' + (!d ? '<p class="sventer">' + t(feil || 'Laster …') + '</p>' : !d.rooms.length ? '<p class="sventer">' + t('Fant ingen rom. Legg lysene i områder i Home Assistant, så kommer de hit.') + '</p>' : r ? UT[T.drakt].rom(medMaskiner(r)) : fane === 'rom' ? UT[T.drakt].hus() : samling()) + '</div>' + faner();
     }
     e = h('div', { 'class': 'app sty' + (modus === 'velger' ? ' velger' : '') }); e.innerHTML = inn; rot.appendChild(e);
     if (sett === her && (gammel = e.querySelector('.side'))) { gammel.scrollTop = rull; }
@@ -446,6 +463,7 @@ window.STYRING = (function () {
     var x = id && d && finn(id), r = d && romAv(id);
     if (do_ === 'fane') { fane = id; rom = null; sett = ''; T.tegn(); return; }
     if (do_ === 'rom') { rom = id; sett = ''; T.tegn(); return; }
+    if (do_ === 'tomt') { d.rooms.forEach(function (q) { (q.machines || []).forEach(function (m) { if (m.id === id) { m.state = 'stille'; } }); }); T.tegn(); send(do_, id); return; }
     if (do_ === 'velger') { visVelger('bytt'); return; }
     if (do_ === 'velg') { velg(id); return; }
     if (do_ === 'veksle' && x) { if (!x.ok) { T.si('Får ikke kontakt med ' + x.name + ' nå.', true); return; } var paa = !x.on; endre(id, x.on ? { on: false, pct: 0 } : { on: true, pct: x.dim ? x.forrige || 100 : 100 }); T.tegn(); send(paa ? 'pa' : 'av', id); return; }

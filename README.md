@@ -187,11 +187,11 @@ The **[guide for consoles](docs/en/CONSOLES.md)** shows how to get Switch, PlayS
 
 <details><summary><b>The child's page cannot connect</b></summary>
 
-If the page is opened outside Home Assistant, the tablet must reach Home Assistant on your home network. If you use your own web server, it must pass on `/api/familie_oppdrag/barn/`. See the [installation guide](docs/en/INSTALL.md#a-separate-tablet).
+If the page is opened outside Home Assistant, the tablet must reach Home Assistant on your home network. If you use your own web server, it must pass on `/api/familie_oppdrag/skjerm/`. See the [installation guide](docs/en/INSTALL.md#a-separate-tablet).
 </details>
-<details><summary><b>The child's page only works at home</b></summary>
+<details><summary><b>The tablet shows a code</b></summary>
 
-Away from home, open the page from the menu in the Home Assistant app, where the child is logged in. Without a login it only works on your home network.
+Screens that are not logged in to Home Assistant must be connected once. Enter the code under **Settings → Devices & services → Familie-oppdrag → the gear → Connect a screen**. [How to do it](docs/en/TABLET.md#connect-the-screen). Away from home, the child opens the page from the menu in the Home Assistant app.
 </details>
 <details><summary><b>The calendar is empty, or does not accept events</b></summary>
 
@@ -234,8 +234,8 @@ Restart Home Assistant and reload the page. In the app: pull the page down, or c
 
 - Everything is stored in your own Home Assistant. Notifications go through the Home Assistant app.
 - The board fetches departures, collection days and school holidays from the internet only if you add them. If you type an address on an event, it is looked up to find the travel time. This can be turned off. Names, event titles, messages and photos are never sent there. [See exactly what is fetched](docs/en/SECURITY.md#what-is-fetched-from-the-internet).
-- **At home, the child's page has no login.** Everyone on your network can see the child's first name, chores and history, and report chores. They can never approve anything. Away from home you must be logged in to Home Assistant. There is more on the [security page](docs/en/SECURITY.md).
-- **The family board** can be opened without a login on your home network. This is on when you set up from scratch, and you can untick it. Away from home it always needs a login, and everything for the parents needs the PIN.
+- **Everything needs a login, also at home.** A tablet that can't log in is connected with a code and gets a key of its own, which can be revoked at any time. There is more on the [security page](docs/en/SECURITY.md).
+- **The child can never approve anything,** and everything for the parents needs the PIN.
 - The parents' page needs both a Home Assistant user and a PIN, and both are checked on the server.
 
 ## For developers
