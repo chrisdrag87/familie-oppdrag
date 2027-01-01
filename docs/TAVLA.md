@@ -160,7 +160,7 @@ Fanen åpner med en oversikt i tre grupper: **Hver dag**, **Familien og dagene**
 
 ### Barnehage og skole
 
-Hvert barn har sitt eget sted: barnehage, barneskole, ungdomsskole eller videregående. Klokkeslettene settes for hver ukedag, og går barnet på SFO, vises det etter skolen. På fridager forsvinner skolen fra kalenderen av seg selv.
+Hvert barn har sitt eget sted: barnehage, barneskole, ungdomsskole eller videregående. Klokkeslettene settes for hver ukedag, og går barnet på SFO, vises det etter skolen. Går det bare noen dager, trykker dere av SFO på de andre. På fridager forsvinner skolen fra kalenderen av seg selv.
 
 Ferier og fridager ligger under **Ferie og fri → Skole og barnehage**:
 
