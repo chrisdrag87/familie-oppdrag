@@ -7,7 +7,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import adults, central, groceries, recipes, rooms, stay, trips
+from . import adults, central, groceries, house, recipes, rooms, stay, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
@@ -521,6 +521,7 @@ class Board:
         self.people = [p for p in self.people if p["id"] != ident]
         self.remember = [r for r in self.remember if r.get("person") != ident]
         self.adult_tasks = adults.forget(self.adult_tasks, str(ident))
+        house.forget(self.house, str(ident))
         for f in [f for f in self.free if ident in f["people"]]:
             f["people"].remove(ident)
             if not f["people"]:  # tom liste ville betydd alle
@@ -808,7 +809,7 @@ class Board:
                        for d in sorted(self.dishes.values(), key=lambda d: d["name"].casefold())],
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
             "remember": self.remember,
-            "adult": adults.view(self.adult_tasks, self.adult, self.people, today),
+            "adult": adults.view(self.adult_tasks, self.adult, self.people, today, house.for_adults(self.house, adults.cards(self.adult, self.people), today)),
             "messages": [m for m in self.messages if datetime.fromisoformat(m["until"]) > now],
             "countdowns": self.next_up(today),
             "free": [f for f in self.free if f["last"] >= today.isoformat()],

@@ -1,13 +1,14 @@
 """Huset følger med: oppdrag som dukker opp når oppvaskmaskinen er ferdig, dunken skal ut, eller noe annet i huset trenger noen. Ren Python, uten Home Assistant.
 
 En regel er {"id", "kind", "name", "entity"}, og det den husker: "run" (i gang siden), "low" (stille siden), "last" (siste lesing), "ready" (klar siden), "asked" (foreldrene er spurt siden), "full" (maskinen er ferdig, og ingen har tømt den siden).
+En regel gjelder enten barna eller de voksne. Barna har den som oppdrag hos seg. For de voksne står "adults" (hvem) og "task" (hva) på regelen, og "done" når en av dem har krysset av.
 Med "ask" får barna oppdraget først når en voksen har svart ja på telefonen.
 """
 from __future__ import annotations
 
 import re
 import secrets
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from .engine import EngineError
@@ -27,7 +28,7 @@ RUN = {"on", "run", "running", "in_use", "inuse", "active", "started", "in_progr
 END = {"finished", "finish", "end", "ended", "complete", "completed", "done", "program_ended", "program_finished", "ferdig"}
 IDLE = {"off", "idle", "ready", "standby", "stop", "stopped", "inactive", "not_running", "power_off"}
 SHORTEST = timedelta(minutes=8)  # kortere enn dette er ikke et program
-STATE = ("run", "low", "last", "ready", "asked", "day", "full")
+STATE = ("run", "low", "last", "ready", "asked", "day", "full", "done")
 MACHINES = ("oppvask", "vask", "tork")
 
 
@@ -53,12 +54,13 @@ def _at(value: str | None) -> datetime | None:
 def signal(rule: dict[str, Any], stamp: str) -> None:
     """Noe er ferdig: spør foreldrene først, eller legg ut oppdraget med en gang."""
     rule.update(ready=None, asked=stamp) if rule.get("ask") else rule.update(ready=stamp, asked=None)
+    rule["done"] = None
     if rule["kind"] in MACHINES:
         rule["full"] = stamp
 
 
 def settle(rule: dict[str, Any]) -> None:
-    rule.update(ready=None, asked=None, full=None)
+    rule.update(ready=None, asked=None, full=None, done=None)
 
 
 ENDS = re.compile(r"finish|end_?time|complet|slutt|ferdig|færdig|sluttid", re.IGNORECASE)
@@ -156,6 +158,9 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
     kind = body.get("kind")
     if kind not in KINDS:
         raise EngineError("ugyldig", "Velg hva huset skal følge med på.")
+    grown = list(body.get("adults") or [])
+    if grown and body.get("kids"):
+        raise EngineError("ugyldig", "Velg enten barna eller de voksne.")
     old = next((r for r in rules if r["id"] == body.get("id")), None)
     entity = str(body.get("entity") or "") or None
     if kind in OWN or (body.get("manual") and not entity):  # uten sensor sier familien fra selv
@@ -176,11 +181,48 @@ def save(rules: list[dict[str, Any]], body: dict[str, Any]) -> dict[str, Any]:
         rules.append(old)
     if old.get("entity") != entity or old.get("kind") != kind:
         old.update(dict.fromkeys(STATE))
-    ask = bool(body.get("ask", old.get("ask"))) and (entity is not None or kind in OWN)  # uten sensor er det en voksen som sier fra
+    ask = bool(body.get("ask", old.get("ask"))) and (entity is not None or kind in OWN) and not grown  # uten sensor er det en voksen som sier fra
     if old.get("asked") and not ask:
         old.update(ready=old["asked"], asked=None)
-    old.update(kind=kind, name=name, entity=entity, ask=ask)
+    old.update(kind=kind, name=name, entity=entity, ask=ask, adults=grown, task=body.get("task") if grown else None)
     return old
+
+
+def takers(rule: dict[str, Any], cards: list[str]) -> list[str]:
+    """De voksne som kan ta oppgaven. cards er de som har kort på tavla nå."""
+    return [i for i in cards if i in (rule.get("adults") or [])]
+
+
+def for_adults(rules: list[dict[str, Any]], cards: list[str], today: date) -> list[dict[str, Any]]:
+    """Det som står på kortene til de voksne, i samme form som oppgavene deres. Når en har krysset av, står det bare hos den, så det kan angres samme dag."""
+    out = []
+    for r in rules:
+        who, done = takers(r, cards), r.get("done")
+        if not r.get("ready"):
+            who = [i for i in who if done and i == done["by"] and done["at"][:10] == today.isoformat()]
+        if who:
+            out.append({"id": r["id"], "text": r["task"], "person": who[0] if len(who) == 1 else None, "who": who, "weekly": False, "day": 0, "late": None, "done": not r.get("ready"), "by": None if r.get("ready") else who[0]})
+    return out
+
+
+def tick(rules: list[dict[str, Any]], ident: Any, on: Any, by: Any, cards: list[str], now: datetime) -> None:
+    """Den første som krysser av, tar oppgaven. Et trykk til angrer, så lenge ingenting nytt har skjedd."""
+    rule = next((r for r in rules if r["id"] == ident and by in takers(r, cards)), None)
+    if rule is None:
+        raise EngineError("ukjent", "Fant ikke oppgaven.")
+    done = rule.get("done")
+    if on and rule.get("ready"):
+        rule.update(done={"by": by, "at": now.isoformat(), "ready": rule["ready"], "full": rule.get("full")}, ready=None, full=None)
+    elif on and not (done and done["by"] == by):
+        raise EngineError("opptatt", "Oppgaven er alt tatt.")
+    elif not on and done and done["by"] == by and done["at"][:10] == now.date().isoformat():
+        rule.update(ready=done["ready"], full=done["full"], done=None)
+
+
+def forget(rules: list[dict[str, Any]], person: str) -> None:
+    for r in rules:
+        if person in (r.get("adults") or []):
+            r["adults"] = [i for i in r["adults"] if i != person]
 
 
 def check(rules: list[dict[str, Any]], ident: str | None, name: str, chosen: list[str], tasks: dict[str, dict[str, dict[str, Any]]]) -> None:
