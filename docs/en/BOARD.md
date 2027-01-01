@@ -271,6 +271,7 @@ The adults can have tasks of their own on the board, without money, screen time 
 - **Every week:** choose one or more days. If it wasn't done, it stays until the next time.
 - **Whoever has time:** the task is shown to all the adults until one of them ticks it off.
 - **Edit or delete:** press **New task**, then **See all**.
+- **History:** the button at the bottom shows what the adults have done, day by day. It stays when a task is changed or deleted. If an adult is deleted, it is shown without a name.
 - No PIN is needed, just like the list of things to remember.
 
 ### A photo of the chore

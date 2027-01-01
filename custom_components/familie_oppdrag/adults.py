@@ -3,11 +3,13 @@
 En oppgave er {"id", "text", "person", "days", "date", "since"}. person er None når den som får tid, tar den. days er faste ukedager (0 er mandag), ellers gjelder date.
 Det den husker: "last" (dagen den sist ble gjort for), "at" (når det ble krysset av), "by" (hvem), og "prev" (last før det, så et trykk kan angres).
 Det som ikke ble gjort, blir liggende til neste gang det skal gjøres.
+
+Historikken ligger i en egen fil, med én linje for hvert trykk. Den husker teksten slik den var, så den står også når oppgaven er endret eller borte.
 """
 from __future__ import annotations
 
 import secrets
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from .engine import EngineError
@@ -56,7 +58,8 @@ def due(task: dict[str, Any], today: date) -> date | None:
     return next((d for n in range(1, 15) if (d := today + timedelta(days=n)).weekday() in task["days"] and (last is None or d > last)), None)
 
 
-def tick(tasks: list[dict[str, Any]], ident: Any, on: Any, by: Any, people: list[dict[str, Any]], today: date) -> None:
+def tick(tasks: list[dict[str, Any]], ident: Any, on: Any, by: Any, people: list[dict[str, Any]], today: date) -> dict[str, Any] | None:
+    """Oppgaven, når trykket endret noe."""
     task = next((t for t in tasks if t["id"] == ident), None)
     if task is None:
         raise EngineError("ukjent", "Fant ikke oppgaven.")
@@ -65,6 +68,32 @@ def tick(tasks: list[dict[str, Any]], ident: Any, on: Any, by: Any, people: list
         task.update(prev=task.get("last"), last=day.isoformat(), at=today.isoformat(), by=by if by in grown(people) else None)
     elif not on and done:
         task.update(last=task.get("prev"), prev=None, at=None, by=None)
+    else:
+        return None
+    return task
+
+
+def event(ident: str, text: str, by: str | None, done: bool, now: datetime) -> dict[str, Any]:
+    """Linjen i historikken. ident er det samme når noe krysses av og når det angres."""
+    base = {"ts": now.isoformat(timespec="seconds"), "type": "adult_done" if done else "adult_undone", "task": ident}
+    return {**base, "text": text, "by": by} if done else base
+
+
+def history(events: list[Any], people: list[dict[str, Any]], limit: int) -> dict[str, Any]:
+    """Det som er gjort, nyeste først. Det som ble angret, er ikke med. Navnet slås opp når det vises, så den som er slettet, står uten navn."""
+    known, out = {p["id"] for p in people}, []
+    for e in events:
+        try:
+            day = datetime.fromisoformat(e["ts"]).date()
+            if e["type"] == "adult_done":
+                out.append({"day": day, "task": e["task"], "ts": e["ts"], "text": str(e["text"]), "by": e["by"] if e["by"] in known else None})
+            elif e["type"] == "adult_undone":  # kan bare angres samme dag
+                hit = next((n for n in range(len(out) - 1, -1, -1) if out[n]["day"] != day or out[n]["task"] == e["task"]), None)
+                if hit is not None and out[hit]["day"] == day:
+                    del out[hit]
+        except (KeyError, TypeError, ValueError):  # en linje noen har rettet på for hånd
+            continue
+    return {"done": [{k: x[k] for k in ("ts", "text", "by")} for x in reversed(out[-limit:])], "more": len(out) > limit}
 
 
 def tidy(tasks: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:

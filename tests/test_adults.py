@@ -2,7 +2,7 @@
 import importlib
 import sys
 import types
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -13,6 +13,7 @@ pkg.__path__ = [str(ROOT)]
 sys.modules["fo_adults"] = pkg
 adults = importlib.import_module("fo_adults.adults")
 engine = importlib.import_module("fo_adults.engine")
+history = importlib.import_module("fo_adults.history")
 PEOPLE = [{"id": "mor"}, {"id": "far"}, {"id": "alex", "kid": "1"}, {"id": "noor", "school": {"0": []}}]
 MON = date(2026, 12, 7)
 ON = {"on": True, "off": []}
@@ -84,3 +85,64 @@ def test_people():
             adults.save(l, bad, PEOPLE, MON)
     with pytest.raises(engine.EngineError):
         adults.tick(l, "finnes ikke", True, "mor", PEOPLE, MON)
+
+
+def press(tasks, log, ident, on, by, day, hour=12):
+    """Det hub.py gjør når noen trykker."""
+    now = datetime(day.year, day.month, day.day, hour, 5, tzinfo=timezone(timedelta(hours=1)))
+    if t := adults.tick(tasks, ident, on, by, PEOPLE, day):
+        history.append(str(log), [adults.event(t["id"], t["text"], t["by"], bool(t["at"]), now)])
+
+
+def done(log, people=PEOPLE, limit=100):
+    return [(x["ts"][:10], x["text"], x["by"]) for x in adults.history(history.read(str(log)), people, limit)["done"]]
+
+
+def test_history_outlives_the_task(tmp_path):
+    l, log = [], tmp_path / "familie_oppdrag/historikk-voksne.jsonl"  # mappen finnes ikke ennå
+    assert adults.history(history.read(str(log)), PEOPLE, 100) == {"done": [], "more": False}
+    once = adults.save(l, {"text": "Bestille time", "person": "mor"}, PEOPLE, MON)
+    daily = adults.save(l, {"text": "Lufte hunden", "days": range(7)}, PEOPLE, MON)
+    press(l, log, once["id"], True, "mor", MON, 9)
+    press(l, log, daily["id"], True, "far", MON, 10)
+    press(l, log, daily["id"], True, "mor", MON, 11)  # to trykk teller én gang
+    l = adults.tidy(l, MON + timedelta(days=1))
+    adults.save(l, {"id": daily["id"], "text": "Gå tur", "days": range(7)}, PEOPLE, MON)
+    press(l, log, daily["id"], True, "alex", MON + timedelta(days=1))  # et barn står ikke som den som gjorde det
+    l = []
+    assert done(log) == [("2026-12-08", "Gå tur", None), ("2026-12-07", "Lufte hunden", "far"), ("2026-12-07", "Bestille time", "mor")]
+    assert adults.history(history.read(str(log)), PEOPLE, 100)["done"][-1] == {"ts": "2026-12-07T09:05:00+01:00", "text": "Bestille time", "by": "mor"}
+    assert done(log, PEOPLE[1:])[-1] == ("2026-12-07", "Bestille time", None)  # mor er slettet
+    assert done(log, limit=2) == done(log)[:2]
+    assert [adults.history(history.read(str(log)), PEOPLE, n)["more"] for n in (2, 3)] == [True, False]
+
+
+def test_undone_is_not_in_the_history(tmp_path):
+    l, log = [], tmp_path / "h.jsonl"
+    a, b = (adults.save(l, {"text": x, "days": range(7)}, PEOPLE, MON)["id"] for x in ("A", "B"))
+    press(l, log, a, True, "mor", MON)
+    press(l, log, b, True, "far", MON)
+    press(l, log, a, False, "far", MON)
+    assert done(log) == [("2026-12-07", "B", "far")]
+    press(l, log, a, True, "far", MON, 20)
+    press(l, log, a, False, "mor", MON + timedelta(days=1))  # i går kan ikke angres
+    assert done(log) == [("2026-12-07", "A", "far"), ("2026-12-07", "B", "far")]
+
+
+def test_history_with_old_tasks(tmp_path):
+    """Krysset av før historikken kom, og angret etterpå: dagen før skal ikke forsvinne."""
+    log, day = tmp_path / "h.jsonl", MON + timedelta(days=1)
+    l = [{"id": "a", "text": "A", "person": None, "days": [0, 1, 2, 3, 4, 5, 6], "date": None, "since": "2026-12-01", "last": day.isoformat(), "at": day.isoformat(), "by": "mor", "prev": MON.isoformat()}]
+    history.append(str(log), [adults.event("a", "A", "far", True, datetime(2026, 12, 7, 12))])
+    press(l, log, "a", False, "mor", day)
+    assert done(log) == [("2026-12-07", "A", "far")] and l[0]["last"] == MON.isoformat()
+
+
+def test_broken_lines_are_skipped(tmp_path):
+    log = tmp_path / "h.jsonl"
+    good = adults.event("a", "Måke snø", "mor", True, datetime(2026, 12, 7, 12))
+    history.append(str(log), [good])
+    with open(log, "ab") as f:
+        f.write('{"ts": "2026-12-07T12:00:00", "text": "Må'.encode()[:-1] + b'\n\n5\nnull\n{}\n{"type": "adult_done", "ts": "i dag", "task": "a", "text": "B", "by": null}\n')
+    history.append(str(log), [{**good, "text": "Strø", "by": ["mor"]}, {**good, "text": "Salte"}, {**good, "type": "noe_nytt"}])
+    assert done(log) == [("2026-12-07", "Salte", "mor"), ("2026-12-07", "Måke snø", "mor")]

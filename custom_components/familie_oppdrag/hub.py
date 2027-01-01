@@ -29,7 +29,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import adults, central, cook, doubles, feed, forecast, groceries, house, mail, pictures, places, recipes, rooms, school, stay, tablets, transport, trips, waste
+from . import adults, central, cook, doubles, feed, forecast, groceries, history, house, mail, pictures, places, recipes, rooms, school, stay, tablets, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
     CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
@@ -81,6 +81,7 @@ class Hub:
         self._watching: Callable[[], None] | None = None  # det i huset det følges med på
         self._signed: dict[str, tuple[float, str]] = {}  # adressene til bildene av oppdrag
         self.proofs = hass.config.path(HISTORY_DIR, "bevis")
+        self.adult_log = hass.config.path(HISTORY_DIR, "historikk-voksne.jsonl")  # bare det nyeste trykket skrives, og filen leses først når noen åpner historikken
         self._swept: date | None = None  # dagen utgåtte ukeplaner sist ble ryddet
         self._asked: dict[str, dict[str, Any]] = {}  # turene det er spurt om på telefonen
 
@@ -1144,7 +1145,9 @@ class Hub:
             elif name == "adult/delete":
                 board.adult_tasks = [t for t in board.adult_tasks if t["id"] != b.get("id")]
             elif name == "adult/done":
-                adults.tick(board.adult_tasks, b.get("id"), b.get("done"), b.get("by"), board.people, dt_util.now().date())
+                now = dt_util.now()
+                if task := adults.tick(board.adult_tasks, b.get("id"), b.get("done"), b.get("by"), board.people, now.date()):
+                    await self._log_adult(adults.event(task["id"], task["text"], task["by"], bool(task["at"]), now))
             elif name == "remember/delete":
                 board.delete_remember(b.get("id"))
             elif name == "trip":
@@ -1167,6 +1170,19 @@ class Hub:
                 raise EngineError("ukjent_handling", "Ukjent handling.")
             await self.save()
         return None
+
+    # ---------- det de voksne har gjort ----------
+    async def _log_adult(self, event: dict[str, Any]) -> None:
+        """Kalles med låsen. Er disken full, skal oppgaven likevel kunne krysses av."""
+        try:
+            await self.hass.async_add_executor_job(history.append, self.adult_log, [event])
+        except OSError as err:
+            _LOGGER.warning("Fikk ikke lagret historikken til de voksne: %s", err)
+
+    async def adult_history(self, limit: int) -> dict[str, Any]:
+        people = list(self.board.people)
+        async with self._lock:
+            return await self.hass.async_add_executor_job(lambda: adults.history(history.read(self.adult_log), people, max(1, limit)))
 
     # ---------- oppskrifter ----------
     @staticmethod
