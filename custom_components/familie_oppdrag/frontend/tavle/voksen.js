@@ -76,6 +76,27 @@
       })), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: function () { ark(p, null); }, text: 'Ny oppgave' }), h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Lukk' })])]);
     });
   }
+  // ---------- det som er gjort ----------
+  function historikk() {
+    var h = T.h, antall = 100, svar = null, feil = '', venter = false;
+    function hent() {
+      venter = true;
+      T.call('historikk?antall=' + antall).then(function (j) { svar = j; feil = ''; venter = false; T.tegn(); }, function (e) { feil = e.message === 'Failed to fetch' || e.name === 'TypeError' ? 'Får ikke kontakt. Prøv igjen.' : e.message; venter = false; T.tegn(); });
+    }
+    function dag(d) { return d === T.iso(T.naa()) ? 'I dag' : d === T.iso(T.pluss(T.naa(), -1)) ? 'I går' : T.stor(T.DAGER[T.fraIso(d).getDay()]) + ' ' + T.datoTekst(d); }
+    T.visArk(function () {
+      var forrige = '', liste = [];
+      (svar ? svar.done : []).forEach(function (x) {
+        var d = x.ts.slice(0, 10), p = x.by && T.person(x.by);
+        if (d !== forrige) { liste.push(h('h3', { 'class': 'vgdag', text: dag(d) })); forrige = d; }
+        liste.push(h('div', { 'class': 'vgjort' }, [h('span', null, [h('b', { raa: x.text }), p ? h('small', { raa: p.name }) : null]), h('time', { text: x.ts.slice(11, 16) })]));
+      });
+      return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Gjort av de voksne' })].concat(liste, [
+        svar && !liste.length ? h('p', { 'class': 'svak', text: 'Ingenting ennå. Det dere krysser av, kommer her.' }) : !svar && !feil ? h('p', { 'class': 'svak', text: 'Henter …' }) : null, feil ? h('p', { 'class': 'feiltekst', role: 'alert', text: feil }) : null,
+        h('div', { 'class': 'rad' }, [feil || svar && svar.more ? h('button', { 'class': 'knapp', onclick: function () { if (venter) { return; } if (!feil) { antall += 100; } hent(); }, text: feil ? 'Prøv igjen' : 'Vis eldre' }) : null, h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Lukk' })])]));
+    });
+    hent();
+  }
   window.VOKSEN = {
     // Om de voksne har oppgaver på tavla, og om en bestemt voksen er med
     med: function (st, id) { return !!st.adult && (!id || st.adult.who.indexOf(id) >= 0); },
@@ -91,11 +112,13 @@
     side: function (T_, id, tilbake_) {
       T = T_; var p = T.person(id), e = T.h('div', { 'class': 'side vside1 ' + ({ huset: 'huset', kjoleskapet: 'kjol', dognet: 'dhus' }[T.drakt] || '') });
       e.innerHTML = UT[T.drakt](p, delt(p));
+      (e.querySelector('.vliste') || e).insertAdjacentHTML('beforeend', '<button class="knapp vhist" data-historikk="1">' + t('Historikk') + '</button>');
       e.addEventListener('click', function (v) {
-        var b = v.target, x; while (b && b !== e && !(b.getAttribute && (b.getAttribute('data-oppg') || b.getAttribute('data-tilbake') || b.getAttribute('data-ny')))) { b = b.parentNode; }
+        var b = v.target, x; while (b && b !== e && !(b.getAttribute && (b.getAttribute('data-oppg') || b.getAttribute('data-tilbake') || b.getAttribute('data-ny') || b.getAttribute('data-historikk')))) { b = b.parentNode; }
         if (!b || b === e) { return; }
         if (b.getAttribute('data-tilbake')) { tilbake_(); return; }
         if (b.getAttribute('data-ny')) { ark(p, null); return; }
+        if (b.getAttribute('data-historikk')) { historikk(); return; }
         x = T.st().adult.tasks.filter(function (y) { return y.id === b.getAttribute('data-oppg'); })[0]; if (!x) { return; }
         x.done = !x.done; x.by = x.done ? p.id : null; T.tegn(); T.gjor(x.who ? 'house/done' : 'adult/done', { id: x.id, done: x.done, by: p.id });
       });

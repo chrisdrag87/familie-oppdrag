@@ -324,6 +324,8 @@ class BoardView(HomeAssistantView):
                 return web.Response(body=raw, content_type="image/jpeg", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}) if raw else self._no("ikke_kontakt", "Får ikke bilde fra kameraet.", HTTPStatus.NOT_FOUND)
             if path == "maaned":
                 return self.json(await hub.month(request.query.get("fra")))
+            if path == "historikk":
+                return self.json(await hub.adult_history(int(request.query.get("antall") or 100)))
             if path == "varer":
                 return self.json([{"name": n[:1].upper() + n[1:], "icon": i, "section": s} for n, (s, i) in groceries.LISTS.get(mgr.tr.lang, groceries.ENGLISH).items()])
             if path == "vis":

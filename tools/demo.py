@@ -432,6 +432,14 @@ def kids_view(parent: bool = False) -> list[dict]:
     return out
 
 
+ADULT_LOG: list[dict] = []  # hjemme er dette en fil
+
+
+def adult_done(b) -> None:
+    if t := adults.tick(BOARD.adult_tasks, b["id"], b["done"], b.get("by"), BOARD.people, now().date()):
+        ADULT_LOG.append(adults.event(t["id"], t["text"], t["by"], bool(t["at"]), now()))
+
+
 if "--ny" not in sys.argv:
     save_house({"kind": "vask", "entity": "sensor.vaskemaskin_effekt", "name": demo_board.WASHING[0], "task": demo_board.WASHING[1], "text": demo_board.WASHING[2], "kids": ["1"]})
     set_house({"id": BOARD.house[0]["id"]}, True)
@@ -440,11 +448,13 @@ if "--ny" not in sys.argv:
     BOARD.house[0].update(full=(now() - timedelta(minutes=38)).isoformat())
     BOARD.house[2].update(run=(now() - timedelta(minutes=22)).isoformat(), minutes=48)
     BOARD.adult["on"] = True
+    for ago_, hour_, minute_, who_, what_ in demo_board.ADULT_DONE:
+        ADULT_LOG.append(adults.event("", W(what_), who_, True, (now() - timedelta(days=ago_)).replace(hour=hour_, minute=minute_)))
     for who_, what_, ahead_, weekly_, done_ in demo_board.ADULT:
         d_ = now().date() + timedelta(days=ahead_)
         t_ = adults.save(BOARD.adult_tasks, {"text": W(what_), "person": who_, "days": [d_.weekday()] if weekly_ else [], "date": d_.isoformat()}, BOARD.people, now().date())
         if done_:
-            adults.tick(BOARD.adult_tasks, t_["id"], True, who_, BOARD.people, now().date())
+            adult_done({"id": t_["id"], "done": True, "by": who_})
 
 
 def unlock(b) -> dict:
@@ -667,7 +677,7 @@ def place_travel(b) -> dict:
 BOARD_CALLS = {
     "place/search": place_search, "place/travel": place_travel,
     "adult": lambda b: adults.save(BOARD.adult_tasks, b, BOARD.people, now().date()) and None, "adult/delete": lambda b: setattr(BOARD, "adult_tasks", [t for t in BOARD.adult_tasks if t["id"] != b["id"]]),
-    "adult/done": lambda b: adults.tick(BOARD.adult_tasks, b["id"], b["done"], b.get("by"), BOARD.people, now().date()),
+    "adult/done": adult_done,
     "house/done": lambda b: house.tick(BOARD.house, b["id"], b["done"], b.get("by"), adults.cards(BOARD.adult, BOARD.people), now()),
     "remember": lambda b: BOARD.save_remember(b), "remember/delete": lambda b: BOARD.delete_remember(b["id"]), "remember/done": lambda b: BOARD.tick(b["date"], b["id"], b["done"]),
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
@@ -790,6 +800,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(board_state(self.week()))
         elif path == "/api/familie_oppdrag/tavle/styring":
             self.reply(control_view())
+        elif path == "/api/familie_oppdrag/tavle/historikk":
+            self.reply(adults.history(ADULT_LOG, BOARD.people, int(parse_qs(urlsplit(self.path).query)["antall"][0])))
         elif path == "/api/familie_oppdrag/tavle/sentral" or path.startswith("/api/familie_oppdrag/tavle/kamera/"):
             try:
                 central_gate(self)

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import os
 import shutil
@@ -18,6 +17,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
+from . import history
 from .const import (
     CONF_ADULTS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_DEVICE, CONF_LANGUAGE, CONF_NOTIFY, CONF_PARENTS, EVENT_NAME, FIRST_CHILD, HISTORY_DIR,
     NINTENDO, RULE_KEYS, STORAGE_KEY, STORAGE_VERSION, SUBENTRY_CHILD, SUBENTRY_SCREEN, VERSION, WARN_MINUTES,
@@ -84,28 +84,10 @@ class Kid:
         return tasks
 
     def read_history(self) -> list[dict]:
-        out: list[dict] = []
-        try:
-            with open(self.path, encoding="utf-8") as f:
-                for n, line in enumerate(f, 1):
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        out.append(json.loads(line))
-                    except ValueError:
-                        _LOGGER.warning("Hopper over ødelagt linje %s i %s", n, os.path.basename(self.path))
-        except FileNotFoundError:
-            pass
-        return out
+        return history.read(self.path)
 
     def append_history(self, events: list[dict]) -> None:
-        os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        with open(self.path, "a", encoding="utf-8") as f:
-            for ev in events:
-                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-            f.flush()
-            os.fsync(f.fileno())
+        history.append(self.path, events)
 
     def device_info(self) -> dict[str, dict[str, str]]:
         """Ærlig status per skjerm: «automatisk» når huset stopper den, ellers «aeresord»."""

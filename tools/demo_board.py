@@ -354,6 +354,7 @@ def plate(n: int) -> str:
 # Oppgavene til de voksne: hvem, hva, dager fram, hver uke, gjort
 ADULT = [("mamma", "Bestille time til bilen", 0, False, False), ("mamma", "Vanne plantene", 0, True, True), (None, "Handle til middag", 0, False, False), ("mamma", "Svare på lappen fra skolen", 2, False, False), ("mamma", "Skifte på sengene", 3, True, False),
          ("pappa", "Vaske badet", 0, True, True), ("pappa", "Skifte lyspære på badet", 0, False, False), ("pappa", "Pumpe syklene", 1, False, False), ("pappa", "Støvsuge oppe", 3, True, False), (None, "Vaske bilen", 4, False, False)]
+ADULT_DONE = [(7, 8, 5, "mamma", "Vanne plantene"), (6, 11, 10, "pappa", "Vaske bilen"), (4, 18, 20, "mamma", "Skifte på sengene"), (1, 17, 5, "pappa", "Handle til middag"), (1, 19, 30, "mamma", "Støvsuge oppe")]  # dager siden, klokka, hvem og hva
 STANDS = {"sensor.vaskemaskin_effekt": "vaskerom", "sensor.torketrommel_effekt": "vaskerom", "binary_sensor.oppvaskmaskin": "kjokken"}  # rommet maskinen står i
 HOUSE = [("sensor.vaskemaskin_effekt", "Vaskemaskin effekt", "2", "W", "power"), ("binary_sensor.oppvaskmaskin", "Oppvaskmaskin", "off", None, "running"), ("sensor.torketrommel_effekt", "Tørketrommel effekt", "0", "W", "power"),
          ("sensor.stue_effekt", "Stua effekt", "140", "W", "power"), ("binary_sensor.kattedo_full", "Kattedoen full", "off", None, "problem"), ("input_boolean.gjester", "Vi får gjester", "off", None, None)]

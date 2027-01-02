@@ -274,6 +274,7 @@ De voksne kan ha sine egne oppgaver på tavla, uten penger, skjermtid og godkjen
 - **Hver uke:** velg én eller flere dager. Ble den ikke gjort, blir den liggende til neste gang.
 - **Den som får tid:** oppgaven ligger hos alle de voksne til en av dem krysser den av.
 - **Endre eller slette:** trykk **Ny oppgave**, og så **Se alt**.
+- **Historikk:** knappen nederst viser hva de voksne har gjort, dag for dag. Det blir stående når en oppgave endres eller slettes. Slettes en voksen, står det uten navn.
 - Det trengs ingen PIN, akkurat som på huskelista.
 
 ### Bilde av oppdraget

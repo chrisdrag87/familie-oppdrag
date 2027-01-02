@@ -6,6 +6,7 @@
 |---|---|
 | Everything that has happened with the first child | `config/familie_oppdrag/historikk.jsonl` |
 | Everything that has happened with the other children | `config/familie_oppdrag/historikk-….jsonl`, one file per child |
+| What the adults have ticked off | `config/familie_oppdrag/historikk-voksne.jsonl` |
 | The chores, rules from older versions and the PIN (as a hash) | `config/.storage/familie_oppdrag` |
 | Everything on the family board, except the events | `config/.storage/familie_oppdrag.tavle` |
 | Profile photos and the photos for recipes on the board | `config/familie_oppdrag/bilder` |
@@ -24,4 +25,4 @@ Home Assistant cannot load 0.4 after the setup has moved to 0.5. To go back, you
 2. Start Home Assistant. The balance is worked out again from the history file.
 3. A broken line in the history file is skipped, with a warning in the log. The rest is read as usual.
 
-The history file contains the child's chores and messages. Do not put it on the internet, not even in a bug report.
+The history files contain the children's chores and messages, and the adults' tasks. Do not put them on the internet, not even in a bug report.

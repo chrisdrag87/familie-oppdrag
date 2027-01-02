@@ -6,6 +6,7 @@
 |---|---|
 | Alt som har skjedd med det første barnet | `config/familie_oppdrag/historikk.jsonl` |
 | Alt som har skjedd med de andre barna | `config/familie_oppdrag/historikk-….jsonl`, én fil per barn |
+| Det de voksne har krysset av | `config/familie_oppdrag/historikk-voksne.jsonl` |
 | Oppdragene, reglene fra eldre utgaver og PIN-en (som hash) | `config/.storage/familie_oppdrag` |
 | Alt på familietavla, utenom avtalene | `config/.storage/familie_oppdrag.tavle` |
 | Profilbildene og bildene til oppskriftene på tavla | `config/familie_oppdrag/bilder` |
@@ -24,4 +25,4 @@ Home Assistant kan ikke laste 0.4 etter at oppsettet er flyttet til 0.5. Skal du
 2. Start Home Assistant. Saldoen regnes ut på nytt fra historikkfilen.
 3. En ødelagt linje i historikkfilen hoppes over, med en advarsel i loggen. Resten leses som vanlig.
 
-Historikkfilen inneholder barnets oppdrag og beskjeder. Ikke legg den ut på nettet, heller ikke i en feilmelding.
+Historikkfilene inneholder barnas oppdrag og beskjeder, og oppgavene til de voksne. Ikke legg dem ut på nettet, heller ikke i en feilmelding.
