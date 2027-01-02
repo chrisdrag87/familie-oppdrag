@@ -14,6 +14,7 @@ pkg.__path__ = [str(ROOT)]
 sys.modules["fo_house"] = pkg
 house = importlib.import_module("fo_house.house")
 engine = importlib.import_module("fo_house.engine")
+board = importlib.import_module("fo_house.board")
 T0 = datetime(2026, 12, 1, 17, 0, tzinfo=ZoneInfo("Europe/Oslo"))
 
 
@@ -236,3 +237,98 @@ def test_minutes_left():
     assert left(s("sensor.vask_remaining_time", "1.5", "h")) == 90 and left(s("sensor.vask_gjenstaende_tid", "42", "min")) == 42
     assert left(s("sensor.washer_finish_time", (T0 - timedelta(minutes=5)).isoformat(), kind="timestamp")) is None  # fra forrige gang
     assert left(s("sensor.vask_remaining_time", "unavailable", "min"), s("sensor.vask_effekt", "1900", "W"), s("sensor.last_seen", T0.isoformat(), kind="timestamp")) is None
+
+
+GROWN = ["mor", "far"]
+
+
+def for_grown(rules, who=("mor", "far"), **more):
+    return house.save(rules, {"kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen", "adults": list(who), "task": "Tømme", **more})
+
+
+def on_cards(rules, now=T0, cards=GROWN):
+    """Hvem som ser oppgaven, og om den er gjort."""
+    return [(t["who"], t["done"]) for t in house.for_adults(rules, cards, now.date())]
+
+
+def test_a_rule_is_for_the_children_or_the_adults():
+    rules = []
+    with pytest.raises(engine.EngineError, match="enten barna eller de voksne"):
+        for_grown(rules, kids=["a"])
+    assert rules == []
+    r = for_grown(rules, ask=True)
+    assert r["adults"] == ["mor", "far"] and not r["ask"]  # de voksne trenger ikke å spørre seg selv
+    house.signal(r, T0.isoformat())
+    assert r["ready"]
+    house.save(rules, {"id": r["id"], "kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen", "kids": ["a"]})
+    assert r["adults"] == [] and r["task"] is None and on_cards(rules) == []
+
+
+def test_changing_to_the_adults_tidies_up_for_the_children():
+    tasks, rules = family(), []
+    r = house.save(rules, {"kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen", "kids": ["a", "s"], "ask": True})
+    carry_out(r, "Tømme oppvaskmaskinen", ["a", "s"], tasks)
+    house.signal(r, T0.isoformat())
+    assert r["asked"]
+    for_grown(rules, id=r["id"])
+    carry_out(r, "Tømme", [], tasks)
+    assert tasks["a"]["tom"]["when"] is None and list(tasks["s"]) == ["sop"]
+    assert on_cards(rules) == [(["mor", "far"], False)]  # det som ventet på svar, ligger klart
+    house.save(rules, {"id": r["id"], "kind": "oppvask", "entity": "sensor.x", "name": "Oppvaskmaskinen", "kids": ["s"]})
+    carry_out(r, "Tømme", ["s"], tasks)
+    assert [t["name"] for t in tasks["s"].values() if t.get("when") == r["id"]] == ["Tømme"] and on_cards(rules) == []
+
+
+def test_the_first_adult_takes_it():
+    rules = []
+    r = for_grown(rules)
+    assert on_cards(rules) == []
+    house.signal(r, T0.isoformat())
+    assert on_cards(rules) == [(["mor", "far"], False)] and on_cards(rules, cards=["far"]) == [(["far"], False)]
+    house.tick(rules, r["id"], True, "mor", GROWN, T0 + timedelta(minutes=5))
+    house.tick(rules, r["id"], True, "mor", GROWN, T0 + timedelta(minutes=6))  # to trykk teller én gang
+    assert on_cards(rules) == [(["mor"], True)] and not r["ready"] and house.machine(r)["state"] == "stille"
+    with pytest.raises(engine.EngineError, match="alt tatt"):
+        house.tick(rules, r["id"], True, "far", GROWN, T0)
+    house.tick(rules, r["id"], False, "far", GROWN, T0)  # bare den som tok den, kan angre
+    assert not r["ready"]
+    house.tick(rules, r["id"], False, "mor", GROWN, T0 + timedelta(minutes=9))
+    assert on_cards(rules) == [(["mor", "far"], False)] and r["ready"] == r["full"] == T0.isoformat()
+    for who, cards in (("alex", GROWN), ("far", ["mor"]), (None, GROWN)):  # ikke valgt, eller uten kort
+        with pytest.raises(engine.EngineError, match="Fant ikke"):
+            house.tick(rules, r["id"], True, who, cards, T0)
+
+
+def test_what_is_done_does_not_come_back():
+    rules = []
+    r = for_grown(rules, kind="annet", entity="binary_sensor.kattedo", name="Kattedoen")
+    for reading in ("idle", "run"):
+        house.step(r, reading, T0)
+    house.tick(rules, r["id"], True, "far", GROWN, T0)
+    assert on_cards(rules, T0 + timedelta(days=1)) == []
+    house.tick(rules, r["id"], False, "far", GROWN, T0 + timedelta(days=1))
+    assert not r["ready"]  # i går kan ikke angres
+    house.step(r, "idle", T0)
+    house.tick(rules, r["id"], False, "far", GROWN, T0)
+    assert on_cards(rules) == []  # sensoren har slått seg av
+    house.step(r, "run", T0)
+    assert on_cards(rules) == [(["mor", "far"], False)]
+
+
+def test_rules_from_before_and_people_who_leave():
+    old = {"id": "r1", "kind": "oppvask", "name": "Oppvaskmaskinen", "entity": "sensor.x", "ask": False, "ready": T0.isoformat(), "last": "end"}
+    people = [{"id": "mor", "name": "Mor"}, {"id": "far", "name": "Far"}, {"id": "alex", "name": "Alex", "kid": "1"}]
+    b = board.Board({"house": [dict(old)], "people": people, "adult": {"on": True, "off": []}})
+    assert b.view(T0)["adult"]["tasks"] == []
+    with pytest.raises(engine.EngineError, match="Fant ikke"):
+        house.tick(b.house, "r1", True, "mor", GROWN, T0)
+    house.settle(b.house[0]), house.signal(b.house[0], T0.isoformat())
+    assert b.house[0]["ready"]
+    for_grown(b.house, id="r1")
+    assert [(t["text"], t["who"], t["person"]) for t in b.view(T0)["adult"]["tasks"]] == [("Tømme", ["mor", "far"], None)] and b.view(T0)["adult"]["all"] == []
+    b.adult["off"] = ["mor"]
+    assert [(t["who"], t["person"]) for t in b.view(T0)["adult"]["tasks"]] == [(["far"], "far")]
+    b.adult["on"] = False
+    assert b.view(T0)["adult"] is None and b.house[0]["adults"] == ["mor", "far"]  # valget står til kortene slås på igjen
+    b.delete_person("far")
+    assert b.house[0]["adults"] == ["mor"]

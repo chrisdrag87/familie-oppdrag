@@ -869,7 +869,7 @@ class Hub:
         out = {
             **self.mgr.locale(), "now": now.isoformat(), "dark": self.hass.states.is_state("sun.sun", "below_horizon"), "people": people, "kids": self._kids(waiting),
             "events": shown,
-            "travel": {k: {"name": x["name"], **{m: x[m] for m in places.MODES if m in x}} for k, x in self.board.places.items()}, "places_on": self.board.drive["places"], "travel_mode": self.board.drive["mode"], "waste": pickups, "pickup": soon, "bins_out": "dunker" in self.board.done.get((now.date() + timedelta(days=1)).isoformat(), []), "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and bool(self._takers(r["id"]))], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
+            "travel": {k: {"name": x["name"], **{m: x[m] for m in places.MODES if m in x}} for k, x in self.board.places.items()}, "places_on": self.board.drive["places"], "travel_mode": self.board.drive["mode"], "waste": pickups, "pickup": soon, "bins_out": "dunker" in self.board.done.get((now.date() + timedelta(days=1)).isoformat(), []), "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and self._anyone(r)], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
@@ -1148,6 +1148,8 @@ class Hub:
                 now = dt_util.now()
                 if task := adults.tick(board.adult_tasks, b.get("id"), b.get("done"), b.get("by"), board.people, now.date()):
                     await self._log_adult(adults.event(task["id"], task["text"], task["by"], bool(task["at"]), now))
+            elif name == "house/done":
+                house.tick(board.house, b.get("id"), b.get("done"), b.get("by"), self._cards(), dt_util.now())
             elif name == "remember/delete":
                 board.delete_remember(b.get("id"))
             elif name == "trip":
@@ -1443,7 +1445,7 @@ class Hub:
             self._watching = async_track_state_change_event(self.hass, entities, changed)
 
     def _set_ready(self) -> None:
-        ready = {r["id"] for r in self.board.house if r.get("ready")}
+        ready = {r["id"] for r in self.board.house if r.get("ready") and not r.get("adults")}
         for kid in self.mgr.kids.values():
             kid.engine.ready = ready if self._kid_here(kid.key) else set()
 
@@ -1461,6 +1463,13 @@ class Hub:
     def _takers(self, ident: str) -> list[tuple[Any, dict[str, Any]]]:
         """Barna som kan ta oppdraget i dag."""
         return [(kid, t) for kid, t in self._house_tasks(ident) if t["active"] and self._kid_here(kid.key)]
+
+    def _cards(self) -> list[str]:
+        return adults.cards(self.board.adult, self.board.people)
+
+    def _anyone(self, rule: dict[str, Any]) -> bool:
+        """Om noen kan ta det, barn eller voksne."""
+        return bool(self._takers(rule["id"]) or house.takers(rule, self._cards()))
 
     def _house_tasks(self, ident: str) -> list[tuple[Any, dict[str, Any]]]:
         return [(kid, t) for kid in self.mgr.kids.values() for t in kid.engine.tasks.values() if t.get("when") == ident]
@@ -1515,7 +1524,8 @@ class Hub:
         for rule in self.board.house:
             if rule.get("ready") and rule["id"] not in before:
                 self.hass.bus.async_fire(f"{DOMAIN}_huset", {"name": rule["name"], "kind": rule["kind"], "entity_id": rule["entity"],
-                                                            "tasks": [{"child": kid.name, "task": t["name"]} for kid, t in self._takers(rule["id"])]})
+                                                            "tasks": [{"child": kid.name, "task": t["name"]} for kid, t in self._takers(rule["id"])],
+                                                            "adults": [{"name": p["name"], "task": rule["task"]} for p in self.board.people if p["id"] in house.takers(rule, self._cards())]})
         self.mgr.notify_listeners()
 
     async def _on_task(self, kid: Any, ev: dict[str, Any]) -> None:
@@ -1539,20 +1549,21 @@ class Hub:
         registry = er.async_get(self.hass)
         states = [{"id": s.entity_id, "name": s.name, "state": s.state, "unit": s.attributes.get("unit_of_measurement"), "device_class": s.attributes.get("device_class")}
                   for s in self.hass.states.async_all(("sensor", "binary_sensor", "input_boolean", "switch")) if not ((e := registry.async_get(s.entity_id)) and (e.hidden_by or e.platform == DOMAIN))]  # tavlas egne sensorer har ikke noe her å gjøre
-        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if bool(self._takers(r["id"])) else None, "asked": r.get("asked"), "ask": bool(r.get("ask")), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
-                  "kids": [kid.key for kid, _ in self._house_tasks(r["id"])]} for r in self.board.house]
+        rules = [{"id": r["id"], "kind": r["kind"], "name": r["name"], "entity": r["entity"], "ready": r.get("ready") if self._anyone(r) else None, "asked": r.get("asked"), "ask": bool(r.get("ask")), "running": bool(r.get("run")), "missing": bool(r["entity"]) and self.hass.states.get(r["entity"]) is None,
+                  "kids": [kid.key for kid, _ in self._house_tasks(r["id"])], "adults": r.get("adults") or [], "task": r.get("task")} for r in self.board.house]
         return {"rules": rules, "kinds": [{"id": k, "name": v["name"], "task": v["task"], "choices": [] if k in house.OWN else house.suggest(k, states)[:80]} for k, v in house.KINDS.items()], "phones": self.mgr.phones(), "post": bool(self.board.mail["code"] or self.board.mail["plan"]), "bins": bool(self.board.waste["address"] or self.board.waste["plans"] or self._waste_calendars())}
 
     async def _save_house(self, b: dict[str, Any], user_id: str | None) -> None:
-        """Lagre det huset skal følge med på, og gi oppdraget til barna som er valgt."""
+        """Lagre det huset skal følge med på, og gi oppdraget til barna eller de voksne som er valgt."""
         name = clean(b.get("task"), 80)
         kids = [k for k in self.mgr.kids.values() if k.key in (b.get("kids") or [])]
-        only_shown = not kids and b.get("kind") in house.MACHINES and bool(b.get("entity"))  # maskinen vises på Styring, og ingen får oppdrag
-        if not only_shown and (not kids or not name):
+        grown = [i for i in adults.grown(self.board.people) if i in (b.get("adults") or [])]
+        only_shown = not kids and not grown and b.get("kind") in house.MACHINES and bool(b.get("entity"))  # maskinen vises på Styring, og ingen får oppdrag
+        if not only_shown and (not (kids or grown) or not name):
             raise EngineError("mangler_navn", "Velg hvem som skal få oppdraget, og hva det heter.")
         chosen, tasks = [k.key for k in kids], {k.key: k.engine.tasks for k in self.mgr.kids.values()}
         house.check(self.board.house, b.get("id"), name, chosen, tasks)
-        rule = house.save(self.board.house, {**b, "ask": False} if only_shown else b)
+        rule = house.save(self.board.house, {**b, "adults": grown, "task": name, **({"ask": False} if only_shown else {})})
         await self._link(rule, name, chosen, user_id)
         await self.save()
         self._watch()
@@ -1586,7 +1597,7 @@ class Hub:
         before = {r["id"] for r in self.board.house if r.get("ready")}
         for r in self.board.house:
             if r["id"] == ident:
-                r.update(ready=dt_util.now().isoformat() if ready else None, asked=None)
+                r.update(ready=dt_util.now().isoformat() if ready else None, asked=None, done=None)
         await self._house_changed(before, True)
 
     async def answer(self, ident: str, yes: bool) -> None:

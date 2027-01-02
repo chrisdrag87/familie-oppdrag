@@ -225,6 +225,17 @@ def test_stops_survive_saving():
         b.save_stop({"stop": "9", "name": "x"}, "entur")
 
 
+def test_after_school_only_on_some_days():
+    b = board.Board()
+    week = {str(d): ["08:30", "14:00"] + ([] if d == 2 else ["16:30"]) for d in range(5)}
+    b.save_person({"name": "Liv", "school": week, "place": {"kind": "barneskole"}})
+    again = board.Board(b.dump())
+    assert again.people[0]["school"] == week
+    events = again.school_events(date(2026, 9, 14), 7, OSLO)
+    assert [date.fromisoformat(e["start"][:10]).weekday() for e in events if e["title"] == "Skole"] == [0, 1, 2, 3, 4]
+    assert [date.fromisoformat(e["start"][:10]).weekday() for e in events if e["title"] == "SFO"] == [0, 1, 3, 4]
+
+
 def test_each_child_has_its_own_place_and_hours():
     b = board.Board()
     week = {str(d): ["08:30", "14:00", "16:30"] for d in range(5)}

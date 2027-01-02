@@ -4,7 +4,7 @@
   var T, FARGER = ['#d6432f', '#1f78d1', '#1d8a54', '#8b4fc4', '#b0541a', '#0d7f86'];
   function E(s) { return T.esc(s); }
   function t(s) { return E(T.t(s)); }
-  function mine(p) { return T.st().adult.tasks.filter(function (x) { return x.person === p.id || x.person === null; }); }
+  function mine(p) { return T.st().adult.tasks.filter(function (x) { return x.who ? x.who.indexOf(p.id) >= 0 : x.person === p.id || x.person === null; }); }  // who: fra Huset følger med, bare for dem som er valgt
   function delt(p) { var l = mine(p); return { dag: l.filter(function (x) { return x.day === 0; }), uke: l.filter(function (x) { return x.day > 0; }).sort(function (a, b) { return a.day - b.day; }) }; }
   function dagnavn(n) { return n === 0 ? 'I dag' : n === 1 ? 'I morgen' : T.stor(T.DAGER[T.pluss(T.naa(), n).getDay()]); }
   function under(x, uten) { return [uten || !x.day ? '' : t(dagnavn(x.day)), x.late ? t('Skulle vært gjort ' + T.DAGER[T.fraIso(x.late).getDay()]) : '', x.done && x.person === null && T.person(x.by) ? t('Gjort av ' + T.person(x.by).name) : x.person === null ? t('Den som får tid') : '', x.weekly ? t('Hver uke') : ''].filter(Boolean).map(function (s, i) { return i ? s.charAt(0).toLowerCase() + s.slice(1) : s; }).join(', '); }
@@ -120,7 +120,7 @@
         if (b.getAttribute('data-ny')) { ark(p, null); return; }
         if (b.getAttribute('data-historikk')) { historikk(); return; }
         x = T.st().adult.tasks.filter(function (y) { return y.id === b.getAttribute('data-oppg'); })[0]; if (!x) { return; }
-        x.done = !x.done; x.by = x.done ? p.id : null; T.tegn(); T.gjor('adult/done', { id: x.id, done: x.done, by: p.id });
+        x.done = !x.done; x.by = x.done ? p.id : null; T.tegn(); T.gjor(x.who ? 'house/done' : 'adult/done', { id: x.id, done: x.done, by: p.id });
       });
       return e;
     }

@@ -160,7 +160,7 @@ The tab opens with an overview in three groups: **Every day**, **The family and 
 
 ### Nursery and school
 
-Each child has their own place: nursery, primary, lower secondary or upper secondary school. The hours are set for each weekday, and after-school club is shown after school. On days off, school disappears from the calendar by itself.
+Each child has their own place: nursery, primary, lower secondary or upper secondary school. The hours are set for each weekday, and after-school club is shown after school. If your child only goes on some days, tap **After school** off on the others. On days off, school disappears from the calendar by itself.
 
 Holidays are under **Holidays → School and nursery**:
 
@@ -238,7 +238,9 @@ Go to **Parents → Chores → The house keeps an eye out**, press **Add**, and 
 
 Whoever answers first decides, and the notification goes away for the other one. If nobody answers, the children do not see the chore. You can also put it out from the board. The phones are chosen under **the gear → Adults, access and notifications**, and need the Home Assistant app.
 
-**No sensor or smart plug:** choose **No sensor, we'll say so ourselves**. When somebody sees that the machine is done, they press **+** by the remember list, choose **Chores**, and tap the machine. The children have the chore right away. Tap again to take it away. No PIN is needed, since an adult approves the chore afterwards anyway. The buttons are also at the top of the first tab under **Parents**, and they work if you have a sensor too.
+**No sensor or smart plug:** choose **No sensor, we'll say so ourselves**. When somebody sees that the machine is done, they press **+** by the remember list, choose **Chores**, and tap the machine. The chore is ready right away. Tap again to take it away. No PIN is needed, since an adult approves the children's chores afterwards anyway. The buttons are also at the top of the first tab under **Parents**, and they work if you have a sensor too.
+
+**Do the adults do it?** Choose **The adults** instead of **The children** under **Who can do it?**. The task then appears on [the cards of the adults you choose](#tasks-for-the-adults), and the children don't get it. Whoever ticks it off first takes it, and it goes away for the others. Tap again the same day to undo. If you switch from the children to the adults, the children's chores are tidied up as when you stop keeping an eye out.
 
 From a button, an NFC tag or an automation, use the action `familie_oppdrag.chore_ready`:
 
@@ -256,7 +258,7 @@ data:
 
 Tap one of them and then **Try it** to see what it looks like. If it isn't needed after all, press **Not now**.
 
-For your own automations, the event `familie_oppdrag_huset` is sent with `name`, `kind`, `entity_id` and `tasks`. You can use it to have a speaker announce it, for example.
+For your own automations, the event `familie_oppdrag_huset` is sent with `name`, `kind`, `entity_id` and `tasks`. For the adults, `tasks` is empty, and `adults` has `name` and `task` for each of them. You can use it to have a speaker announce it, for example.
 
 ### Tasks for the adults
 
