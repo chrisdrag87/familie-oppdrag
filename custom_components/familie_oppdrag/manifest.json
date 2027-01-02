@@ -2,6 +2,7 @@
   "domain": "familie_oppdrag",
   "name": "Familie-oppdrag",
   "after_dependencies": [
+    "lovelace",
     "calendar",
     "person",
     "sun",
@@ -11,6 +12,7 @@
     "mobile_app",
     "camera",
     "energy",
+    "mealie",
     "recorder"
   ],
   "codeowners": [
@@ -29,5 +31,5 @@
   "issue_tracker": "https://github.com/chrisdrag87/familie-oppdrag/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.8.7"
+  "version": "0.8.8"
 }

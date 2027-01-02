@@ -53,12 +53,7 @@ window.PLAN = (function () {
   // ---------- fil til bilder ----------
   function tegnet(c) { var d = c.toDataURL('image/jpeg', .85); return d.length > 3500000 ? c.toDataURL('image/jpeg', .6) : d; }
   function avBilde(fil) {
-    return new Promise(function (ok, nei) {
-      var img = new Image(), url = URL.createObjectURL(fil);
-      img.onerror = function () { URL.revokeObjectURL(url); nei(new Error('Klarte ikke å åpne filen. Bruk en PDF eller et bilde.')); };
-      img.onload = function () { var k = Math.min(1, 2200 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok([tegnet(c)]); };
-      img.src = url;
-    });
+    return new Promise(function (ok, nei) { window.SKJERM.krymp(fil, 2200, .85, function (d) { if (d) { ok([d]); } else { nei(new Error('Klarte ikke å åpne filen. Bruk en PDF eller et bilde.')); } }, 3500000); });
   }
   // Leseren hentes bare når noen legger inn en PDF. import() står i en tekst, for eldre nettlesere stopper på selve ordet
   function leser() {
@@ -89,20 +84,20 @@ window.PLAN = (function () {
     var ett = T.st().people.filter(function (p) { return p.id === a.hvem[0]; })[0];
     if (ett && ett.place && ett.place.kind === 'barnehage') { a.uke = null; a.mnd = maaned(n.getDate() > 24 ? 1 : 0); }  // barnehagen gir gjerne ut én plan for måneden
     function velg(filer) {
-      var l = [].slice.call(filer); a.jobber = true; a.feil = ''; T.tegn();
+      if (!T.arkOppe()) { T.si('Vinduet ble lukket før planen var lagt inn. Prøv igjen.', true); return; }
+      var l = filer; a.jobber = true; a.feil = ''; window.SKJERM.hold(300000, true); T.tegn();
       (function neste() {
-        var x = l.shift(); if (!x || a.sider.length >= MAKS) { a.jobber = false; if (x) { a.feil = 'Det er plass til 8 sider. Resten er ikke med.'; } T.tegn(); return; }
-        les(x, MAKS - a.sider.length).then(function (s) { a.sider = a.sider.concat(s); if (s.flere) { a.feil = 'Det er plass til 8 sider. Resten er ikke med.'; } neste(); }, function (e) { a.jobber = false; a.feil = e.message; T.tegn(); });
+        var x = l.shift(); if (!x || a.sider.length >= MAKS) { a.jobber = false; window.SKJERM.hold(15000); if (x) { a.feil = 'Det er plass til 8 sider. Resten er ikke med.'; } T.tegn(); return; }
+        les(x, MAKS - a.sider.length).then(function (s) { a.sider = a.sider.concat(s); if (s.flere) { a.feil = 'Det er plass til 8 sider. Resten er ikke med.'; } neste(); }, function (e) { a.jobber = false; window.SKJERM.hold(15000); a.feil = e.message; T.tegn(); });
       })();
     }
     function lag() {
-      var fil = h('input', { type: 'file', accept: 'application/pdf,image/*', multiple: true, 'class': 'skjult', id: 'planfil' }); fil.addEventListener('change', function () { if (fil.files.length) { velg(fil.files); } });
       return T.bakgrunn([h('h2', { 'class': 'stor', text: 'Ny plan' }), h('p', { 'class': 'ledetekst', text: 'Hvem er den til?' }),
         h('div', { 'class': 'valg' }, barn.map(function (p) { var paa = a.hvem.indexOf(p.id) >= 0; return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { a.hvem = paa ? a.hvem.filter(function (i) { return i !== p.id; }) : a.hvem.concat([p.id]); T.tegn(); } }, [h('span', { 'class': 'prikk', style: 'background:' + p.color }), h('span', { raa: p.name })]); })),
         h('p', { 'class': 'ledetekst', text: 'Når gjelder den?' }),
         h('div', { 'class': 'valg' }, [[mandag(0), null, 'Denne uka'], [mandag(1), null, 'Neste uke'], [null, maaned(0), 'Denne måneden'], [null, maaned(1), 'Neste måned'], [null, null, 'Hver uke']].map(function (x) { var paa = a.uke === x[0] && a.mnd === x[1]; return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { a.uke = x[0]; a.mnd = x[1]; T.tegn(); } }, [h('span', { text: x[2] }), x[0] ? h('small', { 'class': 'plnr', text: 'Uke ' + T.ukenr(T.fraIso(x[0])) }) : x[1] ? h('small', { 'class': 'plnr', raa: mndnavn(x[1]) }) : null]); })),
-        fil, a.sider.length ? h('div', { 'class': 'plsider' }, a.sider.map(function (s, i) { return h('button', { 'aria-label': 'Ta bort siden', onclick: function () { a.sider.splice(i, 1); T.tegn(); } }, [h('img', { src: s, alt: '' }), h('span', { 'aria-hidden': 'true', text: '×' })]); })) : null,
-        a.jobber ? h('p', { 'class': 'svak', role: 'status', text: 'Åpner planen …' }) : h('div', { 'class': 'rad' }, [h('label', { 'class': 'knapp' + (a.sider.length ? '' : ' sterk'), 'for': 'planfil', tabindex: '0', text: a.sider.length ? 'Legg til en side' : 'Velg PDF eller bilde' })]),
+        a.sider.length ? h('div', { 'class': 'plsider' }, a.sider.map(function (s, i) { return h('button', { 'aria-label': 'Ta bort siden', onclick: function () { a.sider.splice(i, 1); T.tegn(); } }, [h('img', { src: s, alt: '' }), h('span', { 'aria-hidden': 'true', text: '×' })]); })) : null,
+        a.jobber ? h('p', { 'class': 'svak', role: 'status', text: 'Åpner planen …' }) : h('div', { 'class': 'rad' }, [T.filknapp('planfil', a.sider.length ? '' : ' sterk', a.sider.length ? 'Legg til en side' : 'Velg PDF eller bilde', { accept: 'application/pdf,image/*', multiple: '' }, velg)]),
         h('p', { 'class': 'feiltekst', role: 'alert', text: a.feil }),
         h('div', { 'class': 'rad' }, [a.sider.length ? h('button', { 'class': 'knapp sterk', disabled: a.jobber, onclick: function () { if (!a.hvem.length) { a.feil = 'Velg hvem planen er til.'; T.tegn(); return; } T.lukk(); T.si('Legger inn planen …'); send('plan', { people: a.hvem, week: a.uke, month: a.mnd, pages: a.sider }, 'Planen ligger på tavla.', lag); }, text: 'Lagre' }) : null, h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Avbryt' })])]);
     }

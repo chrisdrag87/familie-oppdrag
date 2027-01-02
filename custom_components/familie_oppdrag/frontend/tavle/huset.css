@@ -57,3 +57,5 @@ text { font-family: Fredoka, Arial, sans-serif; }
 .huset .grader svg { width: 32px; height: 32px; flex: none; margin-right: 8px; } .huset .grader b { font-size: 24px; font-weight: 600; } .huset .grader span:not(:empty) { margin-left: 10px; font-weight: 500; }
 @media (max-width: 760px) { .huset .grader { height: 40px; margin-top: 9px; padding: 0 15px 0 8px; font-size: 16px; } .huset .grader svg { width: 26px; height: 26px; margin-right: 6px; } .huset .grader b { font-size: 20px; } .huset .grader span:not(:empty) { margin-left: 8px; } }
 @media (min-width: 761px) { .huset .oppe { padding-top: 20px; } .huset .dato { margin-top: 7px; } .huset .grader { margin-top: 8px; height: 44px; } }
+/* «Aftensmad» fyller hele knappen på mobil. Mindre avrunding, så ordet får plass inni den */
+@media (max-width: 420px) { html[lang="da"] .faner button { border-radius: 12px; } }

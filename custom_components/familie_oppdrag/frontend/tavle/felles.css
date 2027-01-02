@@ -158,6 +158,8 @@ button.post, button.helt { display: block; width: 100%; }
 .melding.feil, .d-dognet .melding.feil { background: #b3261e; color: #fff; }
 
 @media (max-width: 1100px) { .klokke { font-size: 66px; } .hode, .spor { } }
+/* Med Bytt i menyen må tallet ved Handleliste få plass på samme linje */
+@media (max-width: 1365px) and (min-width: 1161px) { .faner { padding-left: 10px; padding-right: 10px; } .faner button { font-size: 18px; white-space: nowrap; } }
 @media (max-width: 1160px) and (min-width: 961px) { .faner { padding-left: 10px; padding-right: 10px; } .faner button { font-size: 18px; white-space: nowrap; } .fik { margin-right: 6px; width: 24px; height: 24px; } .antall { margin-left: 5px; } }
 @media (max-width: 960px) and (min-width: 761px) { .faner { padding-left: 8px; padding-right: 8px; } .faner button { font-size: 16px; white-space: nowrap; } .fik { width: 20px; height: 20px; margin-right: 4px; } .antall { margin-left: 5px; } }
 @media (max-width: 760px) {
@@ -204,7 +206,7 @@ button.post, button.helt { display: block; width: 100%; }
 .bryter { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; font-weight: 600; margin-top: 8px; } .bryter > span { min-width: 0; word-wrap: break-word; } .bryter i { flex: none; width: 60px; height: 34px; margin-left: 14px; border-radius: 17px; background: var(--svak); position: relative; opacity: .6; } .bryter i:after { content: ""; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; -webkit-transition: left .15s; transition: left .15s; } .bryter.paa i { background: #2e8b57; opacity: 1; } .bryter.paa i:after { left: 30px; }
 .datoer { display: flex; flex-wrap: wrap; margin: 12px -4px 0; } .datof span { display: block; color: var(--svak); margin-left: 6px; }
 .folka { display: flex; flex-wrap: wrap; margin: 0 -8px; } .folka button { width: 148px; margin: 8px; text-align: center; padding: 14px 6px; border-radius: 22px; background: var(--bak); display: flex; flex-direction: column; align-items: center; } .boks .folka .hodet { width: 96px; height: 96px; margin: 0 0 8px; } .folka b { font-size: 21px; line-height: 1.1; font-weight: 600; } .folka span { font-size: 16px; color: var(--svak); } .folka .nyp { background: none; border: 3px dashed var(--svak); justify-content: center; } .nyp i { font-style: normal; font-size: 54px; line-height: 1; }
-.personrad { display: flex; align-items: center; margin-top: 12px; } .personrad > div:last-child { flex: 1; min-width: 0; } .portrett .hodet { width: 132px; height: 132px; margin-right: 22px; } .skjult { position: absolute; width: 1px; height: 1px; opacity: 0; } label.knapp { line-height: 52px; cursor: pointer; margin: 4px; } .personrad .knapp:not(.sterk) { background: var(--bak); }
+.personrad { display: flex; align-items: center; margin-top: 12px; } .personrad > div:last-child { flex: 1; min-width: 0; } .portrett .hodet { width: 132px; height: 132px; margin-right: 22px; } label.knapp { line-height: 52px; cursor: pointer; margin: 4px; } .personrad .knapp:not(.sterk) { background: var(--bak); }
 .dyrene, .fargene1 { display: flex; flex-wrap: wrap; margin: 4px -4px 0; } .dyrene button { background: none; border-radius: 50%; margin: 4px; padding: 3px; } .dyrene .hodet { display: block; width: 62px; height: 62px; } .dyrene .paa, .fargene1 .paa { box-shadow: 0 0 0 4px var(--blekk); } .fargene1 button { width: 44px; height: 44px; border-radius: 50%; margin: 8px; }
 .skoledag { display: flex; align-items: center; min-height: 58px; } .dagknapp { width: 118px; height: 46px; border-radius: 12px; background: var(--bak); padding: 0 14px; font-weight: 600; margin-right: 10px; flex: none; } .dagknapp.paa { background: var(--valgt); color: var(--paavalgt); } .skjaer { display: block; margin: 16px auto; border-radius: 50%; background: var(--bak); cursor: move; max-width: 100%; touch-action: none; } .ark input[type=range] { display: block; width: 280px; max-width: 100%; margin: 0 auto; }
 .drakter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 16px; margin-top: 8px; } .drakter button { border-radius: 22px; padding: 10px 10px 14px; background: var(--bak); } .drakter img { display: block; width: 100%; height: auto; border-radius: 14px; margin-bottom: 10px; } .drakter b { display: block; font-size: 22px; font-weight: 600; padding: 0 6px; } .drakter span { display: block; color: var(--svak); padding: 0 6px; line-height: 1.2; } .drakter .paa { box-shadow: 0 0 0 5px var(--valgt); }
@@ -302,7 +304,7 @@ a.knapp { line-height: 52px; color: inherit; } a.knapp.sterk { color: var(--paav
 .retter .opmerke { float: right; font-style: normal; font-size: 15px; font-weight: 600; background: var(--valgt); color: var(--paavalgt); border-radius: 12px; padding: 2px 10px; margin-top: -26px; }
 .ark.oppskrift { width: 1080px; max-width: 96%; max-height: 94%; }
 .optopp { display: flex; align-items: center; } .opfoto { display: block; width: 230px; height: 170px; border-radius: 16px; background: var(--strek) center / cover no-repeat; margin-right: 22px; flex: none; } .ophode { min-width: 0; } .ophode a { color: inherit; font-weight: 600; } .ark .ophode h2 { margin: 0; overflow-wrap: break-word; }
-.opantall { display: flex; align-items: center; margin-top: 10px; } .opantall b { min-width: 138px; text-align: center; padding: 0 10px; } .opantall .rund { flex: none; }
+.opantall { display: flex; align-items: center; margin-top: 10px; } .opantall b { min-width: 138px; text-align: center; padding: 0 10px; } .opantall .rund { flex: none; } @media (max-width: 374px) { .optopp { flex-wrap: wrap; } .opantall b { min-width: 0; } }
 .opdel { display: flex; margin-top: 18px; } .oping { width: 38%; flex: none; padding-right: 28px; } .opsteg { flex: 1; min-width: 0; } .opdel h2 { font-size: 22px; margin: 0 0 6px; } .opdel h3 { font-size: 18px; margin: 14px 0 2px; color: var(--svak); }
 .opvare { display: flex; align-items: center; width: 100%; min-height: 46px; padding: 6px 0; border-bottom: 1px solid var(--strek); text-align: left; line-height: 1.25; } .opvare span { flex: 1; min-width: 0; } .opvare .hake { margin: 0 12px 0 0; } .opvare.gjort { opacity: .5; } .opvare.gjort span { text-decoration: line-through; }
 .optrinn { display: flex; padding: 8px 0; line-height: 1.4; } .optrinn b { width: 34px; flex: none; color: var(--svak); }
@@ -445,3 +447,19 @@ div.barepost.barepost.barepost { background: none; border: 0; padding: 0 2px; ma
 .foreldre .innhold { overflow-x: hidden; }
 @media (max-width: 420px) { .foreldre .innhold .rad { flex-wrap: wrap; } .foreldre .innhold .rad > .knapp { margin: 5px 8px 5px 0; } }
 @media (max-width: 374px) { .foreldre .drakter { grid-gap: 12px; } .foreldre .drakter b { font-size: 18px; padding: 0 2px; } .foreldre .drakter span { font-size: 12.5px; padding: 0; word-wrap: break-word; } }
+/* Middag: navnet og den som lager den. På mobil under hverandre, så lange navn får hele bredden */
+.rnavn { display: flex; align-items: center; flex: 1; min-width: 0; } .rett .n { overflow-wrap: break-word; }
+@media (max-width: 760px) { .rnavn { display: block; padding: 8px 0; } .rett .rnavn > span { display: block; max-width: none; text-align: left; } .rett .rnavn .n { padding: 0; } .rett .mtid { margin-right: 0; } }
+/* Middager fra Mealie */
+.mtopp { min-width: 0; flex: 1 1 auto; } @media (min-width: 761px) { .topp.middagtopp { flex-wrap: wrap; } .middagtopp .tittel { white-space: nowrap; } .middagtopp .rad { flex: 0 0 auto; max-width: 100%; margin-top: 8px; } .middagtopp > .framealie { order: 1; } }
+.framealie { display: flex; align-items: center; margin: 4px 0 0; color: var(--svak); font-size: 16px; line-height: 1.2; } .framealie .fik { display: block; width: 18px; height: 18px; margin: 0 7px 0 0; flex: none; }
+.framealie.borte { flex: 0 0 auto; width: 100%; margin: 10px 0 0; border-radius: 14px; padding: 8px 14px; background: #ffe39a; color: #4d3200; font-weight: 600; line-height: 1.15; }
+.ophode p .fik { display: inline-block; width: 17px; height: 17px; margin: 0 5px 0 4px; vertical-align: -3px; }
+.byttes > span { display: block; } .byttes { margin-left: 12px; font-size: 17px; line-height: 1.2; align-self: center; } .opflere { margin: 14px 0 0; align-items: center; }
+.mealiemat b, .mealiemat span { display: block; } .mealiemat b { font-size: 24px; } .mealiemat .byttes { margin: 4px 0 0; }
+@media (max-width: 760px) {
+  .mtopp { width: 100%; } .framealie.borte { margin: 4px 0; }
+  .ark.oppskrift .byttes { width: 100%; margin: 6px 0 0; }
+}
+/* Smale telefoner: «Wednesday» skal ikke gå helt inntil retten */
+@media (max-width: 345px) { .rett .d { width: 90px; font-size: 15px; } }

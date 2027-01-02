@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 COUNTED = ("dinners", "dishes", "recipes", "remember", "messages", "countdowns", "places", "free", "shopping", "aisles", "schools", "red", "trips", "drivers", "plans")
 DRIVE = ("auto", "remind", "time", "lead", "phone", "places", "mode", "locate", "maps")
-DOMAINS = ("calendar", "todo", "weather", "avfall")
+DOMAINS = ("calendar", "todo", "weather", "avfall", "mealie")
 
 
 def board(b: Board) -> dict[str, Any]:
@@ -30,6 +30,7 @@ def board(b: Board) -> dict[str, Any]:
         "waste": {"looked_up": bool(b.waste["address"]), "own_plans": len(b.waste["plans"])},
         "mail": {"looked_up": bool(b.mail["code"]), "own_days": bool(b.mail["plan"])},
         "leaving": {**{k: b.drive.get(k) for k in DRIVE}, "light": bool(b.drive.get("light")), "speaker": bool(b.drive.get("speaker")), "located": len(b.drive.get("locate_who") or [])},
+        "mealie": {"on": b.from_mealie, "answers": bool(b.mealie["ok"]), "days": len(b.mealie["days"]), "recipes": len(b.mealie["recipes"])},
         "cook": {k: b.cook[k] for k in ("on", "lead")}, "remind": {k: b.remind[k] for k in ("on", "time")},
         "show": {k: b.show[k] for k in ("on", "after", "every", "night", "from", "to")}, "feed": bool(b.feed["on"]), "marks": b.marks, "setup_hidden": bool(b.guide["hidden"]),
     }

@@ -3,7 +3,7 @@
 window.STYRING = (function () {
   'use strict';
   var MASKIN = window.MASKIN;
-  var T, h, D = window.DRAKT || {}, modus = 'familien', fane = 'rom', rom = null, d = null, sett = '', feil = '', drar = null, vent = {}, kilde = 'bytt', aapnet = 0, foreslatt = null, pin = null, hentet = 0, sisteStart = 0, rotEl = null, lager = {}, nokkel = null, F = window.SENTRAL;
+  var T, h, D = window.DRAKT || {}, modus = 'familien', fane = 'rom', rom = null, d = null, sett = '', feil = '', drar = null, vent = {}, kilde = 'bytt', aapnet = 0, foreslatt = null, pin = null, hentet = 0, sisteStart = 0, rotEl = null, lager = {}, nokkel = null, F = window.SENTRAL, egen = null, vanlig = false, loggerInn = false;
   var IK = {
     bytt: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', rom: '<path d="M3 11l9-7 9 7v9H3zM12 4v16M3 13h18"/>', lys: '<path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM9.500 20.500h5"/>',
     varme: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>', musikk: '<path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>', dorer: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
@@ -162,6 +162,51 @@ window.STYRING = (function () {
     return ut;
   }
   function lykt(x, y, k, paa) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + (paa ? '<circle cx="0" cy="-104" r="74" fill="url(#gl)"/>' : '') + '<path d="M0 0V-88" stroke="#2f3a44" stroke-width="8" stroke-linecap="round"/><path d="M-14 -90h28l5 -28h-38z" fill="' + (paa ? '#fff3bf' : '#8b8798') + '"/><path d="M-22 -118h44l-14 -14h-16z" fill="#2f3a44"/></g>'; }
+  // Med eget dashbord vet ikke tavla noe om rommene. Da viser Velgeren seks tegninger som bare er pynt, og aldri status
+  var SEKS = [
+    '<path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM9.500 20.500h5"/>',
+    '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v8"/>',
+    '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+    '<path d="M5.500 11h13v9h-13zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2"/>',
+    '<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>',
+    '<path d="M3.500 7.500h11.500v9.500H3.500zM15 11l5.500-3v9L15 14"/>'
+  ];
+  function seks(f) { return SEKS.map(function (x, i) { return f(i); }).join(''); }
+  function symbol(i, x, y, s, f, w) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s / 24 + ')" fill="none" stroke="' + f + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + SEKS[i] + '</g>'; }
+  function egethus(x, y, B, H, th, m) {
+    var kol = B < H * 1.05 ? 2 : 3, kant = Math.max(4, Math.min(7, B / 50)), b = B * (kol === 3 ? .25 : .35), v = H * (kol === 3 ? .34 : .23), st = Math.min(b, v) * .7, hv = bland('#fffdf6', '#a9a7c4', m * .6), i,
+      o = tak(x, y, B, th, m) + '<rect x="' + x + '" y="' + (y + 6) + '" width="' + B + '" height="' + H + '" fill="' + bland('#2f6f73', '#1b3350', m * .6) + '"/>';
+    for (i = 1; i < B / 16; i += 1) { o += '<path d="M' + (x + i * 16) + ' ' + (y + 8) + 'v' + (H - 2) + '" stroke="#000" opacity=".1" stroke-width="2"/>'; }
+    return o + seks(function (j) {
+      var X = x + B * (kol === 3 ? .07 + .305 * (j % 3) : .1 + .45 * (j % 2)), Y = y + 6 + H * (kol === 3 ? .1 + .46 * Math.floor(j / 3) : .075 + .305 * Math.floor(j / 2));
+      return '<rect x="' + X + '" y="' + Y + '" width="' + b + '" height="' + v + '" rx="5" fill="#ffe08a" stroke="' + hv + '" stroke-width="' + kant + '"/>' + symbol(j, X + (b - st) / 2, Y + (v - st) / 2, st, '#24474a', 1.8);
+    });
+  }
+  function nettbrett(w) {
+    var C = ['#e39a12', '#d63b2f', '#8048b8', '#2b8a4b', '#1f6fb8', '#2f3e46'];
+    return '<svg class="netb" width="' + Math.round(w) + '" height="' + Math.round(w * 226 / 322) + '" viewBox="0 0 322 226" aria-hidden="true"><path d="M14 16C90 10 230 12 307 15c5 60 3 140 1 196-90 6-210 4-293 1C10 150 11 70 14 16z" fill="#fff" stroke="#2f3e46" stroke-width="7" stroke-linejoin="round"/>' + seks(function (i) {
+      var a = 33 + 89 * (i % 3), b = 32 + 88 * Math.floor(i / 3);
+      return '<path d="M' + a + ' ' + (b + 2) + 'c25-3 52-2 77 0 2 25 1 50 0 74-26 2-51 2-76 0-2-25-2-50-1-74z" fill="' + C[i] + '" fill-opacity=".14" stroke="' + C[i] + '" stroke-width="4.500" stroke-linejoin="round"/>' + symbol(i, a + 14, b + 14, 50, C[i], 2.4);
+    }) + '</svg>';
+  }
+  // Det gule feltet står nederst til høyre, aldri ved siden av det gule feltet til Familien
+  function ruter(kol) {
+    var C = ['#1f9d61', '#e4572e', '#8d4fc4', '#1f7ad6', '#e07b1a', '#ffc928'], rad = 6 / kol;
+    return '<span class="seksr" aria-hidden="true">' + seks(function (i) { return '<i style="left:' + i % kol * 100 / kol + '%;top:' + Math.floor(i / kol) * 100 / rad + '%;width:' + (100 / kol + .2) + '%;height:' + (100 / rad + .2) + '%;background:' + C[i] + '"><svg viewBox="0 0 24 24">' + symbol(i, 0, 0, 24, '#16130f', 1.7) + '</svg></i>'; }) + '</span>';
+  }
+  function maaneseks(s) {
+    var r = s < 220 ? 47 : 37, k = r * 1.08;
+    return '<svg width="' + Math.round(s) + '" height="' + Math.round(s) + '" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="198" fill="#1f2148"/><circle cx="200" cy="200" r="150" fill="none" stroke="#3b3f7c" stroke-width="3"/><circle cx="200" cy="200" r="64" fill="#ffe3a0"/><g fill="#efcb7c"><circle cx="182" cy="184" r="12"/><circle cx="218" cy="208" r="16"/><circle cx="190" cy="224" r="8"/></g>' + seks(function (i) {
+      var a = (i * 60 - 90) * Math.PI / 180, x = 200 + 150 * Math.cos(a), y = 200 + 150 * Math.sin(a);
+      return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="#2d3068" stroke="#ffe3a0" stroke-width="2.500"/>' + symbol(i, (x - k / 2).toFixed(1), (y - k / 2).toFixed(1), k, '#ffe3a0', s < 220 ? 2 : 1.7);
+    }) + '</svg>';
+  }
+  var STOPP = ['#d99a00', '#d6402c', '#8048b8', '#1c8a54', '#1f6fc9', '#12282d'];
+  function stopp(i, s, sted) { return '<span class="lst" style="' + sted + ';width:' + s + 'px;height:' + s + 'px;border-color:' + STOPP[i] + ';border-width:' + Math.max(3, Math.round(s * .08)) + 'px"><svg viewBox="0 0 24 24">' + symbol(i, 0, 0, 24, '#12282d', 1.9) + '</svg></span>'; }
+  function seksstopp(stor) {
+    var s = Math.round(Math.min(stor ? 64 : 50, (innerWidth - 88) / 7));
+    return '<div class="lvl lseks" aria-hidden="true" style="height:' + s + 'px"><s style="top:' + (s / 2 - 1) + 'px"></s>' + seks(function (i) { return stopp(i, s, 'top:0;left:' + i * 20 + '%;margin-left:-' + (i * s / 5).toFixed(1) + 'px'); }) + '</div>';
+  }
   function litehus() { var l = d ? d.rooms.filter(function (r) { return !r.out; }).slice(0, 4) : [], ut = []; while (l.length) { ut.push(l.splice(0, 2)); } return ut; }
 
   // ---------- Kjøleskapet ----------
@@ -175,6 +220,11 @@ window.STYRING = (function () {
       '<path d="M' + (x + 4) + ' ' + (y + 4) + 'h' + (b - 8) + 'V' + m + 'h-' + (b - 8) + 'z" fill="#fff"/><path d="M' + (x + 4) + ' ' + m + 'h' + (b - 8) + 'v' + (k / 2 - 9) + 'h-' + (b - 8) + 'z" fill="#e2e8e6"/><circle cx="' + (x + b / 2) + '" cy="' + (y + k * .73) + '" r="6" fill="none" stroke="#6b7b78" stroke-width="3.500"/>';
     for (i = 0; i < 5; i += 1) { o += '<rect x="' + w * .76 + '" y="' + (y + k - 10 - i * (k - 10) / 4) + '" width="' + w * .1 + '" height="9" rx="4.500" fill="' + (i < n ? '#f0a512' : '#d5dedb') + '"/>'; }
     return svg(w, H, o);
+  }
+  // Bredden på tegningen. Arket følger innholdet, og blir høyst 90 % så høyt som det er bredt
+  function arkbredde() {
+    var w = innerWidth, k = (w - 144) * .636, teller = nedtelling() === null ? 0 : 57, tekst = (w < 960 ? 180 : 238) + teller + (eget() && eget().name.length > 20 ? 36 : 0), H = Math.min(innerHeight - 222, k * .9 + teller);  // nedtellingen og lange navn trenger plass under tegningen
+    return M() ? { stor: Math.max(150, Math.min(w - 100, 300, (innerHeight - 470) * 1.42)), liten: w < 360 ? 84 : 118 } : { stor: Math.max(180, Math.min(k * .72, (H - tekst) * 1.42, 620)), liten: Math.min(230, (w - 144) * .364 - 40) };
   }
   var TEGNING = '<svg viewBox="0 0 240 150" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 138c40-6 80 4 120-1s80 3 112-1" stroke="#4c9b50" stroke-width="8"/><path d="M52 132V66l48-38 48 38v66" stroke="#c8372d" stroke-width="7"/><path d="M40 74l60-48 60 48" stroke="#33474d" stroke-width="7"/><path d="M86 132V98h26v34" stroke="#1f6fb8" stroke-width="6"/><circle cx="208" cy="32" r="14" stroke="#f0a512" stroke-width="7"/><path d="M208 58v8M182 34h-8M189 52l-6 6M227 52l6 6" stroke="#f0a512" stroke-width="6"/><g stroke="#33474d" stroke-width="5"><circle cx="172" cy="92" r="8"/><path d="M172 100v20M172 106l-12 8M172 106l12 8M172 120l-8 14M172 120l8 14"/><circle cx="204" cy="104" r="7"/><path d="M204 111v13M204 115l-9 6M204 115l9 6M204 124l-6 10M204 124l6 10"/></g></svg>';
 
@@ -240,8 +290,9 @@ window.STYRING = (function () {
   function lysPa() { return t(d.on ? antall(d.on) : 'Alle lys er av'); }
   function harNoe(n) { return d && d.rooms.some(function (r) { return r[n].length; }); }
   function faner() {
-    return '<div class="faner sfan" role="tablist">' + FANER.filter(function (f) { return !f[2] || harNoe(f[2]); }).map(function (f) { return '<button role="tab" aria-selected="' + (fane === f[0]) + '" class="' + (fane === f[0] ? 'paa' : '') + '"' + gjor('fane', f[0]) + '>' + (D.ikoner ? ik(f[0]) : '') + '<span class="fnavn">' + t(f[1]) + '</span></button>'; }).join('') + '<button class="byttk"' + gjor('velger') + '>' + ik('bytt') + '<span class="fnavn">' + t('Bytt') + '</span></button></div>';
+    return '<div class="faner sfan" role="tablist">' + FANER.filter(function (f) { return !f[2] || harNoe(f[2]); }).map(function (f) { return '<button role="tab" aria-selected="' + (fane === f[0]) + '" class="' + (fane === f[0] ? 'paa' : '') + '"' + gjor('fane', f[0]) + '>' + (D.ikoner ? ik(f[0]) : '') + '<span class="fnavn">' + t(f[1]) + '</span></button>'; }).join('') + byttKnapp() + '</div>';
   }
+  function byttKnapp() { return '<button class="byttk"' + gjor('velger') + '>' + ik('bytt') + '<span class="fnavn">' + t('Bytt') + '</span></button>'; }
 
   // ---------- de fem utseendene ----------
   var UT = {
@@ -249,9 +300,9 @@ window.STYRING = (function () {
       velger: function (v) {
         var w = innerWidth, H = innerHeight, m = M(), hoy = !m && H > w, g = m ? H - 304 : H - 208, B = himmel(w, H, g, m ? [w - 72, 116] : [w * .57, 120]), k = m ? Math.min(1, w / 390) : Math.min(1.500, w / 1024), stor = m ? [216 * k, Math.min(300, g - 178), 50] : [420 * k, Math.min(330 * k, g - 215), 82], liten = m ? [110 * k, Math.min(180, g - 230), 34] : [268 * k, Math.min(224 * k, g - 260), 60], f = v.v === 'familien' ? stor : liten, s = v.v === 'familien' ? liten : stor, o = B.s, x2;
         x2 = w - s[0] - (m ? 20 : w * .085);
-        if (!m) { o += gran(w * .03, g + 12, 1, B.m) + gran(w * .545, g + 6, 1.150, B.m) + gran(w * .59, g + 14, .85, B.m) + tre(w * .965, g + 8, 1.100, B); }
+        if (!m) { o += gran(w * .03, g + 12, 1, B.m) + (eget() && s === stor ? '' : gran(w * .545, g + 6, 1.150, B.m) + gran(w * .59, g + 14, .85, B.m)) + tre(w * .965, g + 8, 1.100, B); }
         o += familiehus(m ? 24 : w * .08, g + 10 - f[1], f[0], f[1], f[2], B.m);
-        o += snitt(x2, g + 4 - s[1], s[0], litehus(), (s[1] - 4) / Math.max(1, litehus().length), s[2], false, B.m);
+        o += eget() ? egethus(x2, g + 4 - s[1], s[0], s[1], s[2], B.m) : snitt(x2, g + 4 - s[1], s[0], litehus(), (s[1] - 4) / Math.max(1, litehus().length), s[2], false, B.m);
         return '<div class="hvelg" style="background:' + B.bakke + '">' + svg(w, H, o, 'bak') + kl('hkl') + '<div class="hkort">' + valg('familien', v, '', 'hk') + valg('styring', v, '', 'hk') + '</div></div>';
       },
       hus: function () {
@@ -283,16 +334,16 @@ window.STYRING = (function () {
         }
         o = '<svg width="' + w + '" height="' + H + '" viewBox="0 ' + topp0 + ' ' + b + ' ' + vh + '" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="hi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + n[0] + '"/><stop offset="1" stop-color="' + n[1] + '"/></linearGradient>' + GLO + '</defs><rect y="' + topp0 + '" width="' + b + '" height="400" fill="' + q[0] + '"/>' + o + '</svg>';
         var hoyre = r.heat.map(function (x) { return '<section class="lapp varm">' + varmerad(x) + '</section>'; }).concat(r.media.length ? ['<section class="lapp"><h2>' + t('Musikk') + '</h2>' + r.media.map(musikkrad).join('') + '</section>'] : []).concat(r.doors.length ? ['<section class="lapp dorl">' + r.doors.map(dorrad).join('') + '</section>'] : []).join('');
-        return '<div class="hill">' + o + '<div class="rtopp1' + (r.out ? ' lappen' : paa ? '' : ' morkt') + '"><button class="tilb" aria-label="' + t('Tilbake') + '"' + gjor('fane', 'rom') + '>' + ik('tilbake') + '</button><div><h1>' + E(navnPaa(r)) + '</h1><span>' + under(r).join(', ') + '</span></div></div></div><div class="lapper hl">' +
+        return '<div class="hill">' + o + '<div class="romtopp' + (r.out ? ' lappen' : paa ? '' : ' morkt') + '"><button class="tilb" aria-label="' + t('Tilbake') + '"' + gjor('fane', 'rom') + '>' + ik('tilbake') + '</button><div><h1>' + E(navnPaa(r)) + '</h1><span>' + under(r).join(', ') + '</span></div></div></div><div class="lapper hl">' +
           (r.lights.length ? '<section class="lapp bred"><div class="lh"><h2>' + t('Lys') + '</h2><button class="av2"' + gjor('rom_av', r.id) + '>' + t('Slå av alle') + '</button></div>' + r.lights.map(lysrad).join('') + '</section>' : '') + (hoyre ? '<div class="hkol">' + hoyre + '</div>' : '') + '</div>';
       },
       kort: function (navn, inn) { return '<section class="lapp samlet"><h2>' + navn + '</h2>' + inn + '</section>'; }
     },
     kjoleskapet: {
       velger: function (v) {
-        var m = M(), n = T.naa(), st = v.v === 'styring', s = T.st().show && d ? [d.on > 0, d.on ? snittPct() : 0] : [false, 0];
+        var m = M(), n = T.naa(), st = v.v === 'styring', a = arkbredde(), z = m ? 1 : Math.max(.92, a.stor / 403), s = T.st().show && d ? [d.on > 0, d.on ? snittPct() : 0] : [false, 0];
         return '<div class="kjol kvelg"><div class="frys">' + magnettall(klokke()) + '<div class="papir kdato"><b>' + t(T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()]) + '</b><span>' + t(v.hilsen) + '</span></div><i class="haandtak"></i></div><div class="dor"><i class="haandtak"></i>' +
-          valg('familien', v, mag('#d63b2f') + '<span class="kteg">' + TEGNING + '</span>', 'papir ' + (st ? 'gul ' : 'ark1 ') + 'kv') + valg('styring', v, mag('#1f6fb8') + '<span class="kbr">' + bryter(s[0], s[1], m ? (st ? 116 : 92) : st ? 176 : 132, m ? (st ? 142 : 112) : st ? 218 : 164) + '</span>', 'papir ' + (st ? 'ark1 ' : 'gul ') + 'kv') + '</div></div>';
+          valg('familien', v, mag('#d63b2f') + '<span class="kteg"' + (st || m ? '' : ' style="width:' + Math.round(Math.max(380, a.stor)) + 'px"') + '>' + TEGNING + '</span>', 'papir ' + (st ? 'gul ' : 'ark1 ') + 'kv') + valg('styring', v, mag('#1f6fb8') + '<span class="kbr">' + (eget() ? nettbrett(st ? a.stor : a.liten) : bryter(s[0], s[1], m ? (st ? 116 : 92) : st ? Math.round(176 * z) : 132, m ? (st ? 142 : 112) : st ? Math.round(218 * z) : 164)) + '</span>', 'papir ' + (st ? 'ark1 ' : 'gul ') + 'kv') + '</div></div>';
       },
       hus: function () {
         var n = d.rooms.length, kol = M() ? 2 : innerWidth < 961 ? 3 : 4, rader = Math.ceil(n / kol), plass = (innerHeight - (M() ? 200 : 250)) / rader - 50, H = Math.max(96, Math.min(190, plass)), w = Math.round(Math.min(120, H * .68 + 4));
@@ -310,8 +361,9 @@ window.STYRING = (function () {
     fargene: {
       velger: function (v) {
         var s = d ? d.rooms.filter(function (r) { return r.lights.length; }).slice(0, 5) : [];
-        return '<div class="fvelg">' + valg('familien', v, kl() + '<span class="fhoder">' + T.st().people.slice(0, M() ? 5 : 6).map(function (p) { return '<i style="background:' + E(p.color) + '"><svg viewBox="-10 -10 120 120">' + T.dyr(p) + '</svg></i>'; }).join('') + '</span>', 'fv') +
-          valg('styring', v, '<span class="fstr">' + s.map(function (r, i) { var f = PALETT[(i + 1) % 8]; return '<i style="background:' + bland(f, '#16130f', .72) + '"><u style="height:' + r.pct + '%;background:' + f + '"></u></i>'; }).join('') + '</span>', 'fv') + '</div>';
+        var folk = T.st().people.slice(0, M() ? 5 : 6), st = v.v === 'familien', hd = Math.max(20, Math.min(M() ? st ? 62 : 44 : st ? 112 : 70, Math.floor((M() ? innerWidth - 40 : innerWidth * (st ? 1.75 : 1) / 2.75 - 68) / folk.length) - (M() ? 8 : 12)));  // alle hodene på én rad
+        return '<div class="fvelg">' + valg('familien', v, kl() + '<span class="fhoder">' + folk.map(function (p) { return '<i style="width:' + hd + 'px;height:' + hd + 'px;background:' + E(p.color) + '"><svg viewBox="-10 -10 120 120">' + T.dyr(p) + '</svg></i>'; }).join('') + '</span>', 'fv') +
+          valg('styring', v, '<span class="fvinn">' + (eget() ? '<span class="fstr">' + ruter(3) + '</span>' : '<span class="fstr">' + s.map(function (r, i) { var f = PALETT[(i + 1) % 8]; return '<i style="background:' + bland(f, '#16130f', .72) + '"><u style="height:' + r.pct + '%;background:' + f + '"></u></i>'; }).join('') + '</span>'), 'fv', '</span>') + '</div>';
       },
       hus: function () {
         var kol = M() ? 2 : 4, rader = Math.ceil(d.rooms.length / kol);
@@ -330,7 +382,7 @@ window.STYRING = (function () {
     dognet: {
       velger: function (v) {
         var fam = v.v === 'familien', H = innerHeight, w = innerWidth, S = M() ? Math.min(w - 60, H * .37) : Math.min(560, w * .56, H - 200), L = M() ? Math.min(150, H * .19) : Math.min(270, w * .27);
-        return '<div class="dognetv">' + valg('familien', v, dogn(fam ? S : L + 20), 'dv') + valg('styring', v, maane(d && d.on ? snittPct() : 0, fam ? L : S * .86), 'dv') + '</div>';
+        return '<div class="dognetv">' + valg('familien', v, dogn(fam ? S : L + 20), 'dv') + valg('styring', v, eget() ? maaneseks(fam ? L : M() ? S * .95 : Math.min(600, w * .5, H * .56)) : maane(d && d.on ? snittPct() : 0, fam ? L : S * .86), 'dv') + '</div>';
       },
       hus: function () {
         var n = d.rooms.length, kol = M() ? 2 : 4, rader = Math.ceil(n / kol), s = Math.round(Math.max(112, Math.min(220, innerWidth / kol - 24, (innerHeight - (M() ? 150 : 180)) / rader - 60)));
@@ -350,7 +402,7 @@ window.STYRING = (function () {
         function X(k) { return Math.max(0, Math.min(100, (k - a) / (b - a) * 100)); }
         return '<div class="lvelg"><div class="topp">' + kl() + '<div class="fst"><b>' + t(v.hilsen) + '</b><span>' + t(T.stor(T.DAGER[n.getDay()]) + ' ' + n.getDate() + '. ' + T.MND[n.getMonth()]) + '</span></div></div>' +
           valg('familien', v, '', 'lv', '<div class="lvl"><s></s>' + l.slice(0, 3).map(function (e) { var q = X(kltall(e.start, i)), z = X(kltall(e.end, i)), eier = T.person(e.people[0]); return '<i class="lbar" style="left:' + q + '%;width:' + Math.max(1.500, z - q) + '%;background:' + E(eier && e.people.length === 1 ? eier.color : '#12282d') + '"></i>' + (e !== forst ? '' : '<span style="' + (q > 80 ? 'right:' + (100 - Math.max(z, q + 1.500)) + '%' : 'left:' + q + '%') + '">' + t(T.kl(e.start)) + '</span>'); }).join('') + '<u class="nal" style="left:' + X(nu) + '%"><em>' + t('nå') + '</em></u></div>') +
-          valg('styring', v, '', 'lv', '<div class="lvl"><s></s><i class="lbar" style="left:0;width:' + p + '%;background:var(--middag)"></i><b class="lkn" style="left:' + p + '%"></b></div>') + '</div>';
+          valg('styring', v, '', 'lv', eget() ? seksstopp(v.v === 'styring') : '<div class="lvl"><s></s><i class="lbar" style="left:0;width:' + p + '%;background:var(--middag)"></i><b class="lkn" style="left:' + p + '%"></b></div>') + '</div>';
       },
       hus: function () {
         return topp(false, kl(), lysPa(), inne(), altAv()) + '<div class="lin1' + (d.rooms.length > 8 ? ' tett1' : '') + '">' + RUT + d.rooms.map(function (r, i) { return linje(r.id, navnPaa(r), MASKIN.viktigst(r) ? t(MASKIN.kort(MASKIN.viktigst(r))) : r.lights.length ? t(r.on ? antall(r.on) : 'Av') : '', r.pct, PALETT[i % 8], E(gr(r.temp)), r.lights.length ? 'rom_nivaa' : '', gjor('rom', r.id)).replace('</span></button>', '</span>' + (MASKIN.viktigst(r) ? MASKIN.tegn(MASKIN.viktigst(r), M() ? 28 : 44) : '') + '</button>'); }).join('') + skala() + '</div>';
@@ -394,7 +446,7 @@ window.STYRING = (function () {
   function valg(hvem, v, foran, k, etter) {
     if (hvem === 'styring' && !har('styring')) { hvem = 'sentral'; }
     var stor = v.v === hvem, igjen = nedtelling(), teller = stor && igjen !== null;
-    return '<button class="' + k + ' ' + (stor ? 'stor1' : 'liten1x') + ' til-' + hvem + '"' + gjor('velg', hvem) + '>' + foran + '<span class="vtekst"><b>' + t(hvem === 'familien' ? 'Familien' : hvem === 'styring' ? 'Styring' : 'Hjemmesentral') + '</b><span>' + (hvem === 'familien' ? t(v.plan) : hvem === 'sentral' && laast() ? t('Krever PIN') : d ? lysPa() : t(feil || 'Lys, varme og musikk')) + '</span>' + (hvem !== 'familien' && inne() ? '<small>' + inne() + '</small>' : '') + '</span>' + (etter || '') +
+    return '<button class="' + k + ' ' + (stor ? 'stor1' : 'liten1x') + ' til-' + hvem + '"' + gjor('velg', hvem) + '>' + foran + '<span class="vtekst">' + (hvem === 'styring' && eget() ? '<b class="egetnavn">' + E(eget().name) + '</b><span>' + t('Styring') + '</span></span>' : '<b>' + t(hvem === 'familien' ? 'Familien' : hvem === 'styring' ? 'Styring' : 'Hjemmesentral') + '</b><span>' + (hvem === 'familien' ? t(v.plan) : hvem === 'sentral' && laast() ? t('Krever PIN') : d ? lysPa() : t(feil || 'Lys, varme og musikk')) + '</span>' + (hvem !== 'familien' && inne() ? '<small>' + inne() + '</small>' : '') + '</span>') + (etter || '') +
       (teller ? '<span class="vned"><em class="ned"><i style="-webkit-animation-duration:10s;animation-duration:10s;-webkit-animation-delay:-' + (10 - igjen) + 's;animation-delay:-' + (10 - igjen) + 's"></i></em><small class="igjen">' + t(nedtekst(igjen)) + '</small></span>' : '') + '</button>';
   }
   function nedtekst(n) { n = Math.max(1, Math.ceil(n)); return 'Åpner om ' + n + (n === 1 ? ' sekund' : ' sekunder'); }
@@ -404,15 +456,167 @@ window.STYRING = (function () {
   function velg(hvem) {
     if (hvem === 'sentral' && laast()) { apneSentral(); return; }
     if (hvem === 'sentral') { F.forfra(); }
-    modus = hvem; sist(hvem); rom = null; fane = 'rom'; sett = ''; if (hvem !== 'familien') { d = lager[kart()] || null; hentStyring(); } T.tegn(); }
+    modus = hvem; sist(hvem); rom = null; fane = 'rom'; sett = ''; vanlig = loggerInn = false; if (hvem !== 'familien') { d = lager[kart()] || null; hentStyring(); } T.tegn(); }
   function apneSentral() { pinArk('Åpne Hjemmesentral', function (n) { T.lukk(); nokkel = n; velg('sentral'); return Promise.resolve(); }); }
+
+  // ---------- familiens eget dashbord ----------
+  /* Et dashbord fra Home Assistant i en ramme. Navnet på rammen er det Home Assistant selv ser etter: uten det bytter dashbordet
+     adressen til hele tavla når noen går til en annen side, og neste gang skjermen lastes, er tavla borte. */
+  var RAMME = 'ha-main-window', MENY = 'dockedSidebar', SKJULT = '"always_hidden"';
+  function eget() { return har('styring') && T.st().control.dashboard || null; }
+  function skjult() { return !!eget() && kart() === 'styring' && !(modus === 'styring' && vanlig); }  // vår egen Styring vises ikke, og hentes ikke
+  function les(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function innlogget() { return !!(window.SKJERM && window.SKJERM.inne) || !!les('hassTokens'); }
+  // Appen gir bare innloggingen sin til det ytterste vinduet, så der kan ikke dashbordet vises i en ramme
+  function iAppen() { try { var w = window.top, m = w.webkit && w.webkit.messageHandlers; return window.SKJERM.inne && !!(w.externalApp || w.externalAppV2 || (m && m.getExternalAuth)); } catch (e) { return false; } }
+  function rort() { window.TAVLE.rort(); }
+  function lytt(r) {  // trykk i rammen når ikke ut til tavla. Siden i rammen byttes ved innlogging, så dette gjøres hver gang den er lastet
+    try { ['touchstart', 'touchmove', 'mousedown', 'wheel', 'keydown'].forEach(function (x) { r.contentWindow.document.addEventListener(x, rort, { capture: true, passive: true }); }); } catch (e) { /* en side fra et annet sted */ }
+    rort();
+  }
+  function lagRamme(b) {
+    var r = document.createElement('iframe');
+    r.name = RAMME; r.className = 'eramme'; r.title = b.name; r.setAttribute('allow', 'fullscreen; autoplay; microphone; camera');
+    r.addEventListener('load', function () { lytt(r); });
+    r.src = '/' + encodeURIComponent(b.id);
+    return r;
+  }
+  function egenSide(hva, b) {
+    var forGammel = Math.min(screen.width, screen.height) < 600 ? 'Enheten er for gammel' : 'Nettbrettet er for gammelt', x = {
+      app: ['Åpne ' + b.name, 'I appen til Home Assistant kan ikke dashbordet vises inne i tavla. Det åpnes i appen i stedet.', 'Tilbake til tavla: trykk på menyen øverst til venstre, og velg «Familien».', 'Åpne dashbordet', 'eget_app'],
+      inn: ['Logg inn for å se ' + b.name, 'Denne skjermen er koblet til med kode, og det gjelder bare tavla. Dashbordet fra Home Assistant trenger innlogging, én gang på denne skjermen.', 'Bruk helst en egen bruker som ikke er administrator. Alle som bruker skjermen, får samme tilgang som den som er logget inn.', 'Logg inn', 'eget_inn'],
+      advarsel: [forGammel, 'Dashbordet «' + b.name + '» vises av Home Assistant, som trenger en nyere nettleser enn den som er her.', 'Resten av tavla virker som før. Prøver dere likevel, kan det ta et halvt minutt.'],
+      gammel: [forGammel, 'Dashbordet «' + b.name + '» kom ikke opp. Det vises av Home Assistant, som trenger en nyere nettleser enn den som er her.', 'Resten av tavla virker som før.'],
+      borte: ['Dashbordet kom ikke opp', 'Home Assistant viste ikke «' + b.name + '». Vent litt, og prøv igjen.', '']
+    }[hva], feilet = !x[3];
+    return '<div class="side flate2 elogg"><div class="ekort"><h1>' + t(x[0]) + '</h1><p>' + t(x[1]) + '</p>' + (x[2] ? '<p class="eraad">' + t(x[2]) + '</p>' : '') + '<div class="rad">' + (feilet ? '' : knapp(x[3], x[4], undefined, 'sterk')) + knapp('Vis vanlig Styring', 'eget_vanlig', undefined, feilet ? 'sterk' : '') + (hva === 'advarsel' ? knapp('Prøv likevel', 'eget_likevel') : feilet ? knapp('Prøv igjen', 'eget_last') : '') + '</div></div></div>';
+  }
+  /* Kommer dashbordet opp? Gamle nettbrett kan hente siden til Home Assistant uten å klare å vise den, og da blir rammen stående tom.
+     Tavla ser derfor etter noe synlig i rammen, og sier fra når det ikke kommer. Sjekken på findLast er den Home Assistant selv bruker
+     for å skille ut eldre nettlesere. Den brukes bare til å velge ord, for mange eldre nettlesere virker fint. */
+  var FORGAMMEL = 'fo-forgammel', VENT = 60, vakt = 0;
+  function eldre() { return !('findLast' in Array.prototype); }
+  /* Mangler nettleseren noe av dette, starter ikke Home Assistant av seg selv. Den viser en advarsel med en knapp, og sjekken er dens egen.
+     Etter et trykk på knappen blir bare teksten stående, også de neste 30 dagene, så den teksten betyr ikke at noe er i gang. */
+  function utenStotte() { return typeof BigInt === 'undefined' || typeof document.createElement('dialog').showModal !== 'function'; }
+  function likevel(r) { try { return r.contentWindow.document.querySelector('#ha-launch-screen-info-box .ha-launch-screen-actions button'); } catch (e) { return null; } }
+  function harInnhold(rot) {
+    var ko = [rot], n = 0, x, p, i, l;
+    while (ko.length && n < 4000) {
+      x = ko.pop(); n += 1;
+      if (x.nodeType === 3) {
+        p = x.parentNode; p = p && p.host || p;
+        if (/\S/.test(x.nodeValue) && p && p.getBoundingClientRect && p.getBoundingClientRect().height > 0) { return true; }
+      } else if (/^(img|canvas|video|iframe|ha-card)$/i.test(x.nodeName) && x.getBoundingClientRect().height > 0) { return true;  // et dashbord kan være bare bilder
+      } else if (!/^(script|style|template|ha-sidebar)$/i.test(x.nodeName)) {
+        for (l = x.childNodes, i = l.length - 1; i >= 0; i -= 1) { ko.push(l[i]); }
+        if (x.shadowRoot) { for (l = x.shadowRoot.childNodes, i = l.length - 1; i >= 0; i -= 1) { ko.push(l[i]); } }
+      }
+    }
+    return false;
+  }
+  // «klar», «venter», «advarsel» når Home Assistant spør om den skal starte likevel, «taus» når siden er hentet uten at noe i den kjører, eller «lukket» når det er en side tavla ikke kan se inn i
+  function rammen(r) {
+    var dok, ha, start, info, i, igang = false;
+    try { dok = r.contentWindow.document; if (!dok || !dok.body) { return 'venter'; } } catch (e) { return 'lukket'; }
+    ha = dok.querySelector('home-assistant, ha-authorize'); start = dok.getElementById('ha-launch-screen'); info = dok.getElementById('ha-launch-screen-info-box');
+    if (!start && harInnhold(ha || dok.body)) { return 'klar'; }
+    if (start && likevel(r)) { return 'advarsel'; }
+    for (i = 0; info && i < info.children.length; i += 1) { if (info.children[i].nodeName !== 'P' || !utenStotte()) { igang = true; } }
+    return ha && !igang ? 'taus' : 'venter';
+  }
+  function dekk(m, hva) {
+    var g = m.e.querySelector('.edekk'), x; if (g) { g.parentNode.removeChild(g); }
+    m.e.classList[hva && hva !== 'laster' ? 'add' : 'remove']('esagt'); if (!hva) { return; }
+    x = h('div', { 'class': 'edekk' }); x.innerHTML = hva === 'laster' ? '<div class="side flate2 elogg"><div class="ekort"><p>' + t('Laster …') + '</p></div></div>' : egenSide(hva, m.b); m.e.firstChild.appendChild(x);
+  }
+  function sjekk(m) {
+    var s;
+    if (egen !== m || !m.e.parentNode) { clearInterval(vakt); return; }
+    s = rammen(m.r); m.n += 1;
+    if (s === 'lukket') { clearInterval(vakt); m.sagt = ''; dekk(m, null); return; }  // for eksempel innlogging hos en annen tjeneste. Den skal ikke dekkes til
+    if (s === 'klar') { clearInterval(vakt); m.sagt = ''; dekk(m, null); try { localStorage.removeItem(FORGAMMEL); } catch (e) { /* uten lagring */ } return; }
+    if (s === 'advarsel' && m.sagt !== s) { m.sagt = s; dekk(m, s); }
+    if (m.sagt || m.n < VENT) { return; }
+    m.sagt = s === 'taus' && eldre() ? 'gammel' : 'borte'; dekk(m, m.sagt);
+    if (m.sagt === 'gammel') { try { localStorage.setItem(FORGAMMEL, navigator.userAgent); } catch (e) { /* uten lagring */ } }  // neste gang slipper de å vente
+  }
+  function pass(m) {  // hver gang rammen har lastet en side, og når den er laget
+    if (egen !== m) { return; }
+    clearInterval(vakt); m.n = 0; if (!m.sagt && /venter|taus/.test(rammen(m.r))) { dekk(m, 'laster'); }
+    vakt = setInterval(function () { sjekk(m); }, 500); sjekk(m);
+  }
+  function provLikevel(m) {  // trykker på knappen til Home Assistant, og venter like lenge som ellers
+    var k = m && m.r && likevel(m.r); if (!k) { return false; }
+    k.click(); m.sagt = ''; dekk(m, 'laster'); pass(m); return true;
+  }
+  function tegnEget(rot, b) {
+    var hva = iAppen() ? 'app' : eldre() && les(FORGAMMEL) === navigator.userAgent && !(egen && egen.r && egen.e.parentNode === rot) ? 'gammel' : innlogget() || loggerInn ? 'ramme' : 'inn', n = [hva, b.id, b.name, T.drakt, window.FOSprak.lang].join('|'), e, i, m;
+    if (egen && egen.id === n && egen.e.parentNode === rot) {  // rammen blir stående. Flyttes den, lastes hele dashbordet på nytt
+      for (i = rot.childNodes.length - 1; i >= 0; i -= 1) { if (rot.childNodes[i] !== egen.e) { rot.removeChild(rot.childNodes[i]); } }
+      return;
+    }
+    rot.innerHTML = ''; e = h('div', { 'class': 'app sty eget' });
+    e.innerHTML = (hva === 'ramme' ? '<div class="erull"></div>' : egenSide(hva, b)) + '<div class="faner sfan efan"><b class="enavn">' + E(b.name) + '</b>' + (hva === 'ramme' || hva === 'inn' ? '<button class="elast"' + gjor('eget_last') + '>' + t('Last på nytt') + '</button>' : '') + byttKnapp() + '</div>';
+    m = egen = { id: n, e: e, b: b, r: hva === 'ramme' ? lagRamme(b) : null, n: 0, sagt: '' };
+    if (m.r) { e.firstChild.appendChild(m.r); m.r.addEventListener('load', function () { pass(m); }); }
+    rot.appendChild(e); if (m.r) { pass(m); }
+  }
+  function egetTrykk(do_) {
+    if (do_ === 'eget_likevel') { if (provLikevel(egen)) { return true; } do_ = 'eget_last'; }
+    if (do_ === 'eget_last') { egen = null; try { localStorage.removeItem(FORGAMMEL); } catch (e) { /* uten lagring */ } } else if (do_ === 'eget_inn') { loggerInn = true; } else if (do_ === 'eget_vanlig') { vanlig = true; d = lager.styring || null; hentStyring(); } else if (do_ === 'eget_app') {
+      window.top.history.pushState(null, '', '/' + encodeURIComponent(eget().id)); window.top.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); return true;
+    } else { return false; }
+    sett = ''; T.tegn(); return true;
+  }
+  // Trykker noen seg til Familietavla i menyen til Home Assistant, går tavla dit selv i stedet for å vise seg inni seg selv
+  function iRing() { try { return !!egen && !!egen.r && egen.e.parentNode === rotEl && egen.r.contentWindow.location.pathname === '/familietavla'; } catch (e) { return false; } }
+  /* Menyen til Home Assistant. Valget ligger i nettleseren, og gjelder hele Home Assistant der. Det som sto fra før, tas vare på */
+  function menySkjult() { return les('fo-meny') !== null && les(MENY) === SKJULT; }
+  function meny(skjul) {
+    var for_ = les('fo-meny'), ny, ha;
+    if (skjul === undefined || skjul === menySkjult()) { return menySkjult(); }
+    try {
+      if (skjul) { localStorage.setItem('fo-meny', les(MENY) || ''); localStorage.setItem(MENY, SKJULT); } else { if (for_) { localStorage.setItem(MENY, for_); } else { localStorage.removeItem(MENY); } localStorage.removeItem('fo-meny'); }
+    } catch (e) { return menySkjult(); }
+    try { ny = JSON.parse(les(MENY) || '"docked"'); ha = window.top.document.querySelector('home-assistant'); if (ha) { ha.dispatchEvent(new window.top.CustomEvent('hass-dock-sidebar', { detail: { dock: ny } })); } } catch (e) { /* gjelder fra neste gang siden lastes */ }
+    return menySkjult();
+  }
+  // Et dashbord uten noe fra huset: det samme bildet til den delte Velgeren. Der vises bare venstre kant over teksten på brede skjermer, og det øverste på smale
+  function egetBilde(bred) {
+    var e = h('div', { 'class': 'app sty egetb' }), w = innerWidth, H = innerHeight, B = bred ? w * .273 : w, sone = H / 3, V = bred ? H * .677 : (sone - Math.min(24, sone * .13)) * w / Math.min(w * .37, sone * .8), d0 = T.drakt, o, q, x, y, b, hh, s;
+    if (d0 === 'huset') {
+      b = B * (bred ? .74 : .7); hh = Math.min(V * .56, b * 1.45); q = himmel(w, H, V * .9, [B * .2, V * .1]); x = (B - b) / 2; y = V * .9 - hh;
+      o = svg(w, H, q.s + egethus(x, y, b, hh, Math.min(70, V * .13), q.m));
+    } else if (d0 === 'kjoleskapet') {
+      b = B * .86; o = '<div class="kjol edor"><div class="papir ark1 eark" style="left:' + B * .07 + 'px;top:' + (V - b * .94) / 2 + 'px;width:' + b + 'px;height:' + b * .94 + 'px">' + mag('#1f6fb8') + nettbrett(b * .86) + '</div></div>';
+    } else if (d0 === 'fargene') {
+      o = '<div class="eboks" style="width:' + B + 'px;height:' + V + 'px">' + ruter(2) + '</div>';
+    } else if (d0 === 'dognet') {
+      s = Math.min(B * .88, V * .8); o = '<div class="eboks dhus" style="width:' + w + 'px;height:' + H + 'px"></div><div class="eboks" style="left:' + (B - s) / 2 + 'px;top:' + (V - s) / 2 + 'px">' + maaneseks(s) + '</div>';
+    } else {
+      s = Math.round(Math.min(B * .3, V * .115)); o = '<div class="eboks elin" style="width:' + w + 'px;height:' + H + 'px"><u style="left:' + (B / 2 - 1) + 'px;height:' + V + 'px"></u>' + seks(function (i) { return stopp(i, s, 'left:' + (B - s) / 2 + 'px;top:' + (V * (.1 + .16 * i) - s / 2).toFixed(1) + 'px'); }) + '</div>';
+    }
+    e.innerHTML = o; return e;
+  }
+  /* Navnet på dashbordet skriver familien selv. Skriften krymper til det går på én linje, og så på to. Først når den er liten, deles et ord */
+  function passNavn(rot) {
+    [].forEach.call(rot.querySelectorAll('.egetnavn'), function (e) {
+      var s0, s; e.style.fontSize = ''; e.style.overflowWrap = e.style.wordWrap = 'normal'; s0 = s = parseFloat(getComputedStyle(e).fontSize);
+      while (s > 20 && (e.scrollWidth > e.clientWidth + 1 || Math.round(e.offsetHeight / (s * 1.08)) > (s > s0 * .7 ? 1 : 2))) { s = Math.max(20, s * .95); e.style.fontSize = s + 'px'; }
+      e.style.overflowWrap = e.style.wordWrap = '';
+    });
+  }
 
   // ---------- tegn ----------
   function tegn(rot) {
     if (drar || F.opptatt()) { return; }
+    if (skjult()) { d = null; }
+    if (modus === 'styring' && !vanlig && eget()) { rotEl = rot; rom = null; sett = ''; tegnEget(rot, eget()); return; }
+    egen = null;
     if (modus === 'sentral' || (modus === 'velger' && delt())) {
       rotEl = rot; rom = null; if (rot.firstChild && (!rot.firstChild.classList || !rot.firstChild.classList.contains('sen'))) { rot.innerHTML = ''; }
-      if (modus === 'sentral') { F.tegn(rot, feil); } else { F.velger(rot, forslag(), valgene(), nedtelling(), T.forside, d && !laast() ? styringBilde : null); }
+      if (modus === 'sentral') { F.tegn(rot, feil); } else { F.velger(rot, forslag(), valgene(), nedtelling(), T.forside, eget() ? egetBilde : d && !laast() ? styringBilde : null); passNavn(rot); }
       return;
     }
     var gammel = rot.querySelector('.side'), rull = gammel ? gammel.scrollTop : 0, her = modus + fane + rom, e, r = romAv(rom), inn;
@@ -421,7 +625,7 @@ window.STYRING = (function () {
     if (modus === 'velger') { inn = UT[T.drakt].velger(forslag()); } else {
       inn = '<div class="side ' + { huset: 'huset', kjoleskapet: 'kjol', fargene: '', dognet: 'dhus', linja: '' }[T.drakt] + ' s-' + (d ? r ? 'ettrom' : fane === 'rom' ? 'hus' : 'samlet1 flate2' : 'venter') + '"' + (r && T.drakt === 'huset' ? ' style="background:' + bland(D.bakke(T.naa())[2], '#14213a', natt()[2] * .62) + '"' : '') + '>' + (!d ? '<p class="sventer">' + t(feil || 'Laster …') + '</p>' : !d.rooms.length ? '<p class="sventer">' + t('Fant ingen rom. Legg lysene i områder i Home Assistant, så kommer de hit.') + '</p>' : r ? UT[T.drakt].rom(medMaskiner(r)) : fane === 'rom' ? UT[T.drakt].hus() : samling()) + '</div>' + faner();
     }
-    e = h('div', { 'class': 'app sty' + (modus === 'velger' ? ' velger' : '') }); e.innerHTML = inn; rot.appendChild(e);
+    e = h('div', { 'class': 'app sty' + (modus === 'velger' ? ' velger' : '') }); e.innerHTML = inn; rot.appendChild(e); passNavn(e);
     if (sett === her && (gammel = e.querySelector('.side'))) { gammel.scrollTop = rull; }
     sett = her;
   }
@@ -447,7 +651,7 @@ window.STYRING = (function () {
     if (fra && fra !== kart()) { lager[fra] = j; return; }
     var ny = hold(j), likt = kjerne(ny) === kjerne(d); if (likt && ny.power && d.power && ny.power.now !== d.power.now) { F.strom(ny.power.now); }
     d = lager[kart()] = ny; feil = ''; if (!likt && aktiv() && !drar && !T.arkOppe()) { T.tegn(); } }
-  function hentStyring() { hentet = Date.now(); if (modus === 'sentral' && laast()) { visVelger('ro'); return; } var fra = kart(); T.call(fra, null, fra === 'sentral' ? nokkel : null).then(function (j) { ta(j, fra); }, function (e) { if (e.kode === 'sentral_pin') { nokkel = null; if (modus === 'sentral') { visVelger('ro'); } return; } var ny = e.name === 'TypeError' ? 'Får ikke kontakt med Home Assistant. Prøver igjen.' : e.message; if (ny !== feil) { feil = ny; if (!d && aktiv()) { T.tegn(); } else if (aktiv()) { T.si(ny, true); } } }); }
+  function hentStyring() { hentet = Date.now(); if (skjult()) { d = null; return; } if (modus === 'sentral' && laast()) { visVelger('ro'); return; } var fra = kart(); T.call(fra, null, fra === 'sentral' ? nokkel : null).then(function (j) { ta(j, fra); }, function (e) { if (e.kode === 'sentral_pin') { nokkel = null; if (modus === 'sentral') { visVelger('ro'); } return; } var ny = e.name === 'TypeError' ? 'Får ikke kontakt med Home Assistant. Prøver igjen.' : e.message; if (ny !== feil) { feil = ny; if (!d && aktiv()) { T.tegn(); } else if (aktiv()) { T.si(ny, true); } } }); }
   function endre(id, ny) { var x = finn(id), k; if (!x) { return; } for (k in ny) { x[k] = ny[k]; } vent[id] = { til: Date.now() + 4000, ny: ny }; d.rooms.forEach(regn); d.on = d.rooms.reduce(function (a, r) { return a + r.on; }, 0); }
   function send(do_, id, v, voksen) {
     var sti = modus === 'sentral' ? 'sentral' : 'styring';
@@ -459,7 +663,7 @@ window.STYRING = (function () {
   }
 
   function utfor(do_, id, v) {
-    if (F.utfor(do_, id)) { return; }
+    if (F.utfor(do_, id) || egetTrykk(do_)) { return; }
     var x = id && d && finn(id), r = d && romAv(id);
     if (do_ === 'fane') { fane = id; rom = null; sett = ''; T.tegn(); return; }
     if (do_ === 'rom') { rom = id; sett = ''; T.tegn(); return; }
@@ -566,6 +770,7 @@ window.STYRING = (function () {
       if (n - hentet > 30000) { hentStyring(); }
       return;
     }
+    if (iRing()) { velg('familien'); return; }
     if ((modus === 'styring' || modus === 'sentral') && n - hentet > 3000 && !drar && !F.opptatt()) { hentStyring(); }
     if (st.control.back && !T.mobil() && !T.arkOppe() && T.fane() !== 'foreldre' && !window.TURER.aktiv() && !window.OPPSKRIFT.aktiv() && !window.PLAN.aktiv() && n - T.sist() > st.control.back * 60000) { visVelger('ro'); }
   }
@@ -573,7 +778,7 @@ window.STYRING = (function () {
   return {
     start: function (t0) {
       T = t0; h = T.h;
-      F.start({ E: E, t: t, gjor: gjor, gr: gr, navnPaa: navnPaa, uteNavn: uteNavn, antall: antall, lysTekst: lysTekst, finn: function (id) { return finn(id) || {}; }, GJOR: GJOR, DOR: DOR, endre: endre, send: send, laast: laast, kart: kart, nedtekst: nedtekst, d: function () { return d; }, nokkel: function () { return nokkel; }, vises: function () { return modus === 'sentral' && aktiv(); } }, T);
+      F.start({ eget: eget, E: E, t: t, gjor: gjor, gr: gr, navnPaa: navnPaa, uteNavn: uteNavn, antall: antall, lysTekst: lysTekst, finn: function (id) { return finn(id) || {}; }, GJOR: GJOR, DOR: DOR, endre: endre, send: send, laast: laast, kart: kart, nedtekst: nedtekst, d: function () { return d; }, nokkel: function () { return nokkel; }, vises: function () { return modus === 'sentral' && aktiv(); } }, T);
       ['touchstart', 'mousedown'].forEach(function (x) { document.addEventListener(x, ned, { passive: false }); });
       ['touchmove', 'mousemove'].forEach(function (x) { document.addEventListener(x, flyttes, { passive: false }); });
       ['touchend', 'mouseup'].forEach(function (x) { document.addEventListener(x, opp); });
@@ -581,7 +786,7 @@ window.STYRING = (function () {
       document.addEventListener('click', klikk); document.addEventListener('keydown', klikk);
       setInterval(tikk, 250);
     },
-    aktiv: aktiv, tegn: tegn,
+    aktiv: aktiv, tegn: tegn, meny: meny,
     knapp: function () { return paa() ? h('button', { 'class': 'byttk', onclick: function () { visVelger('bytt'); } }, [(function () { var s = h('span'); s.innerHTML = ik('bytt'); return s.firstChild; })(), h('span', { 'class': 'fnavn', text: 'Bytt' })]) : null; },
     skjerm: function (v) { try { if (v !== undefined) { localStorage.setItem('fo-sentral', v ? 'paa' : 'av'); } } catch (e) { /* privat vindu */ } return !skjermAv(); },
     familien: function () { nokkel = null; if (modus !== 'familien') { modus = 'familien'; sist('familien'); } },

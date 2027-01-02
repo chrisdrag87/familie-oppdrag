@@ -62,25 +62,32 @@ window.OPPSKRIFT = (function () {
     T.visArk(function () {
       var r = rett(id);
       if (!r || !r.recipe) { return T.bakgrunn([h('p', { text: 'Fant ikke oppskriften.' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: T.lukk, text: 'Lukk' })])]); }
-      var o = hentet(id, T.tegn), info = [r.recipe.minutes ? tid(r.recipe.minutes) : null].filter(Boolean), m = dag && T.st().dinners[dag], b;
+      var o = hentet(id, T.tegn), info = [r.recipe.minutes ? tid(r.recipe.minutes) : null].filter(Boolean), m = dag && T.st().dinners[dag], fra = !!r.mealie, laast = fra || !!(m && m.mealie), b;
       var ark = T.bakgrunn([
         h('div', { 'class': 'optopp' }, [r.recipe.photo ? foto(id, r.recipe.photo) : null, h('div', { 'class': 'ophode' }, [
-          dag ? h('p', { 'class': 'svak' }, [h('span', { text: 'Middag ' + T.DAGER[T.fraIso(dag).getDay()] + ' kl. ' + T.middagTid(dag) }), m && m.cook ? h('span', { text: ', ' + m.cook + ' lager' }) : null, ' ', h('button', { 'class': 'lenke', onclick: function () { T.tidArk(dag); }, text: 'Endre tiden' })]) : null, h('h2', { 'class': 'stor', raa: r.name }),
-          h('p', { 'class': 'svak' }, info.concat(o && o.url ? [info.length ? ', fra ' : 'Fra ', h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer', raa: o.site })] : [])), antall(r, id)])]),
+          dag ? h('p', { 'class': 'svak' }, [h('span', { text: 'Middag ' + T.DAGER[T.fraIso(dag).getDay()] + ' kl. ' + T.middagTid(dag) }), m && m.cook ? h('span', { text: ', ' + m.cook + ' lager' }) : null, ' ', h('button', { 'class': 'lenke', onclick: function () { T.tidArk(dag); }, text: 'Endre tiden' }), fra && m && !m.cook ? h('button', { 'class': 'lenke', onclick: function () { T.tidArk(dag); }, text: 'Hvem lager?' }) : null]) : null, h('h2', { 'class': 'stor', raa: r.name }),
+          h('p', { 'class': 'svak' }, info.concat(o && o.url ? [info.length ? ', fra ' : 'Fra ', h('a', { href: o.url, target: '_blank', rel: 'noopener noreferrer', raa: o.site })] : []).concat(fra ? [info.length ? ', ' : '', T.fikon('middag'), h('span', { text: 'Fra Mealie' })] : [])), antall(r, id)])]),
+        fra ? flere(m, id, dag) : null,
         dag ? null : naar(r, valg), !o ? h('p', { 'class': 'svak', text: 'Laster …' }) : h('div', { 'class': 'opdel' }, [
           h('div', { 'class': 'oping' }, [h('h2', { text: 'Ingredienser' })].concat(grupper(o.lines, function (x, i) {
             return h('button', { 'class': 'opvare' + (haket[i] ? ' gjort' : ''), role: 'checkbox', 'aria-checked': String(!!haket[i]), onclick: function () { haket[i] = !haket[i]; T.tegn(); } }, [h('i', { 'class': 'hake', 'aria-hidden': 'true' }), h('span', { raa: tall(x.text) })]);
           }))),
           h('div', { 'class': 'opsteg' }, [h('h2', { text: 'Slik gjør dere' })].concat(o.steps.length ? [o.portions && o.want !== o.portions && o.steps.some(function (s) { return /\d\s*(g|kg|dl|l|ml|ss|ts|spsk|tsk|tbsp|tsp|cups?)\b/i.test(s.text); }) ? h('p', { 'class': 'svak', text: 'Mengdene i teksten under gjelder ' + o.portions + ' porsjoner.' }) : null].concat(nummer(o.steps)) :
-            [h('p', { 'class': 'svak', text: 'Siden ga ikke fra seg framgangsmåten. Trykk på lenken for å lese den der.' })]))]),
+            [h('p', { 'class': 'svak', text: fra ? 'Oppskriften har ingen framgangsmåte i Mealie.' : 'Siden ga ikke fra seg framgangsmåten. Trykk på lenken for å lese den der.' })]))]),
         h('div', { 'class': 'rad fast' }, [o && o.steps.length ? h('button', { 'class': 'knapp' + (dag ? ' sterk' : ''), disabled: !fersk(id), onclick: function () { start(id); }, text: 'Lag maten' }) : null,
           r.items.length ? h('button', { 'class': 'knapp', disabled: !!endrer, onclick: function () { T.gjor('shop/add', { items: r.items, 'for': r.name, fill: true }, function (j) { return j.added ? j.added + (j.added === 1 ? ' vare' : ' varer') + ' lagt på handlelista.' : 'Alt står på handlelista fra før.'; }); }, text: 'Legg varene på lista' }) : null,
-          dag ? h('button', { 'class': 'knapp', onclick: function () { T.byttMiddag(dag); }, text: 'Bytt middag' }) : h('button', { 'class': 'knapp', onclick: function () { T.endreRett(r); }, text: 'Endre' }),
-          dag && m ? h('button', { 'class': 'knapp', onclick: function () { T.fjernMiddag(dag); }, text: 'Ta bort fra ' + dagen(dag) }) : null,
-          h('button', { 'class': 'knapp', onclick: function () { T.lukk(); if (valg && valg.ny && !valg.lagret) { T.si('Ikke lagt på noen dag. Retten ligger under Rettene våre.'); } }, text: 'Lukk' })])]);
+          laast ? null : dag ? h('button', { 'class': 'knapp', onclick: function () { T.byttMiddag(dag); }, text: 'Bytt middag' }) : h('button', { 'class': 'knapp', onclick: function () { T.endreRett(r); }, text: 'Endre' }),
+          dag && m && !laast ? h('button', { 'class': 'knapp', onclick: function () { T.fjernMiddag(dag); }, text: 'Ta bort fra ' + dagen(dag) }) : null,
+          h('button', { 'class': 'knapp', onclick: function () { T.lukk(); if (valg && valg.ny && !valg.lagret) { T.si('Ikke lagt på noen dag. Retten ligger under Rettene våre.'); } }, text: 'Lukk' }), laast ? T.byttesDer(m) : null])]);
       b = ark.querySelector('.ark'); b.className += ' oppskrift';
       return ark;
     });
+  }
+  // Flere middager samme dag i Mealie: bytt mellom oppskriftene. De som bare er tekst, står etter
+  function flere(m, id, dag) {
+    var l = (m && m.parts) || [], med = l.filter(function (x) { var r = rett(x.dish); return r && r.recipe; }), uten = l.filter(function (x) { return med.indexOf(x) < 0; });
+    return !l.length ? null : h('div', { 'class': 'valg opflere' }, (med.length > 1 ? med : []).map(function (x) { return h('button', { 'class': x.dish === id ? 'paa' : '', 'aria-pressed': String(x.dish === id), onclick: function () { vis(x.dish, dag); } }, [h('span', { raa: x.name })]); })
+      .concat(uten.length ? [h('span', { 'class': 'svak' }, [h('span', { text: 'I tillegg:' }), ' ', h('span', { raa: uten.map(function (x) { return x.name + (x.note ? ' (' + x.note + ')' : ''); }).join(', ') })])] : []));
   }
   function dagen(dag) { var d = Math.round((T.fraIso(dag) - T.fraIso(T.iso(T.naa()))) / 864e5); return d === 0 ? 'i dag' : d === 1 ? 'i morgen' : T.DAGER[T.fraIso(dag).getDay()]; }
   // Uten dag: velg én eller flere dager, og trykk på knappen. Ingenting legges inn før det. Retten huskes uansett
@@ -88,7 +95,8 @@ window.OPPSKRIFT = (function () {
     var i, d = [], st = T.st(), nye, bort, bytter, tekst;
     for (i = 0; i < 8; i += 1) { d.push(T.iso(T.pluss(T.naa(), i))); }
     function ligger(dag) { var m = st.dinners[dag]; return !!m && m.dish === r.id; }
-    function vil(dag) { return valg.dager[dag] === undefined ? ligger(dag) : valg.dager[dag]; }
+    function laast(dag) { return !!(st.dinners[dag] && st.dinners[dag].mealie); }
+    function vil(dag) { return laast(dag) || valg.dager[dag] === undefined ? ligger(dag) : valg.dager[dag]; }
     nye = d.filter(function (x) { return vil(x) && !ligger(x); }); bort = d.filter(function (x) { return !vil(x) && ligger(x); }); bytter = nye.filter(function (x) { return st.dinners[x]; });
     tekst = nye.length && bort.length ? 'Lagre dagene' : nye.length === 1 ? 'Legg den til ' + dagen(nye[0]) : nye.length ? 'Legg den til på ' + nye.length + ' dager' : bort.length === 1 ? 'Ta bort fra ' + dagen(bort[0]) : 'Ta bort fra ' + bort.length + ' dager';
     function lagre() {
@@ -100,9 +108,9 @@ window.OPPSKRIFT = (function () {
     }
     return h('div', { 'class': 'opnaar' }, [h('h2', { text: 'Når skal dere ha den?' }), h('div', { 'class': 'valg' }, d.map(function (dag, nr) {
       var m = st.dinners[dag], paa = vil(dag);
-      return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { valg.dager[dag] = !paa; T.tegn(); synlig(); } },
+      return h('button', { 'class': paa ? 'paa' : '', disabled: laast(dag), 'aria-pressed': String(paa), onclick: function () { valg.dager[dag] = !paa; T.tegn(); synlig(); } },
         [h('span', { text: nr === 0 ? 'I dag' : nr === 1 ? 'I morgen' : T.stor(T.DAGER[T.fraIso(dag).getDay()]) }), ligger(dag) ? h('small', { text: 'Lagt inn' }) : m ? h('small', { raa: m.name }) : null]);
-    })), nye.length || bort.length ? h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: tekst }), bytter.length ? h('span', { 'class': 'svak', text: 'Det dere hadde fra før, byttes ut.' }) : null])
+    })), d.some(laast) ? h('p', { 'class': 'svak', text: 'De grå dagene har middag fra Mealie.' }) : null, nye.length || bort.length ? h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp sterk', onclick: lagre, text: tekst }), bytter.length ? h('span', { 'class': 'svak', text: 'Det dere hadde fra før, byttes ut.' }) : null])
       : h('p', { 'class': 'svak', text: d.some(ligger) ? 'Trykk på en dag for å legge den til eller ta den bort.' : 'Trykk på en eller flere dager. Retten ligger også under Rettene våre.' })]);
   }
   // På en telefon kan knappen som lagrer, havne bak knappene nederst. Da blas det akkurat så langt at den vises

@@ -2,6 +2,56 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.8
+
+Two new things: Controls can show your own Home Assistant dashboard, and the dinners can come from Mealie. Both are off until you turn them on. Thank you, Philippe, for asking for Mealie!
+
+### New: your own dashboard in Controls
+
+- **Choose it** under **Parents → Controls → What should Controls show?** and pick one of your Home Assistant dashboards. The Home centre is not changed. [How it works](docs/en/OWN-DASHBOARD.md)
+- **The chooser** has new drawings in all five looks, with the name of your dashboard.
+- **Screens connected with a code** sign in to Home Assistant once. Use a separate user without administrator rights.
+- **The board's PIN does not apply inside your dashboard.** Anyone using the screen can do what the signed-in user can do, including unlocking doors.
+- **Old tablets:** if the browser is too old for Home Assistant, the board says so at once and offers the standard Controls or **Try anyway**. Otherwise it says so after 30 seconds. Your own dashboard does not work on an iPad with iOS 12.
+- **In the Home Assistant app** the dashboard opens in the app.
+- You can hide the Home Assistant menu on a screen.
+- If the dashboard is deleted, the standard Controls are shown and Parents is told.
+
+### New: dinners from Mealie
+
+- The dinner tab, the front page and the recipe window show the plan from [Mealie](https://mealie.io/), with picture, portions, ingredients and steps. The items can be put on the shopping list.
+- The board only reads, and never changes the plan in Mealie. Dinners from there are changed in Mealie. Who is cooking and when to eat are set on the board.
+- **Days without dinner in Mealie you choose yourselves**, with **Get a recipe** and **Our dishes** as before. If the day later gets a dinner in Mealie, that one is shown, and the window tells you what you had chosen. Your choice is not deleted.
+- If Mealie does not answer, the last fetched plan is shown with a notice, also after a restart.
+- Needs Mealie 3.2.0 or newer and the Mealie integration. Only meals of the type dinner are included, and changes can take a couple of minutes. [How it works](docs/en/MEALIE.md)
+- If you turn Mealie off, only your own dinners are used. Nothing is deleted.
+
+### Fixed
+
+- **Family photos** show up faster: Home Assistant now resizes each photo only once. The photo note on The fridge shows the drawing or the previous photo until the next one is ready, and the photo changes every five minutes.
+- **Old iPads (iOS 12):** the photo note on The fridge could stay blank, and so could the color fields in the chooser in The colours. A photo taken with the camera could also get lost, because the page was redrawn or Parents locked itself in the meantime. Both are fixed. The photo note and photos from the camera are confirmed on a real iPad.
+- **Photos, plans and photos of tasks:** the board waits while you choose or send, for at most five minutes at a time, and tells you when something goes wrong.
+- **Dinner drawings:** chicken, sausages, burgers, steak and ribs got the drawing of meatballs. Only meatballs and the like do now; the rest get the neutral cover.
+- **Change dinner:** the line "You need this" with "Add all to the list" ended up in the top left corner, behind the window.
+- **Old files after an update:** a bookmark or home screen shortcut with an old version number in the address kept loading old files, when you had chosen another look than The house.
+- **Dinner on phones:** a long dish name ran into the name of the person cooking.
+- **The menu:** the number next to Shopping list dropped to a line of its own on screens around 1180 points wide.
+- **The chooser:** the children's heads in Colours stay on one row, "now" in The line has room above it, and "Home centre" no longer hides behind the phone on very narrow screens.
+- **The weather on The fridge:** with no rain or snow on the way, the temperature stood alone on the note. Now the weather is written below it, for example "Cloudy". On phones the note is as tall as the date, and no wider than its content. On the narrowest phones "Weekly plans" no longer covers the clock.
+- **The fridge:** the chooser no longer leaves a large empty sheet on big screens.
+- **The recipe on narrow phones:** the button for more portions ended up outside the screen at 320 points.
+
+### When you update
+
+- Restart Home Assistant, and reload the page on your phones and tablets.
+- Nothing changes unless you turn on one of the new things.
+
+### Tried, and not tried
+
+Dinners and recipes from Mealie and the standard Controls have been tried on a real iPad with iOS 12.
+
+**Not tried yet:** your own dashboard on a newer iPad or in the Home Assistant app. Please tell us how it goes.
+
 ## 0.8.7
 
 The adults get tasks from the house and a history, after school can be chosen for each day, and taps on an iPad land where they should. The three new features and two of the fixes were made by [Erik Barsøe (hillmar)](https://github.com/hillmar). Thank you!

@@ -19,6 +19,7 @@ FOLDER = "familietavla"
 KINDS = (".jpg", ".jpeg", ".png", ".webp")
 MAX_FILES, MAX_UPLOAD, MAX_READ = 1000, 3_000_000, 40_000_000
 SIZES = {"vis": 1920, "liten": 300, "rett": 1000, "plan": 2200}
+MAX_STORE = 200_000_000  # plassen de ferdig krympede bildene får bruke
 
 
 def _ident(name: str) -> str:
@@ -41,11 +42,83 @@ def files(root: str) -> dict[str, str]:
     return out
 
 
-def read(path: str, size: str) -> bytes | None:
-    if os.path.getsize(path) > MAX_READ:
+def _stored(path: str, size: str, info: os.stat_result) -> str:
+    """Navnet i lageret: hvilken fil, hvilken størrelse, og når den sist ble endret."""
+    return f"{_ident(path)}-{size}-{_ident(f'{info.st_mtime_ns}:{info.st_size}:{SIZES[size]}')}.jpg"
+
+
+def read(path: str, size: str, store: str | None = None) -> bytes | None:
+    """Bildet krympet. Med et lager krympes det bare første gang, og etter at filen er endret."""
+    try:
+        info = os.stat(path)
+        if info.st_size > MAX_READ:
+            return None
+        ready = os.path.join(store, _stored(path, size, info)) if store else ""
+        if ready:
+            try:
+                with open(ready, "rb") as f:
+                    small = f.read()
+                if small:  # en tom fil etter strømbrudd lages på nytt
+                    os.utime(ready)  # brukt nå, så den ryddes bort sist
+                    return small
+            except OSError:
+                pass
+        with open(path, "rb") as f:
+            small = shrink(f.read(), size)
+    except OSError:  # slettet etter at listen ble laget
         return None
-    with open(path, "rb") as f:
-        return shrink(f.read(), size)
+    if small and ready:
+        _keep(ready, small)
+    return small
+
+
+def _keep(ready: str, small: bytes) -> None:
+    new = f"{ready}.{secrets.token_hex(4)}.ny"
+    try:
+        os.makedirs(os.path.dirname(ready), exist_ok=True)
+        with open(new, "wb") as f:
+            f.write(small)
+        os.replace(new, ready)
+    except OSError:  # full disk eller skrivebeskyttet: bildet vises likevel
+        try:
+            os.remove(new)
+        except OSError:
+            pass
+
+
+def tidy(store: str, found: dict[str, str]) -> None:
+    """Tar bort det som ikke lenger hører til et bilde, og det som er brukt for lenge siden når det blir for mye."""
+    try:
+        names = os.listdir(store)
+    except OSError:
+        return
+    current = set()
+    for path in found.values():
+        try:
+            info = os.stat(path)
+        except OSError:
+            continue
+        current.update(_stored(path, size, info) for size in ("vis", "liten"))
+    kept = []
+    for name in names:
+        file = os.path.join(store, name)
+        try:
+            if name in current:
+                info = os.stat(file)
+                kept.append((info.st_mtime, info.st_size, file))
+            else:
+                os.remove(file)
+        except OSError:
+            pass
+    total = sum(size for _, size, _ in kept)
+    for _, size, file in sorted(kept):
+        if total <= MAX_STORE:
+            break
+        try:
+            os.remove(file)
+            total -= size
+        except OSError:
+            pass
 
 
 def shrink(raw: bytes, size: str) -> bytes | None:

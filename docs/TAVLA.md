@@ -91,6 +91,8 @@ Vil dere ha varsel på telefonen også, slå på **Foreldre → Husk og beskjede
 
 Røde dager, julaften, nyttårsaften, morsdag, farsdag og andre merkedager kommer i kalenderen av seg selv. Merkedagene kan slås av under **Foreldre → Ferie og fri**.
 
+Planlegger dere middagene i Mealie, kan tavla vise dem ved siden av deres egne. Se [Middager fra Mealie](MEALIE.md).
+
 ### Oppskrifter
 
 ![Oppskriften på en middag, og ett steg om gangen i stor skrift](img/tavla-oppskrift.png)

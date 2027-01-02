@@ -41,7 +41,49 @@ window.SKJERM = (function () {
     }
     ny();
   }
+  // ---------- filer og bilder ----------
+  // Mens noen velger eller sender et bilde, skal siden verken låses eller gå tilbake til I dag. Barnesiden ligger i en ramme, og sier fra til tavla utenfor
+  var holdTil = 0, sender = false, felt = {};
+  function hold(ms, arbeid) {
+    holdTil = ms ? Date.now() + ms : 0; sender = !!(ms && arbeid);
+    try { if (window.parent !== window && window.parent.SKJERM && window.parent.SKJERM.hold) { window.parent.SKJERM.hold(ms, arbeid); } } catch (e) { /* en side fra et annet sted */ }
+  }
+  // Gamle nettlesere sier ikke fra når noen angrer i kameraet. Et trykk på siden betyr at det er lukket
+  ['touchstart', 'mousedown', 'keydown'].forEach(function (n) { document.addEventListener(n, function () { if (holdTil && !sender) { hold(0); } }, true); });
+  // Ett felt for hver id, utenfor det som tegnes på nytt. Byttes feltet ut mens kameraet er åpent, får gammel Safari aldri «change»
+  function filfelt(id, valg, valgt) {
+    var f = felt[id];
+    if (!f) {
+      f = felt[id] = document.createElement('input'); f.type = 'file'; f.id = id; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      f.addEventListener('click', function () { f.value = ''; hold(300000); });  // tømmes her, så det samme bildet kan velges to ganger
+      f.addEventListener('cancel', function () { hold(15000); });  // litt til, så tavla rekker å se at noen er her
+      f.addEventListener('change', function () { var l = [].slice.call(f.files); f.blur(); hold(15000); if (l.length) { f.valgt(l); } });
+      document.body.appendChild(f);
+    }
+    Object.keys(valg).forEach(function (k) { f.setAttribute(k, valg[k]); });
+    f.valgt = valgt;
+    return f;
+  }
+  // Gjør bildet mindre før det sendes. Svarer alltid, med null når bildet ikke lar seg åpne eller nettbrettet mangler minne
+  function krymp(fil, maks, kvalitet, ferdig, tak) {
+    var img = new Image(), url = '', svart = false, vakt = setTimeout(function () { svar(null); }, 60000);
+    function svar(d) { if (svart) { return; } svart = true; clearTimeout(vakt); if (url) { URL.revokeObjectURL(url); } ferdig(d); }
+    img.onerror = function () { svar(null); };
+    img.onload = function () {
+      var d = null;
+      try {
+        var k = Math.min(1, maks / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        d = c.toDataURL('image/jpeg', kvalitet); if (tak && d.length > tak) { d = c.toDataURL('image/jpeg', .6); }
+        c.width = c.height = 0;  // gamle iPader har lite minne til lerret
+      } catch (e) { d = null; }
+      svar(d && d.indexOf('data:image/jpeg') === 0 ? d : null);
+    };
+    try { url = URL.createObjectURL(fil); img.src = url; } catch (e) { svar(null); }
+  }
   return {
+    filfelt: filfelt, krymp: krymp, hold: hold, opptatt: function () { return Date.now() < holdTil; },
     // Inne i Home Assistant følger innloggingen med. Ellers brukes adressene for skjermer, som krever nøkkelen til skjermen
     api: '/api/familie_oppdrag/' + (ha ? '' : 'skjerm/'),
     hent: function (url, opt) {

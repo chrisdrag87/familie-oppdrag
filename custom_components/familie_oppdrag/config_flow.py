@@ -18,7 +18,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    AUTO, CONF_LANGUAGE, CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_CHILDREN, CONF_DEVICE, CONF_DINNER_TIME, CONF_FREE, CONF_GUARD, CONF_KIND, CONF_NAME, CONF_NOTIFY,
+    AUTO, CONF_LANGUAGE, CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_CHILD, CONF_CHILD_NOTIFY, CONF_CHILDREN, CONF_DEVICE, CONF_DINNER_TIME, CONF_FREE, CONF_GUARD, CONF_KIND, CONF_MEALIE, CONF_NAME, CONF_NOTIFY,
     CONF_OWN, CONF_PARENTS, CONF_PRIVATE, CONF_REVERSE, CONF_SCREEN_TIME, CONF_SHOPPING, CONF_STOP, CONF_WAKE, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, FIRST_CHILD, KIND_INTEGRATIONS, KINDS,
     MONEY_NUMBERS, MONEY_SWITCHES, NINTENDO, OTHER, STOP_DOMAINS, SUBENTRY_CHILD, SUBENTRY_SCREEN, TIME_NUMBERS, TIME_SWITCHES,
 )
@@ -26,6 +26,7 @@ from .control import device_complete, device_entities, suggested_device
 from .engine import DEFAULT_SETTINGS, EngineError
 from .language import NORWEGIAN, available, start_amounts
 from .manager import _services
+from .mealie import DOMAIN as MEALIE
 
 DOCS = "https://github.com/chrisdrag87/familie-oppdrag/blob/main/docs/"
 KIND_OPTIONS = [SelectOptionDict(value=k, label={"Mobil eller nettbrett": "Mobil eller nettbrett / Phone or tablet", "Annet": "Annet / Other"}.get(v, v)) for k, v in KINDS.items()]
@@ -127,7 +128,7 @@ class FamilieOppdragOptionsFlow(OptionsFlow):
         }))
 
     async def async_step_tavla(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        empty = {CONF_CALENDARS: [], CONF_PRIVATE: [], CONF_WASTE: [], CONF_WASTE_SENSORS: [], CONF_WEATHER: None, CONF_SHOPPING: None}
+        empty = {CONF_CALENDARS: [], CONF_PRIVATE: [], CONF_WASTE: [], CONF_WASTE_SENSORS: [], CONF_WEATHER: None, CONF_SHOPPING: None, CONF_MEALIE: None}
         if user_input is not None:
             return self.async_create_entry(data={**self.config_entry.options, **empty, **user_input})
         cur = self.config_entry.options
@@ -135,13 +136,22 @@ class FamilieOppdragOptionsFlow(OptionsFlow):
         def pick(key: str, domain: str | list[str], multiple: bool = False) -> dict[Any, Any]:
             return {vol.Optional(key, description={"suggested_value": cur.get(key)}): EntitySelector(EntitySelectorConfig(domain=domain, multiple=multiple))}
 
+        meals = self._mealie()
+        source = {vol.Optional(CONF_MEALIE, description={"suggested_value": cur.get(CONF_MEALIE) if any(x["value"] == cur.get(CONF_MEALIE) for x in meals) else None}):
+                  SelectSelector(SelectSelectorConfig(options=meals, mode=SelectSelectorMode.DROPDOWN))} if meals else {}
         return self.async_show_form(step_id="tavla", data_schema=vol.Schema({
             vol.Required(CONF_BOARD, default=cur.get(CONF_BOARD, False)): BooleanSelector(),
             **pick(CONF_CALENDARS, "calendar", True), **pick(CONF_PRIVATE, "calendar", True), **pick(CONF_WASTE, "calendar", True),
             **pick(CONF_WASTE_SENSORS, ["sensor", "date", "datetime", "input_datetime"], True),
             **pick(CONF_WEATHER, "weather"), **pick(CONF_SHOPPING, "todo"),
-            vol.Required(CONF_DINNER_TIME, default=cur.get(CONF_DINNER_TIME, "17:00:00")): TimeSelector(),
+            vol.Required(CONF_DINNER_TIME, default=cur.get(CONF_DINNER_TIME, "17:00:00")): TimeSelector(), **source,
         }))
+
+    def _mealie(self) -> list[SelectOptionDict]:
+        """Oppsettene i Mealie-integrasjonen. Heter flere det samme, får de med adressen."""
+        found = self.hass.config_entries.async_entries(MEALIE, include_ignore=False)
+        titles = [e.title for e in found]
+        return [SelectOptionDict(value=e.entry_id, label=e.title if titles.count(e.title) == 1 else f"{e.title} ({e.data.get('host')})") for e in found]
 
     async def async_step_adressen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Koble til en skjerm: adressen som tekst og QR-kode, og koden skjermen viser. Bare administratorer kommer hit."""

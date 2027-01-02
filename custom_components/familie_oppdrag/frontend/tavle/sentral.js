@@ -282,9 +282,10 @@ window.SENTRAL = (function () {
   function velger(rot, v, valg, igjen, familie, styring) {
     var f = flate(), Q = DEL[T.drakt], bh = f.bred ? Math.round(f.h * .323) : 0, n = valg.length, o = '', kl = T.klokka(T.naa()).split(':'), skjult = S.laast(), q = d(), strek = '', lag = [], mini = [];
     function tekst(hv) {
-      var l = hv === 'familien' ? [t(v.plan), v.husk ? t(v.husk) : ''] : hv === 'styring' ? [t('Lys, varme og musikk'), t('for hele familien')] : skjult ? [t('Krever PIN'), ''] : q ? [lysPaa(q.on), aapne().length ? t('Åpent') + ': ' + E(aapne().length > 1 ? String(aapne().length) : fullt(aapne()[0])) : ulaste().length ? t('Noe er ulåst') : q.temp !== null ? t(S.gr(q.temp) + ' inne') : ''] : [t('Laster …'), ''];
-      return '<b>' + t(NAVN[hv]) + '</b><span class="el">' + l[0] + '</span><span class="el">' + l[1] + '</span>' + (igjen !== null && v.v === hv ? '<em class="ned"><i style="-webkit-transform:none;transform:none;width:' + (10 - igjen) * 10 + '%"></i></em><small class="igjen">' + t(S.nedtekst(igjen)) + '</small>' : '');
+      var l = hv === 'familien' ? [t(v.plan), v.husk ? t(v.husk) : ''] : hv === 'styring' ? S.eget() ? [t('Styring'), ''] : [t('Lys, varme og musikk'), t('for hele familien')] : skjult ? [t('Krever PIN'), ''] : q ? [lysPaa(q.on), aapne().length ? t('Åpent') + ': ' + E(aapne().length > 1 ? String(aapne().length) : fullt(aapne()[0])) : ulaste().length ? t('Noe er ulåst') : q.temp !== null ? t(S.gr(q.temp) + ' inne') : ''] : [t('Laster …'), ''];
+      return '<b' + (hv === 'styring' && S.eget() ? ' class="egetnavn">' + E(S.eget().name) : '>' + t(NAVN[hv])) + '</b><span class="el">' + l[0] + '</span><span class="el">' + l[1] + '</span>' + (igjen !== null && v.v === hv ? '<em class="ned"><i style="-webkit-transform:none;transform:none;width:' + (10 - igjen) * 10 + '%"></i></em><small class="igjen">' + t(S.nedtekst(igjen)) + '</small>' : '');
     }
+    function navn(hv) { return hv === 'styring' && S.eget() ? E(S.eget().name) + ', ' + t('Styring') : t(NAVN[hv]); }
     function farger(hv) { return hv === 'sentral' ? 'background:#1d4863;color:#fff' : hv === 'styring' ? 'background:#2e5a52;color:#fff;font-family:' + Q[0] : 'background:' + Q[1] + ';color:' + Q[2] + ';font-family:' + Q[0]; }
     valg.forEach(function (hv, i) {
       var W = f.w, H = f.h, a, b, K, bunn, bx = 0, by = 0;
@@ -297,12 +298,12 @@ window.SENTRAL = (function () {
       } else {
         // Smal skjerm: et rent felt til hver, med hele dashbordet som en liten telefon ved siden av navnet
         var y0 = Math.round(i * H / n), sone = Math.round((i + 1) * H / n) - y0, mw = Math.round(Math.min(W * .37, sone * .8)), mx = W - mw - 22, my = y0 + Math.min(24, Math.round(sone * .13));
-        o += '<div role="button" tabindex="0" class="del band til-' + hv + '" style="top:' + y0 + 'px;height:' + sone + 'px;' + farger(hv) + '"' + g('velg', hv) + ' aria-label="' + t(NAVN[hv]) + '"><span class="bunn" style="right:' + (mw + 36) + 'px">' + tekst(hv) + '</span></div>';
+        o += '<div role="button" tabindex="0" class="del band til-' + hv + '" style="top:' + y0 + 'px;height:' + sone + 'px;' + farger(hv) + '"' + g('velg', hv) + ' aria-label="' + navn(hv) + '"><span class="bunn" style="right:' + (mw + 36) + 'px">' + tekst(hv) + '</span></div>';
         mini.push({ hv: hv, x: mx, y: my, w: mw, h: y0 + sone - my }); return;
       }
       var pk = klipp(f, K[0], K[1], K[2], K[3]);
       if (hv !== 'sentral') { lag.push({ hv: hv, x: bx, y: by, klipp: klipp(f, K[0], K[1], K[2], K[3], f.s) }); }
-      o += '<div role="button" tabindex="0" class="del til-' + hv + '" style="-webkit-clip-path:' + pk + ';clip-path:' + pk + '"' + g('velg', hv) + ' aria-label="' + t(NAVN[hv]) + '"><span class="bilde">' + (hv === 'sentral' ? '<span class="bak">' + (q && !skjult && S.kart() === 'sentral' ? '<span class="hjemb">' + hjem(f, true) + '</span>' : '<span class="ringp" style="left:' + (f.bred ? f.w / 2 - 216 : f.w / 2 - 150) + 'px;top:22px">' + (f.bred ? ring(null) : '') + '</span>') + '</span>' : '') + '</span><span class="bunn" style="' + bunn + ';' + farger(hv) + '">' + tekst(hv) + '</span></div>';
+      o += '<div role="button" tabindex="0" class="del til-' + hv + '" style="-webkit-clip-path:' + pk + ';clip-path:' + pk + '"' + g('velg', hv) + ' aria-label="' + navn(hv) + '"><span class="bilde">' + (hv === 'sentral' ? '<span class="bak">' + (q && !skjult && S.kart() === 'sentral' ? '<span class="hjemb">' + hjem(f, true) + '</span>' : '<span class="ringp" style="left:' + (f.bred ? f.w / 2 - 216 : f.w / 2 - 150) + 'px;top:22px">' + (f.bred ? ring(null) : '') + '</span>') + '</span>' : '') + '</span><span class="bunn" style="' + bunn + ';' + farger(hv) + '">' + tekst(hv) + '</span></div>';
     });
     o += '<svg class="strek" width="' + f.w + '" height="' + f.h + '">' + strek + '</svg>';
     if (n === 2 && f.bred) {  // klokka i midten: timene i stilen til den ene, minuttene i stilen til den andre
@@ -321,7 +322,7 @@ window.SENTRAL = (function () {
       var lager = x.hv === 'familien' ? familie : x.hv === 'styring' ? styring : null, el = document.createElement('div'), inni = document.createElement('div'), k = x.w * f.s / innerWidth, hoy = Math.max(innerHeight, Math.round(innerWidth * 1.75));
       el.className = 'lomme'; el.style.left = x.x * f.s + 'px'; el.style.top = x.y * f.s + 'px'; el.style.width = x.w * f.s + 'px'; el.style.height = x.h * f.s + 'px';
       inni.style.width = innerWidth + 'px'; inni.style.height = hoy + 'px'; inni.style.webkitTransform = inni.style.transform = 'scale(' + k + ')';
-      if (lager) { inni.className = 'ekte'; inni.appendChild(lager()); } else if (x.hv === 'sentral') { inni.innerHTML = ramme({ bred: f.bred, w: f.w, h: hoy / f.s, s: f.s }, '<div class="bak"></div>' + (q && !skjult ? hjem({ bred: f.bred, w: f.w, h: hoy / f.s, s: f.s }, true) : '')); }
+      if (lager) { inni.className = 'ekte'; inni.appendChild(lager(f.bred)); } else if (x.hv === 'sentral') { inni.innerHTML = ramme({ bred: f.bred, w: f.w, h: hoy / f.s, s: f.s }, '<div class="bak"></div>' + (q && !skjult ? hjem({ bred: f.bred, w: f.w, h: hoy / f.s, s: f.s }, true) : '')); }
       pynt(inni); el.appendChild(inni); rot.appendChild(el);
     });
     // Ekte utgaver av de andre sidene, i et eget lag bak. Der gjelder stilen til familien, ikke den til Hjemmesentral
@@ -329,7 +330,7 @@ window.SENTRAL = (function () {
       var lager = x.hv === 'familien' ? familie : styring, el, inni; if (!lager) { return; }
       el = document.createElement('div'); el.className = 'ekte'; el.style.webkitClipPath = el.style.clipPath = x.klipp;
       inni = document.createElement('div'); inni.style.left = x.x * f.s + 'px'; inni.style.top = x.y * f.s + 'px'; inni.style.width = innerWidth + 'px'; inni.style.height = innerHeight + 'px';
-      inni.appendChild(lager()); pynt(inni);
+      inni.appendChild(lager(f.bred)); pynt(inni);
       if (x.x) {  // bildet begynner litt inn på feltet. Den ytterste kanten strekkes ut, så det ikke blir en tom stripe
         var kant = document.createElement('div'), kopi = inni.cloneNode(true), b = Math.ceil(100 * f.s);
         kant.style.left = x.x * f.s - b + 'px'; kant.style.top = '0'; kant.style.width = b + 1 + 'px'; kant.style.height = '100%';

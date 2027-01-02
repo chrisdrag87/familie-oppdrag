@@ -612,15 +612,18 @@ def central_gate(handler) -> None:
         raise engine.EngineError("sentral_pin", "Tast PIN-koden for å åpne Hjemmesentral.")
 
 
+DASHBOARDS = [] if "--uten-dashbord" in sys.argv else [{"id": "hjem", "name": "Huset vårt", "admin": False}, {"id": "lovelace", "name": W("Oversikt"), "admin": False}, {"id": "strom", "name": "Strøm", "admin": True}]
+
+
 def control_settings() -> dict:
-    return {**BOARD.control, "fahrenheit": False, "areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "all": [{"id": x["id"], "name": x["name"]} for x in THINGS if x["domain"] == "switch" and x["area"] == a["id"]]} for a in AREAS]}
+    return {**BOARD.control, "dashboards": DASHBOARDS, "ready": True, "fahrenheit": False, "areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "all": [{"id": x["id"], "name": x["name"]} for x in THINGS if x["domain"] == "switch" and x["area"] == a["id"]]} for a in AREAS]}
 
 
 PARENT_BOARD = {
     "styring": lambda b: control_act(b, True) and None,
     "sentral": lambda b: control_act(b, steps=central.plan(central_rooms(), b, True)) and None, "central": central_save, "skjerm/ny": lambda b: PAIRING.approve(BOARD.tablets, b.get("kode"), b.get("navn"), now().date().isoformat()) and None,
     "skjerm/slett": lambda b: setattr(BOARD, "tablets", [t for t in BOARD.tablets if t["id"] != b["id"]]), "adult/settings": lambda b: setattr(BOARD, "adult", adults.settings(BOARD.adult, b, BOARD.people)), "central/find": lambda b: central_find(),
-    "control": lambda b: setattr(BOARD, "control", rooms.settings(BOARD.control, b, [a["id"] for a in AREAS], [x["id"] for x in THINGS if x["domain"] == "switch"])),
+    "control": lambda b: setattr(BOARD, "control", rooms.settings(BOARD.control, b, [a["id"] for a in AREAS], [x["id"] for x in THINGS if x["domain"] == "switch"], DASHBOARDS)),
     "stop/search": lambda b: [{"id": f"demo{n}", "name": f"{b['text'].title()} {x}".strip(), "place": W("Demobyen"), "modes": [m]} for n, (x, m) in enumerate((("", "buss"), (W("skole"), "buss"), (W("stasjon"), "tog")))],
     "stop/routes": lambda b: transport.routes(TRIPS(NOW)), "stop": lambda b: BOARD.save_stop(b, "entur") and None, "stop/delete": lambda b: BOARD.delete_stop(b["id"]),
     "mail/code": lambda b: mail_set(country=SET["country"], code=mail.read_code(SET["country"], b.get("code"))), "mail/plan": lambda b: mail_set(plan=mail.read_plan(b.get("weeks"), now().date())), "mail/off": lambda b: mail_set(),
@@ -713,7 +716,7 @@ def board_state(week: str | None = None, **extra) -> dict:
             "mail": {"days": mail_days(monday, 14), "today": t.hour < mail.UNTIL and t.date().isoformat() in mail_days(t.date(), 1) and "post" not in BOARD.done.get(t.date().isoformat(), [])}, "travel": {k: {"name": x["name"], **{m: x[m] for m in places.MODES if m in x}} for k, x in BOARD.places.items()}, "places_on": BOARD.drive["places"], "travel_mode": BOARD.drive["mode"], "waste": pickups(monday, 14), "pickup": pickups(t.date(), 2), "bins_out": "dunker" in BOARD.done.get((t.date() + timedelta(days=1)).isoformat(), []), "stops": [{**{k: s[k] for k in ("id", "name", "walk")}, "credit": transport.CREDIT["entur"], "ready": True, "departures": transport.upcoming(s, TRIPS(NOW), t)} for s in BOARD.stops],
             "house_all": [{**{k: r[k] for k in ("id", "name", "kind")}, "ready": r.get("ready")} for r in BOARD.house if r["kind"] not in house.OWN],
             "house": [{"id": r["id"], "name": r["name"], "kind": r["kind"]} for r in BOARD.house if r.get("ready") and not r.get("adults") and r["kind"] not in house.OWN],
-            "waiting": len(waiting()), **BOARD.view(t), **BOARD.shop_view(BOARD.shopping), **extra}
+            "waiting": len(waiting()), **BOARD.view(t), "control": {**BOARD.view(t)["control"], "dashboard": rooms.dashboard(BOARD.control, DASHBOARDS, True)}, **BOARD.shop_view(BOARD.shopping), **extra}
 
 
 INDEX = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Familie-oppdrag</title>
@@ -772,6 +775,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in pages:
             page = pages[path]()
             self.reply(page.replace("SETT", json.dumps({**SET, "look": BOARD.look(True), "dark": DARK})) if isinstance(page, str) else page, kind="text/html")
+        elif path in {f"/{x['id']}" for x in DASHBOARDS}:
+            self.reply(demo_board.dashboard(next(x["name"] for x in DASHBOARDS if path == f"/{x['id']}")), kind="text/html")
         elif path == "/panel.js":
             self.reply((ROOT / "frontend/panel.js").read_bytes(), kind="text/javascript")
         elif path.endswith("/skjerm.js"):

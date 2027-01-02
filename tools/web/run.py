@@ -6,7 +6,7 @@ import zoneinfo
 
 zoneinfo.reset_tzpath(to=["/demo/tz"])
 sys.path.insert(0, "/demo/tools")
-sys.argv = ["demo.py", *json.loads(START_VALG)]  # noqa: F821 - settes av index.html
+sys.argv = ["demo.py", "--uten-dashbord", *json.loads(START_VALG)]  # noqa: F821 - settes av index.html
 import demo  # noqa: E402
 
 demo.BOARD.theme = "huset"

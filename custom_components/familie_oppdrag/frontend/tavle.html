@@ -9,8 +9,10 @@
 <script>
 // Utseendet velges under Foreldre. ?drakt= låser én skjerm til et bestemt utseende.
 (function () {
-  var d = (/[?&]drakt=([a-z]+)/.exec(location.search) || [])[1], v = (/[?&](v=[\w.]+)/.exec(location.search) || [])[1] || (window.VERSJON && 'v=' + window.VERSJON), w = function (t) { document.write(t); };
+  var d = (/[?&]drakt=([a-z]+)/.exec(location.search) || [])[1], v = window.VERSJON ? 'v=' + window.VERSJON : (/[?&](v=[\w.]+)/.exec(location.search) || [])[1], w = function (t) { document.write(t); };
   v = window.UTGAVE = v ? '?' + v : '';
+  // På /tavla vet siden selv hvilken versjon den er. Et gammelt v= i et bokmerke ville hentet gamle filer, og tas bort
+  if (window.VERSJON && /[?&]v=/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])v=[^&]*(&|$)/g, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) { /* gammel nettleser */ } }
   if (['huset', 'kjoleskapet', 'fargene', 'dognet', 'linja'].indexOf(d) < 0) { d = 'huset'; }
   document.documentElement.className = 'd-' + d;
   w('<link rel="stylesheet" href="tavle/tema-' + d + '.css' + v + '"><link rel="stylesheet" href="tavle/felles.css' + v + '">');

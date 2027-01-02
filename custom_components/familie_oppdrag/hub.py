@@ -20,7 +20,7 @@ import aiohttp
 from homeassistant.components.calendar import CalendarEntityFeature
 from homeassistant.components.calendar.const import DATA_COMPONENT as CALENDARS
 from homeassistant.components.http.auth import async_sign_path
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -29,10 +29,10 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import adults, central, cook, doubles, feed, forecast, groceries, history, house, mail, pictures, places, recipes, rooms, school, stay, tablets, transport, trips, waste
+from . import adults, central, cook, doubles, feed, forecast, groceries, history, house, mail, mealie, pictures, places, recipes, rooms, school, stay, tablets, transport, trips, waste
 from .board import MAX_PAGES, Board, clean, notes_of, read_event, who
 from .const import (
-    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
+    CONF_ADULTS, CONF_BOARD, CONF_CALENDARS, CONF_DINNER_TIME, CONF_MEALIE, CONF_PRIVATE, CONF_SHOPPING, CONF_WASTE, CONF_WASTE_SENSORS, CONF_WEATHER, DOMAIN, HISTORY_DIR, STORAGE_BOARD,
 )
 from .engine import EngineError
 from .language import start_amounts
@@ -69,12 +69,17 @@ class Hub:
         self._running: dict[str, asyncio.Task] = {}
         self._waste_next = 0.0
         self._mail_next = 0.0
+        self._mealie_next = 0.0
+        self._mealie_read: dict[str, tuple[float, str]] = {}  # oppskrift: når den skal leses igjen, og hvordan den så ut i planen
+        self._mealie_saved = 0.0
         self._found: dict[str, dict[str, Any]] = {}  # adresser fra søket, med hvor de er
         self._routing, self._routed = asyncio.Lock(), 0.0
         self._located: dict[tuple[str, str], dict[str, Any]] = {}  # hvem som har fått en egen avreisetid, fra der telefonen er
         self._told_leaving: dict[str, tuple[dict[str, Any], list[str]]] = {}
         media = dict(hass.config.media_dirs)
         self.album = os.path.join(media.get("local") or next(iter(media.values()), None) or hass.config.path(HISTORY_DIR), pictures.FOLDER)
+        self.thumbs = hass.config.path(HISTORY_DIR, "smabilder")  # ferdig krympede familiebilder
+        self._tidy_next = 0.0
         self._sent = 0.0
         self._started = dt_util.now()
         self._left = dt_util.now()  # sist det ble sett etter hvem som må gå
@@ -90,6 +95,7 @@ class Hub:
         data = await self._store.async_load()
         self.board = Board(data)
         self.board.country = self.hass.config.country or "NO"
+        self._mealie_entry()
         self._sync_people(first=data is None)
         self._share_phones()
         if data is None:
@@ -98,8 +104,12 @@ class Hub:
         self.mgr.hooks.append(self._on_task)
         self.mgr.proof = self.proof_url
         self._watch()
+        if self.hass.is_running:
+            self._tick_mealie()
 
     def close(self) -> None:
+        if task := self._running.get("mealie"):  # ellers kunne den lagret over det som gjelder etter en ny start
+            task.cancel()
         if self._watching:
             self._watching()
             self._watching = None
@@ -871,6 +881,7 @@ class Hub:
             "events": shown,
             "travel": {k: {"name": x["name"], **{m: x[m] for m in places.MODES if m in x}} for k, x in self.board.places.items()}, "places_on": self.board.drive["places"], "travel_mode": self.board.drive["mode"], "waste": pickups, "pickup": soon, "bins_out": "dunker" in self.board.done.get((now.date() + timedelta(days=1)).isoformat(), []), "mail": self._mail_view(monday, now), "house": self._house_now(), "house_all": [{"id": r["id"], "name": r["name"], "kind": r["kind"], "ready": r.get("ready"), "asked": bool(r.get("asked"))} for r in self.board.house if r["kind"] not in house.OWN and self._anyone(r)], "stops": stops, "weather": weather, **self.board.shop_view(shopping), "waiting": len(waiting) + sum(bool(s["offer"]) for s in self.board.schools), "dinner_time": self.usual_dinner(), "cook_on": self.board.cook["on"], "cook_lead": self.board.cook["lead"],
             "pin": self.mgr.pin.has_pin, "calendar": bool(self._entities(CONF_CALENDARS)), **self.board.view(now)}
+        out["control"] = {**out["control"], "dashboard": rooms.dashboard(self.board.control, self._dashboards(), self.hass.is_running)}
         if parent:
             ahead: dict[str, dict[str, str]] = {}
             for x in await self._waste(now.date(), 90):
@@ -1071,11 +1082,17 @@ class Hub:
                 "cameras": [{"id": x["id"], "name": x["name"]} for x in [*(e for e in things if e["id"] in cams), *(e for e in loose if e["domain"] == "camera")]],
                 "loose": [{"id": x["id"], "name": x["name"], "kind": x["kind"]} for x in central.judge([], loose, live=False) if x["take"] and x["kind"] not in ("kamera", "maaling")][:100]}
 
+    def _dashboards(self) -> list[dict[str, Any]]:
+        """Dashbordene i Home Assistant, med navnet og tilgangen familien kan ha satt selv."""
+        changed = self.hass.data.get("frontend_panels_config") or {}
+        return rooms.dashboards([{"id": url, "kind": p.component_name, "title": changed.get(url, {}).get("title") or p.sidebar_title, "admin": changed.get(url, {}).get("require_admin", p.require_admin)}
+                                 for url, p in (self.hass.data.get("frontend_panels") or {}).items()], self.mgr.tr("Oversikt"))
+
     def _control_settings(self) -> dict[str, Any]:
         switches: dict[str, list[dict[str, str]]] = {}
         for s in sorted(self._things(("switch",)), key=lambda x: x["name"].casefold()):
             switches.setdefault(s["area"], []).append({"id": s["id"], "name": s["name"]})
-        return {**self.board.control, "fahrenheit": self.hass.config.units.temperature_unit == "°F", "areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "all": switches.get(a["id"], [])} for a in self._areas()]}
+        return {**self.board.control, "dashboards": self._dashboards(), "ready": self.hass.is_running, "fahrenheit": self.hass.config.units.temperature_unit == "°F", "areas": [{"id": a["id"], "name": a["name"], "floor": a["floor"], "all": switches.get(a["id"], [])} for a in self._areas()]}
 
     def _choices(self, domain: str) -> list[dict[str, str]]:
         """Det familien kan velge mellom. Det som er skjult i Home Assistant, vises ikke."""
@@ -1119,13 +1136,17 @@ class Hub:
         if name == "place/travel":
             return await self._travel(b.get("place"), str(b.get("mode") or self.board.drive["mode"]), b.get("start"))
         if name == "recipe/fetch":
+            board.own_dinner(b.get("date"))
             return await self._recipe(b)
         async with self._lock:
             if name == "dinner/time":
                 board.set_dinner_time(b.get("date"), b.get("at"), bool(b.get("weekly")), self.usual_dinner())
             elif name == "dish/minutes":
                 board.set_minutes(b.get("id"), b.get("minutes"))
+            elif name == "dinner/cook":
+                board.set_cook(b.get("date"), b.get("cook"))
             elif name == "dinner":
+                board.own_dinner(b.get("date"))
                 board.set_dinner(b.get("date"), b.get("name"), b.get("cook"))
                 if b.get("items") is not None and str(b.get("name") or "").strip():
                     board.save_dish(b["name"], b["items"])
@@ -1230,7 +1251,96 @@ class Hub:
         return dish["id"]
 
     async def recipe_photo(self, ident: str) -> bytes | None:
-        return await self._read_photo(f"rett-{ident}") if (self.board.recipes.get(ident) or {}).get("photo") else None
+        return await self._read_photo(f"rett-{ident}") if (self.board.book.get(ident) or {}).get("photo") else None
+
+    # ---------- middager fra Mealie ----------
+    def _mealie_entry(self) -> ConfigEntry | None:
+        """Oppsettet familien har valgt. Er det slettet, gjelder familiens egne middager igjen."""
+        ident = self.options.get(CONF_MEALIE)
+        entry = self.hass.config_entries.async_get_entry(ident) if ident else None
+        entry = entry if entry and entry.domain == mealie.DOMAIN else None
+        self.board.use_mealie(entry.entry_id if entry else None)
+        return entry
+
+    def _tick_mealie(self) -> None:
+        entry = self._mealie_entry()
+        if entry is None:
+            self.problems.pop("mealie", None)
+        elif "mealie" not in self._running and self._mealie_next <= time.monotonic() and (self.hass.is_running or entry.state is ConfigEntryState.LOADED):
+            self._background("mealie", self._mealie_fetch(entry))
+
+    async def _mealie_ask(self, service: str, entry: ConfigEntry, **data: Any) -> dict[str, Any]:
+        return await self.hass.services.async_call(mealie.DOMAIN, service, {"config_entry_id": entry.entry_id, **data}, blocking=True, return_response=True) or {}
+
+    async def _mealie_fetch(self, entry: ConfigEntry) -> None:
+        """Hent planen, og oppskriftene som er nye eller kan være endret. Svarer ikke Mealie, blir det som sist ble hentet, stående."""
+        today, board = dt_util.now().date(), self.board
+        try:
+            raw = await self._mealie_ask("get_mealplan", entry, start_date=(today - timedelta(days=mealie.BACK)).isoformat(), end_date=(today + timedelta(days=mealie.AHEAD)).isoformat())
+            days, found = mealie.plan(entry.entry_id, raw.get("mealplan"))
+        except Exception as err:  # noqa: BLE001 - integrasjonen kan svikte på alle måter, også før den er startet
+            self._mealie_next = time.monotonic() + mealie.RETRY
+            self.problems["mealie"] = "Får ikke kontakt med Mealie. Tavla viser planen som sist ble hentet."
+            async with self._lock:
+                if board.mealie["ok"]:
+                    _LOGGER.warning("Mealie svarte ikke: %s", err)
+                    board.mealie["ok"] = False
+                    await self.save()
+            return
+        fetched, photos = {}, {}
+        for ident, one in found.items():
+            due, mark = self._mealie_read.get(ident, (0.0, ""))
+            if due > time.monotonic() and mark == one["mark"] and ident in board.mealie["recipes"]:
+                continue
+            try:
+                got = await self.hass.async_add_executor_job(mealie.recipe, (await self._mealie_ask("get_recipe", entry, recipe_id=one["recipe_id"])).get("recipe"))
+            except Exception as err:  # noqa: BLE001 - én oppskrift som ikke kan leses, skal ikke ta med seg resten av planen
+                _LOGGER.debug("Fikk ikke oppskriften fra Mealie: %s", err)
+                continue
+            if not got:
+                continue
+            old = board.mealie["recipes"].get(ident, {})
+            if got["image"] and (old.get("image") != got["image"] or not old.get("photo")):
+                if photo := await self._mealie_photo(entry, ident, one["recipe_id"]):
+                    photos[ident] = photo
+                else:  # det gamle bildet blir stående, og det prøves igjen neste gang oppskriften leses
+                    got["image"] = old.get("image")
+            fetched[ident] = got
+            self._mealie_read[ident] = (time.monotonic() + mealie.RECIPE_SECONDS, one["mark"])
+        async with self._lock:
+            before = board.mealie
+            if before["entry"] != entry.entry_id or not board.from_mealie:  # valget ble endret imens
+                return
+            board.mealie = mealie.merge(before, entry.entry_id, dt_util.now().isoformat(timespec="seconds"), days, found, fetched, photos)
+            self._mealie_next = time.monotonic() + mealie.SECONDS
+            self.problems.pop("mealie", None)
+            for gone in set(before["recipes"]) - set(board.mealie["recipes"]):
+                await self.hass.async_add_executor_job(self._write_photo, f"rett-{gone}", None)
+            # Klokkeslettet skal overleve en omstart, men det trengs ikke en skriving hvert andre minutt for det
+            if not mealie.same(before, board.mealie) or self._mealie_saved <= time.monotonic():
+                self._mealie_saved = time.monotonic() + 900
+                await self.save()
+
+    async def _mealie_photo(self, entry: ConfigEntry, ident: str, recipe_id: str) -> str | None:
+        """Integrasjonen har ikke noe for bilder. De hentes derfor fra adressen den er satt opp med, og vises gjennom Home Assistant."""
+        if not (url := mealie.picture(entry.data.get("host"), recipe_id)):
+            return None
+        try:
+            async with async_get_clientsession(self.hass, verify_ssl=entry.data.get("verify_ssl", True)).get(url, timeout=aiohttp.ClientTimeout(total=20)) as r:
+                r.raise_for_status()
+                raw = b""
+                async for part in r.content.iter_chunked(65536):
+                    raw += part
+                    if len(raw) > 12_000_000:
+                        return None
+            small = await self.hass.async_add_executor_job(pictures.shrink, raw, "rett")
+            if small is None:
+                return None
+            await self.hass.async_add_executor_job(self._write_photo, f"rett-{ident}", small)
+        except (aiohttp.ClientError, TimeoutError, OSError, ValueError) as err:
+            _LOGGER.debug("Fikk ikke bildet fra Mealie: %s", err)
+            return None
+        return f"{time.time_ns():x}"
 
     # ---------- beskjeder ----------
     async def _message(self, b: dict[str, Any]) -> None:
@@ -1348,7 +1458,7 @@ class Hub:
                 if x["last"] >= (today - timedelta(days=30)).isoformat():
                     items.append({"kind": "fri", "title": title(tr(x["name"]), x["people"] or pupils), **feed.whole_days(x["first"], x["last"])})
         if "middag" in parts:
-            for day, d in self.board.dinners.items():
+            for day, d in self.board.planned().items():
                 if day >= (today - timedelta(days=7)).isoformat():
                     start = datetime.combine(date.fromisoformat(day), clock.fromisoformat(self.board.dinner_time(day, self.usual_dinner())), tz)
                     items.append({"kind": "middag", "title": f"{tr('Middag')}: {d['name']}", "start": start, "end": start + timedelta(hours=1)})
@@ -1765,6 +1875,7 @@ class Hub:
         now = dt_util.now()
         await self._tick_house(now)
         await self._tick_trips(now)
+        self._tick_mealie()
         await self._tick_cook(now)
         if self._swept != now.date():  # planer som er gått ut, ryddes én gang om dagen
             self._swept = now.date()
@@ -1804,7 +1915,7 @@ class Hub:
 
     async def _tick_cook(self, now: datetime) -> None:
         day = now.date().isoformat()
-        dinner = self.board.dinners.get(day)
+        dinner = self.board.planned().get(day)
         minutes = self.board.dish_minutes(dinner["dish"]) if dinner else None
         eat = self.board.dinner_time(day, self.usual_dinner())
         if key := cook.due(self.board.cook, now, dinner, eat, minutes):
@@ -1834,7 +1945,7 @@ class Hub:
 
     async def _try_cook(self) -> None:
         now = dt_util.now()
-        dinner = self.board.dinners.get(now.date().isoformat()) or {"name": self.mgr.tr("Middagen"), "dish": None, "cook": None}
+        dinner = self.board.planned().get(now.date().isoformat()) or {"name": self.mgr.tr("Middagen"), "dish": None, "cook": None}
         if not await self._tell_cook(now, dinner, self.board.dinner_time(now.date().isoformat(), self.usual_dinner()), self.board.dish_minutes(dinner["dish"]) or 45):
             raise EngineError("ingen_telefon", "Ingen telefoner er valgt for varsler. Velg dem i Home Assistant: Innstillinger → Enheter og tjenester → Familie-oppdrag → tannhjulet → Voksne, tilgang og varsler.")
 
@@ -1850,11 +1961,18 @@ class Hub:
 
     # ---------- bilder når ingen bruker tavla ----------
     async def _pictures(self) -> dict[str, str]:
-        return await self._cached("bilder", 60, lambda: self.hass.async_add_executor_job(pictures.files, self.album))
+        return await self._cached("bilder", 60, lambda: self.hass.async_add_executor_job(self._find_pictures))
+
+    def _find_pictures(self) -> dict[str, str]:
+        found = pictures.files(self.album)
+        if time.monotonic() >= self._tidy_next:
+            self._tidy_next = time.monotonic() + 600
+            pictures.tidy(self.thumbs, found)
+        return found
 
     async def picture(self, ident: str, size: str) -> bytes | None:
         path = (await self._pictures()).get(ident)
-        return await self.hass.async_add_executor_job(pictures.read, path, size) if path else None
+        return await self.hass.async_add_executor_job(pictures.read, path, size, self.thumbs) if path else None
 
     async def picture_list(self) -> list[str]:
         return list(await self._pictures())
@@ -1891,7 +2009,7 @@ class Hub:
             return None
         if name == "control":
             async with self._lock:
-                board.control = rooms.settings(board.control, b, [a["id"] for a in self._areas()], [s["id"] for s in self._things(("switch",))])
+                board.control = rooms.settings(board.control, b, [a["id"] for a in self._areas()], [s["id"] for s in self._things(("switch",))], self._dashboards())
                 await self.save()
             return None
         if name == "shop/empty":  # krever PIN, også når det gjøres fra handlelista
@@ -1949,6 +2067,9 @@ class Hub:
         if name in ("picture", "picture/delete"):
             await self.hass.async_add_executor_job(*((pictures.save, self.album, b.get("data")) if name == "picture" else (pictures.remove, self.album, str(b.get("id")))))
             self._cache.pop("bilder", None)
+            if name == "picture/delete":  # det krympede bildet skal også bort med en gang
+                self._tidy_next = 0.0
+                await self._pictures()
             return None
         if name == "plan":
             return await self._save_plan(b)

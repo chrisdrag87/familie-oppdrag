@@ -2,6 +2,56 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.8
+
+To nye ting: Styring kan vise familiens eget dashbord fra Home Assistant, og middagene kan hentes fra Mealie. Begge er av til dere slår dem på. Takk til Philippe for ønsket om Mealie!
+
+### Nytt: eget dashbord i Styring
+
+- **Velg det** under **Foreldre → Styring → Hva skal Styring vise?**, og pek ut et av dashbordene deres i Home Assistant. Hjemmesentral endres ikke. [Slik virker det](docs/EGET-DASHBORD.md)
+- **Velgeren** har nye tegninger i alle fem utseendene, med navnet på dashbordet.
+- **Skjermer som er koblet til med kode**, logger inn i Home Assistant én gang. Bruk en egen bruker uten administrator.
+- **PIN-koden til tavla gjelder ikke i dashbordet deres.** Alle som bruker skjermen, kan gjøre det den innloggede brukeren kan, også låse opp dører.
+- **Gamle nettbrett:** er nettleseren for gammel for Home Assistant, sier tavla fra med en gang og tilbyr vanlig Styring eller **Prøv likevel**. Ellers sier den fra etter 30 sekunder. Eget dashbord virker ikke på iPad med iOS 12.
+- **I appen til Home Assistant** åpnes dashbordet i appen.
+- Dere kan skjule menyen til Home Assistant på en skjerm.
+- Blir dashbordet slettet, vises vanlig Styring, og Foreldre får beskjed.
+
+### Nytt: middager fra Mealie
+
+- Middagsfanen, forsiden og oppskriftsvinduet viser planen fra [Mealie](https://mealie.io/), med bilde, porsjoner, ingredienser og steg. Varene kan legges på handlelista.
+- Tavla henter bare, og endrer aldri planen i Mealie. Middagene derfra byttes i Mealie. Hvem som lager maten og når det skal spises, settes på tavla.
+- **Dager uten middag i Mealie velger dere selv**, med **Hent oppskrift** og **Rettene våre** som før. Får dagen middag i Mealie senere, vises den derfra, og vinduet sier hva dere hadde valgt. Valget deres slettes ikke.
+- Svarer ikke Mealie, vises sist hentede plan med en beskjed, også etter omstart.
+- Krever Mealie 3.2.0 eller nyere og Mealie-integrasjonen. Bare måltider av typen middag tas med, og endringer kan ta et par minutter. [Slik virker det](docs/MEALIE.md)
+- Slår dere Mealie av, gjelder bare deres egne middager. Ingenting slettes.
+
+### Rettet
+
+- **Familiebildene** kommer raskere: Home Assistant krymper hvert bilde bare én gang. Lappen på Kjøleskapet viser tegningen eller det forrige bildet til det neste er klart, og bildet byttes hvert femte minutt.
+- **Gamle iPader (iOS 12):** lappen på Kjøleskapet kunne bli stående hvit, og det samme kunne skje med fargefeltene i Velgeren i Fargene. Et bilde tatt med kameraet kunne også bli borte, fordi siden ble tegnet på nytt eller Foreldre låste seg imens. Begge deler er rettet. Bildelappen og bilder fra kameraet er bekreftet på en ekte iPad.
+- **Bilder, planer og bilde av oppdrag:** tavla venter mens dere velger eller sender, i høyst fem minutter om gangen, og sier fra når noe går galt.
+- **Tegningene til middag:** kylling, pølser, burger, biff og ribbe fikk tegningen av kjøttkaker. Nå får bare kjøttkaker og lignende den, og resten får den nøytrale klokka.
+- **Bytt middag:** linja «Dette trenger dere» med «Legg alle på lista» havnet øverst til venstre, bak vinduet.
+- **Gamle filer etter oppdatering:** et bokmerke eller en snarvei på hjemskjermen med gammelt versjonsnummer i adressen hentet fortsatt gamle filer, når dere hadde valgt et annet utseende enn Huset.
+- **Middag på mobil:** et langt navn på retten gikk oppi navnet på den som lager maten.
+- **Menyen:** tallet ved Handleliste falt ned på egen linje på skjermer rundt 1180 punkter.
+- **Velgeren:** barnas hoder i Fargene står på én rad, «nå» i Linja har luft over, og «Hjemmesentral» går ikke bak telefonen på svært smale skjermer.
+- **Været på Kjøleskapet:** uten nedbør i vente sto graden alene på lappen. Nå står været i ord under, for eksempel «Skyet». På mobil er lappen like høy som datoen, og ikke bredere enn innholdet. På de smaleste telefonene dekker ikke «Ukeplaner» klokka lenger.
+- **Kjøleskapet:** Velgeren får ikke lenger et stort, tomt ark på store skjermer.
+- **Oppskriften på smale telefoner:** knappen for flere porsjoner havnet utenfor skjermen på 320 punkter.
+
+### Når dere oppdaterer
+
+- Start Home Assistant på nytt, og last siden på nytt på telefoner og nettbrett.
+- Ingenting endres før dere slår på en av de nye tingene.
+
+### Prøvd, og ikke prøvd
+
+Middager og oppskrifter fra Mealie og vanlig Styring er prøvd på en ekte iPad med iOS 12.
+
+**Ikke prøvd ennå:** eget dashbord på en nyere iPad eller i appen til Home Assistant. Si gjerne fra hvordan det går.
+
 ## 0.8.7
 
 De voksne får oppgaver fra huset og en historikk, SFO kan velges for hver dag, og trykk på iPad treffer der de skal. De tre nyhetene og to av rettelsene er laget av [Erik Barsøe (hillmar)](https://github.com/hillmar). Tusen takk!

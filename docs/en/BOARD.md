@@ -91,6 +91,8 @@ If you want a notification on the phone too, turn on **Parents → Remember and 
 
 Public holidays, Christmas Eve, New Year's Eve, Mother's Day, Father's Day and other special days are in the calendar by themselves. The special days can be turned off under **Parents → Holidays and days off**.
 
+If you plan dinners in Mealie, the board can show them next to your own. See [Dinners from Mealie](MEALIE.md).
+
 ### Recipes
 
 ![The recipe for a dinner, and one step at a time in large text](../img/en/tavla-oppskrift.png)

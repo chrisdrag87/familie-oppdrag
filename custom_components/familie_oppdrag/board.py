@@ -7,7 +7,7 @@ import secrets
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from . import adults, central, groceries, house, recipes, rooms, stay, trips
+from . import adults, central, groceries, house, mealie, recipes, rooms, stay, trips
 from .engine import EngineError
 
 MAX_TEXT = 80
@@ -142,12 +142,57 @@ class Board:
         self.adult_tasks: list[dict[str, Any]] = list(data.get("adult_tasks", []))
         self.tablets: list[dict[str, Any]] = list(data.get("tablets", []))  # skjermer med egen nøkkel. Bare avtrykket av nøkkelen, og aldri med i det tavla viser
         self.plans: list[dict[str, Any]] = list(data.get("plans", []))  # ukeplaner fra skolen. Sidene ligger som bilder ved siden av
+        self.mealie: dict[str, Any] = mealie.load(data.get("mealie"))  # det som sist ble hentet fra Mealie
+        self.from_mealie = False  # settes av hub.py, fra valget i Home Assistant
         self.country = "NO"  # settes av hub.py
 
     def dump(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in ("tablets", "adult", "adult_tasks", "dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans", "control", "central")}
+        return {k: getattr(self, k) for k in ("tablets", "adult", "adult_tasks", "dinners", "dinner_at", "dinner_days", "dishes", "recipes", "remember", "messages", "countdowns", "count", "places", "people", "free", "done", "shopping", "shop_for", "shop_from", "shop_sections", "bought", "aisles", "theme", "pages", "looks", "stops", "waste", "mail", "remind", "show", "schools", "red", "feed", "guide", "trips", "drivers", "drive", "marks", "cook", "house", "plans", "control", "central", "mealie")}
 
     # ---------- middag ----------
+    # Middagene kommer fra familien selv, og fra Mealie når det er valgt. Alt som viser eller bruker en middag, går gjennom disse tre.
+    def planned(self) -> dict[str, dict[str, Any]]:
+        """Har Mealie en middag den dagen, gjelder den. Familiens eget valg står urørt, og navnet på det følger med som `own`."""
+        if not self.from_mealie:
+            return self.dinners
+        theirs = {d: {**x, **({"own": self.dinners[d]["name"]} if d in self.dinners else {})} for d, x in mealie.dinners(self.mealie).items()}
+        return {**self.dinners, **theirs}
+
+    @property
+    def menu(self) -> dict[str, dict[str, Any]]:
+        return {**self.dishes, **self.mealie["dishes"]} if self.from_mealie else self.dishes
+
+    @property
+    def book(self) -> dict[str, dict[str, Any]]:
+        return {**self.recipes, **self.mealie["recipes"]} if self.from_mealie else self.recipes
+
+    def use_mealie(self, entry: str | None) -> None:
+        """Et annet Mealie-oppsett har en annen plan, så den gamle vises ikke der."""
+        self.from_mealie = entry is not None
+        if entry and self.mealie["entry"] != entry:
+            self.mealie = {**mealie.load(None), "entry": entry}
+
+    def own_dinner(self, day: Any) -> None:
+        """Dager med middag fra Mealie kan ikke endres her."""
+        if self.from_mealie and day and as_day(day) in self.mealie["days"]:
+            raise EngineError("fra_mealie", "Middagen byttes i Mealie.")
+
+    def set_cook(self, day: Any, cook: Any) -> None:
+        """Hvem som lager maten. Mealie har ikke noe felt for det, så det huskes her."""
+        day, cook = as_day(day), clean(cook, 40)
+        if not self.from_mealie or day not in self.mealie["days"]:
+            if day in self.dinners:
+                self.dinners[day]["cook"] = cook or None
+        elif cook:
+            self.mealie["cooks"][day] = cook
+        else:
+            self.mealie["cooks"].pop(day, None)
+
+    @staticmethod
+    def _meals(dinner: dict[str, Any]) -> list[tuple[str, str]]:
+        """Rettene en middag består av. Fra Mealie kan det være flere på samme dag."""
+        return [(x["dish"], x["name"]) for x in dinner.get("parts") or ([dinner] if dinner else [])]
+
     def _dish(self, name: str) -> dict[str, Any] | None:
         return next((d for d in self.dishes.values() if d["name"].casefold() == name.casefold()), None)
 
@@ -179,10 +224,10 @@ class Board:
 
     def dish_minutes(self, dish: str | None) -> int | None:
         """Hvor lang tid retten tar. Det familien har rettet, gjelder foran det som sto i oppskriften."""
-        return (self.dishes.get(dish or "") or {}).get("minutes") or (self.recipes.get(dish or "") or {}).get("minutes")
+        return (self.menu.get(dish or "") or {}).get("minutes") or (self.book.get(dish or "") or {}).get("minutes")
 
     def set_minutes(self, dish: Any, minutes: Any) -> None:
-        if (found := self.dishes.get(str(dish))) is None:
+        if (found := self.menu.get(str(dish))) is None:
             raise EngineError("ukjent_rett", "Fant ikke retten.")
         found["minutes"] = max(0, min(720, int(minutes or 0))) or None
 
@@ -245,7 +290,7 @@ class Board:
 
     def set_portions(self, dish_id: Any, want: Any) -> None:
         """Flere eller færre som skal spise. Varene i retten følger med, men det familien selv har endret, blir stående."""
-        recipe, dish = self.recipes.get(str(dish_id)), self.dishes.get(str(dish_id))
+        recipe, dish = self.book.get(str(dish_id)), self.menu.get(str(dish_id))
         if not recipe or not dish:
             raise EngineError("ukjent_rett", "Fant ikke oppskriften.")
         want = max(1, min(int(want), recipes.MAX_PORTIONS))
@@ -255,7 +300,7 @@ class Board:
         recipe["want"] = want
 
     def recipe_view(self, dish_id: Any) -> dict[str, Any] | None:
-        recipe, dish = self.recipes.get(str(dish_id)), self.dishes.get(str(dish_id))
+        recipe, dish = self.book.get(str(dish_id)), self.menu.get(str(dish_id))
         if not recipe or not dish:
             return None
         factor = self._factor(recipe, recipe["want"])
@@ -263,11 +308,11 @@ class Board:
 
     def ingredients(self, first: Any, days: int) -> list[tuple[str, str, int]]:
         """Varene middagene trenger, hver med navnet på retten og hvilken dag det er."""
-        start, out = date.fromisoformat(as_day(first)), []
+        start, out, planned = date.fromisoformat(as_day(first)), [], self.planned()
         for n in range(max(1, min(days, 14))):
-            dinner = self.dinners.get((start + timedelta(days=n)).isoformat()) or {}
-            dish = self.dishes.get(dinner.get("dish", ""), {})
-            out += [(item, dish["name"], n) for item in dish.get("items", [])]
+            for ident, _ in self._meals(planned.get((start + timedelta(days=n)).isoformat()) or {}):
+                dish = self.menu.get(ident, {})
+                out += [(item, dish["name"], n) for item in dish.get("items", [])]
         return out
 
     # ---------- handleliste ----------
@@ -331,14 +376,12 @@ class Board:
         times: dict[str, int] = {}
         needs: dict[str, dict[str, list[str]]] = {}
         last = (date.fromisoformat(today) + timedelta(days=14)).isoformat()
-        for day, dinner in sorted(self.dinners.items()):
-            if today <= day <= last:
-                name = dinner["name"]
-                times[name] = times.get(name, 0) + 1
-                for item in self.dishes.get(dinner["dish"], {}).get("items", []):
-                    for part in groceries.split(item):
-                        what, much = groceries.parse(part)
-                        needs.setdefault(groceries.key(what), {}).setdefault(name, []).append(much)
+        for ident, name in [x for day, dinner in sorted(self.planned().items()) if today <= day <= last for x in self._meals(dinner)]:
+            times[name] = times.get(name, 0) + 1
+            for item in self.menu.get(ident, {}).get("items", []):
+                for part in groceries.split(item):
+                    what, much = groceries.parse(part)
+                    needs.setdefault(groceries.key(what), {}).setdefault(name, []).append(much)
         rows = []
         for x in now:
             name, amount = groceries.parse(x["name"])
@@ -801,12 +844,16 @@ class Board:
         trips.prune(self, today)
         self.adult_tasks = adults.tidy(self.adult_tasks, today)
         self.tidy_plans(today)
+        planned = self.planned()
+        used = {ident for dinner in planned.values() for ident, _ in self._meals(dinner)}
+        theirs = self.mealie["dishes"] if self.from_mealie else {}
+        shown = [d for d in self.menu.values() if d["id"] not in theirs or d["id"] in used]  # egne retter alltid, fra Mealie bare det som står i planen
         return {
             "plans": sorted(self.plans, key=lambda p: (0, p["week"]) if p["week"] else (1, p["month"]) if p.get("month") else (2, "")),
             **trips.view(self),
-            "dinners": self.dinners, "dinner_at": self.dinner_at, "dinner_days": self.dinner_days,
-            "dishes": [{**d, "minutes": self.dish_minutes(d["id"]), "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.recipes.get(d["id"])) else None}
-                       for d in sorted(self.dishes.values(), key=lambda d: d["name"].casefold())],
+            "dinners": planned, "mealie": {"ok": self.mealie["ok"], "at": self.mealie["at"]} if self.from_mealie else None, "dinner_at": self.dinner_at, "dinner_days": self.dinner_days,
+            "dishes": [{**d, **({"mealie": True} if d["id"] in theirs else {}), "minutes": self.dish_minutes(d["id"]), "recipe": {k: r[k] for k in ("want", "portions", "minutes", "site", "photo")} if (r := self.book.get(d["id"])) else None}
+                       for d in sorted(shown, key=lambda d: d["name"].casefold())],
             "pack": {(today + timedelta(days=n)).isoformat(): self.pack(today + timedelta(days=n)) for n in (0, 1)},
             "remember": self.remember,
             "adult": adults.view(self.adult_tasks, self.adult, self.people, today, house.for_adults(self.house, adults.cards(self.adult, self.people), today)),

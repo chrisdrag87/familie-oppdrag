@@ -10,7 +10,7 @@ from typing import Any
 
 from .engine import EngineError
 
-SETTINGS: dict[str, Any] = {"on": False, "back": 5, "hidden": [], "join": {}, "switches": [], "min": 15, "max": 28}
+SETTINGS: dict[str, Any] = {"on": False, "back": 5, "hidden": [], "join": {}, "switches": [], "min": 15, "max": 28, "own": False, "dashboard": "", "dashboard_name": ""}
 BACK = (0, 2, 5, 10, 30)
 OUTSIDE = re.compile(r"^(ute|utendørs|uteområde|hage\w*|terrasse\w*|veranda\w*|balkong\w*|altan\w*|uteplass\w*|inngangsparti|utebod|gårdsplass\w*|have|udenfor|udendørs|indkørsel|outside|outdoors?|garden|back ?yard|front ?yard|patio|terrace|balcony|porch|driveway)$", re.IGNORECASE)
 UTE = "ute"  # alt ute er ett rom
@@ -31,9 +31,31 @@ def _number(value: Any) -> float | None:
     return n if n == n and abs(n) < 1e6 else None
 
 
-def settings(old: dict[str, Any], body: dict[str, Any], areas: list[str], switches: list[str]) -> dict[str, Any]:
-    """Valgene de voksne gjør under Foreldre. Bare områder og brytere som finnes, tas med."""
-    new = {**old, **{k: body[k] for k in SETTINGS if k in body}}
+def dashboards(panels: list[dict[str, Any]], overview: str) -> list[dict[str, Any]]:
+    """Dashbordene familien kan vise i Styring, av sidene i Home Assistant. Oversikten har ikke noe eget navn."""
+    own = [{"id": p["id"], "name": p["title"] or p["id"], "admin": p["admin"]} for p in panels if p["kind"] == "lovelace" and (p["title"] or p["id"] != "lovelace")]
+    first = next((p for kind in ("home", "lovelace") for p in panels if p["kind"] == kind and p["id"] == kind and (kind == "home" or not p["title"])), None)
+    return [*([{"id": first["id"], "name": overview, "admin": first["admin"]}] if first else []), *sorted(own, key=lambda x: x["name"].casefold())]
+
+
+def dashboard(control: dict[str, Any], found: list[dict[str, Any]], ready: bool) -> dict[str, str] | None:
+    """Dashbordet Styring viser, eller ingenting når den skal vise rommene. Mens Home Assistant starter, gjelder det som er valgt."""
+    if not control["own"] or not control["dashboard"]:
+        return None
+    now = next((x for x in found if x["id"] == control["dashboard"]), None)
+    if now is None and ready:
+        return None
+    return {"id": control["dashboard"], "name": now["name"] if now else control["dashboard_name"]}
+
+
+def settings(old: dict[str, Any], body: dict[str, Any], areas: list[str], switches: list[str], found: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Valgene de voksne gjør under Foreldre. Bare områder, brytere og dashbord som finnes, tas med."""
+    new = {**old, **{k: body[k] for k in SETTINGS if k in body and k != "dashboard_name"}}
+    chosen, name = new.get("dashboard") or "", old.get("dashboard_name", "")
+    if chosen != old.get("dashboard", ""):  # et som er slettet etterpå, står til noen velger et annet
+        if (match := next((x for x in found or [] if x["id"] == chosen), None)) is None:
+            raise EngineError("ugyldig", "Fant ikke dashbordet. Velg et annet.")
+        name = match["name"]
     try:
         low, high, back = int(new["min"]), int(new["max"]), int(new["back"])
     except (TypeError, ValueError) as err:
@@ -42,7 +64,8 @@ def settings(old: dict[str, Any], body: dict[str, Any], areas: list[str], switch
         raise EngineError("ugyldig", "Ugyldig forespørsel.")
     join = {a: b for a, b in dict(new["join"]).items() if a in areas and b in areas and a != b}
     join = {a: b for a, b in join.items() if b not in join}  # ett ledd er nok
-    return {"on": bool(new["on"]), "back": back, "hidden": [a for a in new["hidden"] if a in areas], "join": join, "switches": [s for s in new["switches"] if s in switches], "min": low, "max": high}
+    return {"on": bool(new["on"]), "back": back, "hidden": [a for a in new["hidden"] if a in areas], "join": join, "switches": [s for s in new["switches"] if s in switches], "min": low, "max": high,
+            "own": bool(new.get("own")), "dashboard": chosen, "dashboard_name": name}
 
 
 def short(name: str, *rooms: str) -> str:

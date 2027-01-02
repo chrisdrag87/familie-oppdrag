@@ -110,6 +110,13 @@ def departures(now: datetime) -> list[dict]:
 HILLS = (("#f6c89a", "#8c6f9c", "#4b4470", "#ffe7b0"), ("#9fd3ea", "#5f9e6a", "#2f6b4a", "#fff3b8"), ("#c9d9e4", "#8ea6b8", "#eef3f6", "#ffffff"), ("#27305f", "#1b2247", "#0f1430", "#f4efd2"), ("#f2a37c", "#b0584f", "#5d2f45", "#ffd98a"))
 
 
+def dashboard(name: str) -> str:
+    """Et oppdiktet dashbord, så demoen kan vise hvordan et eget dashbord ser ut i Styring."""
+    cards = "".join(f'<button onclick="this.className=this.className?\'\':\'on\'"><i></i><b>{x}</b></button>' for x in ("Taklys", "Leselampe", "Benklys", "Ytterdør", "Garasjeport", "Varmepumpe", "Utelys", "Høyttaler"))
+    return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{name}</title><style>body{{margin:0;background:#f3f5f9;font:16px/1.3 Roboto,Arial,sans-serif;color:#1c1f26}}header{{background:#fff;padding:18px 24px;font-size:20px;border-bottom:1px solid #dde1e8}}main{{padding:16px;max-width:1000px}}
+button{{width:calc(50% - 12px);margin:6px;padding:16px;border:1px solid #dde1e8;border-radius:12px;background:#fff;text-align:left;font:inherit}}i{{display:inline-block;width:28px;height:28px;border-radius:50%;background:#a9afbb;vertical-align:middle;margin-right:12px}}.on i{{background:#f9b23c}}p{{height:900px}}</style><header>{name}</header><main>{cards}<p></p></main>"""
+
+
 def picture(n: int) -> str:
     """Et tegnet landskap, så demoen ikke trenger ekte bilder."""
     sky, far, near, sun = HILLS[n % len(HILLS)]

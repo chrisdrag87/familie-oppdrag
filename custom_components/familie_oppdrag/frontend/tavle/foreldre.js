@@ -5,6 +5,7 @@ window.FORELDRE = (function () {
   var DELER = [['start', 'Kom i gang'], ['godkjenn', 'Godkjenn'], ['oppdrag', 'Oppdrag'], ['kalender', 'Kalendere'], ['ferie', 'Ferie og fri'], ['planer', 'Planer'], ['husk', 'Husk og beskjeder'], ['ute', 'Buss, post og avfall'], ['turer', 'Ut døra'], ['familien', 'Familien'], ['bilder', 'Bilder'], ['styring', 'Styring'], ['sentral', 'Hjemmesentral'], ['skjermer', 'Skjermer'], ['utseende', 'Utseende']];
   var FARGER = ['#d6452f', '#c2410c', '#7a6a00', '#1c8a55', '#0f7f8c', '#1f78d1', '#4a5fc1', '#8a4fc4', '#c0307a', '#5f6b73'];
 
+  var LAAST_UNDERVEIS = 'Foreldre ble låst før bildet var lagt inn. Tast PIN-koden og prøv igjen.';
   function las() { nokkel = data = bekreft = hentet = rute = funn = utkast = null; steg = 0; trinn = null; apne = {}; kode = feil = ''; del = null; }
   function send(sti, body, ok, skjema) {
     sist = Date.now(); bekreft = null;
@@ -18,7 +19,7 @@ window.FORELDRE = (function () {
       T.si(e.name === 'TypeError' ? 'Får ikke kontakt. Prøv igjen.' : e.message, true); return null;
     });
   }
-  setInterval(function () { if (nokkel && Date.now() - sist > 120000) { las(); T.tegn(); } }, 5000);
+  setInterval(function () { if (window.SKJERM.opptatt()) { sist = Date.now(); return; } if (nokkel && Date.now() - sist > 120000) { las(); T.tegn(); } }, 5000);
   ['touchstart', 'mousedown', 'keydown'].forEach(function (e) { document.addEventListener(e, function () { sist = Date.now(); }, true); });
 
   // ---------- PIN ----------
@@ -64,6 +65,7 @@ window.FORELDRE = (function () {
     'Når barna er her': function () { return st.people.some(function (p) { return p.stay; }) || (data.people || []).some(function (p) { return p.stay; }) ? 'Ikke hele tiden' : 'Hele tiden'; },
     'Telefoner': function () { var n = (data.people || []).filter(function (p) { return p.phone || (p.auto_phone || []).length; }).length; return n ? n + ' av ' + st.people.length + ' er valgt' : 'Ingen er valgt'; },
     'Tilbake til Velgeren': function () { return data.control.back ? 'Etter ' + data.control.back + ' min' : 'Aldri'; },
+    'Hva skal Styring vise?': function () { var c = data.control, x = c.dashboards.filter(function (q) { return q.id === c.dashboard; })[0]; return !c.own ? 'Styring fra Familie-oppdrag' : x ? { raa: x.name } : 'Ikke valgt'; },
     'Grenser for varme': function () { var c = data.control, F = function (n) { return c.fahrenheit ? Math.round(n * 1.8 + 32) : n; }; return F(c.min) + '° til ' + F(c.max) + '°'; },
     'Rommene': function () { var n = data.control.areas.length; return n + ' rom'; },
     'Tilgang': function () { return data.central.pin ? 'Krever PIN' : 'Åpen uten PIN'; },
@@ -364,8 +366,7 @@ gledeBoks()]);
     for (i = 0; i < 5; i += 1) { var t = p && p.school && p.school[i]; skole.push({ med: p && p.school ? !!t : true, fra: t ? t[0] : '08:30', til: t ? t[1] : '14:00', sfo: (t && t[2]) || '16:30', harSfo: !a.sfo || !t || t.length > 2 }); }
     a.calendars = a.calendars || []; a.tracker = a.tracker || '';
     T.visArk(function lag() {
-      var vis = h('div', { 'class': 'portrett' }, [T.hode(a)]), fil = h('input', { type: 'file', accept: 'image/*', 'class': 'skjult', id: 'bildefil' }), tider = h('div');
-      fil.addEventListener('change', function () { if (fil.files[0]) { bildeArk(fil.files[0], a, lag); } });
+      var vis = h('div', { 'class': 'portrett' }, [T.hode(a)]), tider = h('div');
       function klokke(d, n, tekst) { var x = h('input', { type: 'time', 'class': 'liten', value: d[n], 'aria-label': tekst }); x.addEventListener('change', function () { if (x.value) { d[n] = x.value; rort = true; } }); return x; }
       function malTider() {
         tider.innerHTML = ''; if (!a.sted) { return; } var hva = a.sted === 'barnehage' ? 'Ikke barnehage' : 'Ikke skole', medSfo = a.sted === 'barneskole' && a.sfo;
@@ -375,7 +376,7 @@ gledeBoks()]);
       // Er ingen dager valgt når bryteren trykkes, begynner den med alle
       function byttSfo() { if (!skole.some(function (d) { return d.med && d.harSfo; })) { skole.forEach(function (d) { d.harSfo = true; }); } malTider(); }
       malTider();
-      return T.bakgrunn([h('h2', { 'class': 'stor', text: p ? p.name : 'Ny person' }), h('div', { 'class': 'personrad' }, [vis, h('div', null, [p && p.kid ? h('p', { 'class': 'svak', text: 'Navnet endres i innstillingene til Familie-oppdrag.' }) : felt(a, 'name', 'Navn', 24), h('div', { 'class': 'valg' }, [h('label', { 'class': 'knapp sterk', 'for': 'bildefil', tabindex: '0', text: 'Velg bilde' }), a.photo || a.nyttBilde ? knapp('Bruk dyr i stedet', function () { a.photo = a.nyttBilde = null; a.vekk = true; T.tegn(); }) : null]), fil])]),
+      return T.bakgrunn([h('h2', { 'class': 'stor', text: p ? p.name : 'Ny person' }), h('div', { 'class': 'personrad' }, [vis, h('div', null, [p && p.kid ? h('p', { 'class': 'svak', text: 'Navnet endres i innstillingene til Familie-oppdrag.' }) : felt(a, 'name', 'Navn', 24), h('div', { 'class': 'valg' }, [T.filknapp('bildefil', ' sterk', 'Velg bilde', { accept: 'image/*' }, function (l) { if (!nokkel || !T.arkOppe()) { T.si(LAAST_UNDERVEIS, true); return; } bildeArk(l[0], a, lag); }), a.photo || a.nyttBilde ? knapp('Bruk dyr i stedet', function () { a.photo = a.nyttBilde = null; a.vekk = true; T.tegn(); }) : null])])]),
         h('p', { 'class': 'ledetekst', text: a.photo || a.nyttBilde ? 'Farge' : 'Velg et dyr og en farge' }), a.photo || a.nyttBilde ? null : h('div', { 'class': 'dyrene' }, T.DYR.map(function (d) { return h('button', { 'class': a.avatar === d ? 'paa' : '', 'aria-label': d, 'aria-pressed': String(a.avatar === d), onclick: function () { a.avatar = d; T.tegn(); } }, [T.hode({ avatar: d, color: a.color })]); })),
         h('div', { 'class': 'fargene1' }, FARGER.map(function (f) { return h('button', { 'class': a.color === f ? 'paa' : '', style: 'background:' + f, 'aria-label': 'Farge ' + f, 'aria-pressed': String(a.color === f), onclick: function () { a.color = f; T.tegn(); } }); })),
         data.calendars && data.calendars.length ? h('p', { 'class': 'ledetekst', text: 'Hvilken kalender er personens egen? Felles kalendere lar du stå.' }) : null, data.calendars && data.calendars.length ? h('div', { 'class': 'valg' }, data.calendars.map(function (c) { var x = a.calendars.indexOf(c.id); return h('button', { 'class': x >= 0 ? 'paa' : '', 'aria-pressed': String(x >= 0), onclick: function () { if (x >= 0) { a.calendars.splice(x, 1); } else { a.calendars.push(c.id); } T.tegn(); }, text: c.name }); })) : null,
@@ -485,34 +486,28 @@ gledeBoks()]);
   function fargeArk(x) { T.visArk(function () { return T.bakgrunn([h('h2', { 'class': 'stor', text: x.name }), h('p', { 'class': 'ledetekst', text: 'Hvilken farge har dunken hos dere?' }), h('div', { 'class': 'dunkvalg' }, DUNKFARGER.map(function (f) { return h('button', { 'class': f === x.color ? 'paa' : '', 'aria-label': 'Farge ' + f, onclick: function () { T.lukk(); send('waste/color', { kind: x.kind, color: f }); } }, [T.dunk({ kind: x.kind, color: f })]); })), h('div', { 'class': 'rad' }, [knapp('Avbryt', T.lukk)])]); }); }
 
   // ---------- bilder ----------
-  function chips(v, l, f) { return h('div', { 'class': 'valg' }, l.map(function (x) { return h('button', { 'class': v === x[0] ? 'paa' : '', 'aria-pressed': String(v === x[0]), onclick: function () { f(x[0]); }, text: x[1] }); })); }
+  function chips(v, l, f) { return h('div', { 'class': 'valg' }, l.map(function (x) { var b = h('button', { 'class': v === x[0] ? 'paa' : '', 'aria-pressed': String(v === x[0]), onclick: function () { f(x[0]); } }); if (x[2]) { b.textContent = x[1]; } else { b.textContent = T.t(x[1]); } return b; })); }
   function klokkefelt(v, tekst, f) { var x = h('input', { type: 'time', 'class': 'liten', value: v, 'aria-label': tekst }); x.addEventListener('change', function () { if (x.value) { f(x.value); } }); return x; }
   function kopi(o, n, v) { var a = {}; Object.keys(o).forEach(function (k) { a[k] = o[k]; }); a[n] = v; return a; }
   var visFlere = 24;
+  function visFil(i, sti) { T.hentFil(sti, function (u, egen) { if (u) { i.onload = function () { if (egen) { URL.revokeObjectURL(u); } }; i.src = u; } }); }
   function bilderDel() {
-    var s = st.show, l = data.pictures, fil = h('input', { type: 'file', accept: 'image/*', multiple: true, 'class': 'skjult', id: 'visfiler' });
+    var s = st.show, l = data.pictures;
     function sett(n) { return function (v) { send('show', kopi(s, n, v)); }; }
-    fil.addEventListener('change', function () { var f = [].slice.call(fil.files), alle = f.length, n = 0, gikk = 0; (function neste() {
-      var x = f.shift(); if (!x) { T.si(gikk === alle ? gikk + (gikk === 1 ? ' bilde er lagt inn.' : ' bilder er lagt inn.') : gikk + ' av ' + alle + ' bilder ble lagt inn. Resten kunne ikke åpnes.', gikk < alle); return; }
-      n += 1; T.si('Legger inn ' + n + ' av ' + alle + ' …'); krymp(x, function (d) { if (!d) { neste(); return; } send('picture', { data: d }).then(function (j) { if (j) { gikk += 1; } if (nokkel) { neste(); } }); });
-    })(); });
+    function leggInn(f) { var alle = f.length, n = 0, gikk = 0, stopp = false; if (!nokkel) { T.si(LAAST_UNDERVEIS, true); return; } (function neste() {
+      var x = f.shift(); if (!x) { window.SKJERM.hold(15000); if (alle === 1 && !gikk) { if (!stopp) { T.si('Klarte ikke å åpne bildet. Prøv et annet.', true); } } else { T.si(gikk === alle ? gikk + (gikk === 1 ? ' bilde er lagt inn.' : ' bilder er lagt inn.') : gikk + ' av ' + alle + (stopp ? ' bilder ble lagt inn. Prøv igjen med resten.' : ' bilder ble lagt inn. Resten kunne ikke åpnes.'), gikk < alle); } return; }
+      window.SKJERM.hold(300000, true);  // Foreldre låses ikke mens bildene sendes
+      n += 1; T.si('Legger inn ' + n + ' av ' + alle + ' …'); window.SKJERM.krymp(x, 1920, .85, function (d) { if (!d) { neste(); return; } send('picture', { data: d }).then(function (j) { if (j) { gikk += 1; } else { stopp = true; } if (nokkel) { neste(); } else { window.SKJERM.hold(15000); T.si(LAAST_UNDERVEIS, true); } }); });
+    })(); }
     return [boks('Når ingen bruker tavla', [bryter({ p: s.on }, 'p', 'Vis bilder og klokke', function () { send('show', kopi(s, 'on', !s.on)); }), !s.on ? null : h('p', { 'class': 'ledetekst', text: 'Begynn etter' }), !s.on ? null : chips(s.after, [[2, '2 min'], [5, '5 min'], [10, '10 min'], [30, '30 min']], sett('after')), !s.on ? null : h('p', { 'class': 'ledetekst', text: 'Nytt bilde' }), !s.on ? null : chips(s.every, [[10, 'Hvert 10. sekund'], [20, 'Hvert 20. sekund'], [60, 'Hvert minutt'], [600, 'Hvert 10. minutt']], sett('every')),
       bryter({ p: s.night }, 'p', 'Mørk skjerm om natta', function () { send('show', kopi(s, 'night', !s.night)); }), s.night ? h('div', { 'class': 'skoledag' }, [h('span', { text: 'Fra' }), klokkefelt(s.from, 'Mørk fra', sett('from')), h('span', { text: 'til' }), klokkefelt(s.to, 'Mørk til', sett('to'))]) : null,
       h('p', { 'class': 'svak', text: 'Trykk på skjermen for å komme tilbake. Gjelder ikke på telefoner.' }), l.length ? h('div', { 'class': 'rad' }, [knapp('Vis nå', function () { T.hvil(true); })]) : null]),
-    boks('Bildene' + (l.length ? ' (' + l.length + ')' : ''), [fil, h('div', { 'class': 'rad' }, [h('label', { 'class': 'knapp sterk', 'for': 'visfiler', tabindex: '0', text: 'Legg til bilder' })]), h('div', { 'class': 'album' }, l.slice(0, visFlere).map(function (b) {
-      var i = h('img', { alt: '' }); T.hentFil('liten/' + b.id, function (u) { if (u) { i.src = u; } });
+    boks('Bildene' + (l.length ? ' (' + l.length + ')' : ''), [h('div', { 'class': 'rad' }, [T.filknapp('visfiler', ' sterk', 'Legg til bilder', { accept: 'image/*', multiple: '' }, leggInn)]), h('div', { 'class': 'album' }, l.slice(0, visFlere).map(function (b) {
+      var i = h('img', { alt: '' }); visFil(i, 'liten/' + b.id);
       return h('button', { 'aria-label': b.own ? 'Fjern bildet' : 'Bilde fra Media', onclick: function () { bildeValg(b); } }, [i]);
     })), l.length > visFlere ? knapp('Vis flere', function () { visFlere += 48; T.tegn(); }) : null, h('p', { 'class': 'svak', text: 'Dere kan også legge bilder i mappen «familietavla» under Media i Home Assistant. Bildene blir hjemme hos dere, og vises bare på tavla.' })])];
   }
-  function bildeValg(b) { T.visArk(function () { var i = h('img', { 'class': 'stortbilde', alt: '' }); T.hentFil('vis/' + b.id, function (u) { if (u) { i.src = u; } }); return T.bakgrunn([i, b.own ? null : h('p', { 'class': 'svak', text: 'Bildet ligger i Media i Home Assistant, og slettes der.' }), h('div', { 'class': 'rad' }, [knapp('Lukk', T.lukk, true), b.own ? knapp('Slett bildet', function () { T.lukk(); send('picture/delete', { id: b.id }, 'Bildet er slettet.'); }) : null])]); }); }
-  // Krympes her, så det går fort å sende fra telefonen
-  function krymp(fil, ferdig) {
-    var img = new Image(), url = URL.createObjectURL(fil);
-    img.onerror = function () { URL.revokeObjectURL(url); ferdig(null); };
-    img.onload = function () { var k = Math.min(1, 1920 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ferdig(c.toDataURL('image/jpeg', .85)); };
-    img.src = url;
-  }
-
+  function bildeValg(b) { T.visArk(function () { var i = h('img', { 'class': 'stortbilde', alt: '' }); visFil(i, 'vis/' + b.id); return T.bakgrunn([i, b.own ? null : h('p', { 'class': 'svak', text: 'Bildet ligger i Media i Home Assistant, og slettes der.' }), h('div', { 'class': 'rad' }, [knapp('Lukk', T.lukk, true), b.own ? knapp('Slett bildet', function () { T.lukk(); send('picture/delete', { id: b.id }, 'Bildet er slettet.'); }) : null])]); }); }
   // ---------- skjermer som ikke kan logge inn ----------
   var nySkjerm = { kode: '', navn: '' }, slettSkjerm = null;
   function skjermDel() {
@@ -534,18 +529,35 @@ gledeBoks()]);
   // ---------- Velgeren og Styring ----------
   function styringDel() {
     var c = data.control, F = function (n) { return c.fahrenheit ? Math.round(n * 1.8 + 32) : n; };
-    function lagre(n, v, ok) { return send('control', kopi({ on: c.on, back: c.back, hidden: c.hidden, join: c.join, switches: c.switches, min: c.min, max: c.max }, n, v), ok); }
+    function lagre(n, v, ok) { return send('control', kopi({ on: c.on, back: c.back, hidden: c.hidden, join: c.join, switches: c.switches, min: c.min, max: c.max, own: c.own, dashboard: c.dashboard }, n, v), ok); }
     function skjult(a) { return c.hidden.indexOf(a.id) >= 0; }
     function grense(n, navn, fra, til) { return h('div', { 'class': 'teller' }, [h('span', { text: navn }), h('button', { 'class': 'rund', 'aria-label': 'Lavere', disabled: c[n] <= fra, onclick: function () { lagre(n, c[n] - 1); }, text: '–' }), h('b', { text: F(c[n]) + '°' }), h('button', { 'class': 'rund', 'aria-label': 'Høyere', disabled: c[n] >= til, onclick: function () { lagre(n, c[n] + 1); }, text: '+' })]); }
     return [boks('Velgeren og Styring', [bryter({ p: c.on }, 'p', 'Vis Styring', function () { lagre('on', !c.on); }),
-      h('p', { 'class': 'svak', text: 'Styring lages av områdene i Home Assistant: rom, lys, varme, musikk og dører. «Bytt» nederst til høyre går til Velgeren, der dere velger mellom Familien og Styring.' }),
-      h('p', { 'class': 'svak', text: 'Alle som bruker en skjerm med tavla på, kan styre lys, varme og musikk herfra. Å låse opp en dør eller åpne en port krever alltid PIN.' })])].concat(!c.on ? [] : [
+      h('p', { 'class': 'svak', text: c.own ? '«Bytt» nederst til høyre går til Velgeren, der dere velger mellom Familien og Styring.' : 'Styring lages av områdene i Home Assistant: rom, lys, varme, musikk og dører. «Bytt» nederst til høyre går til Velgeren, der dere velger mellom Familien og Styring.' }),
+      c.own ? null : h('p', { 'class': 'svak', text: 'Alle som bruker en skjerm med tavla på, kan styre lys, varme og musikk herfra. Å låse opp en dør eller åpne en port krever alltid PIN.' })])].concat(!c.on ? [] : [
+      boks('Hva skal Styring vise?', egetValg(c, lagre)),
       boks('Tilbake til Velgeren', [chips(c.back, [[0, 'Aldri'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [30, '30 min']], function (v) { lagre('back', v); }), h('p', { 'class': 'svak', text: 'Når ingen har brukt skjermen så lenge, og når bildene har vært framme. Rører noen skjermen da, åpnes det som passer best etter ti sekunder. Gjelder ikke på telefoner.' })]),
-      boks('Grenser for varme', [h('div', { 'class': 'tellere' }, [grense('min', 'Kaldest', 5, c.max - 1), grense('max', 'Varmest', c.min + 1, 35)]), h('p', { 'class': 'svak', text: 'Så langt kan varmen stilles fra tavla.' })]),
-      boks('Rommene', [h('p', { 'class': 'svak', text: 'Trykk på et rom for å skjule det, slå det sammen med et annet eller ta med brytere. Det som er skjult i Home Assistant, vises aldri.' })].concat(c.areas.map(function (a) {
+      c.own ? null : boks('Grenser for varme', [h('div', { 'class': 'tellere' }, [grense('min', 'Kaldest', 5, c.max - 1), grense('max', 'Varmest', c.min + 1, 35)]), h('p', { 'class': 'svak', text: 'Så langt kan varmen stilles fra tavla.' })]),
+      c.own ? null : boks('Rommene', [h('p', { 'class': 'svak', text: 'Trykk på et rom for å skjule det, slå det sammen med et annet eller ta med brytere. Det som er skjult i Home Assistant, vises aldri.' })].concat(c.areas.map(function (a) {
         var med = c.join[a.id] && c.areas.filter(function (x) { return x.id === c.join[a.id]; })[0], n = a.all.filter(function (s) { return c.switches.indexOf(s.id) >= 0; }).length;
         return h('button', { 'class': 'post1' + (skjult(a) ? ' av' : ''), onclick: function () { romArk(a.id, lagre); } }, [h('span', { 'class': 'hva1' }, [h('b', { raa: a.name }), h('span', { text: skjult(a) ? 'Skjult' : med ? 'Sammen med ' + med.name : n ? n + (n === 1 ? ' bryter er med' : ' brytere er med') : a.floor || 'Ingen etasje' })])]);
       })).concat([h('p', { 'class': 'svak', text: 'Har alle rommene en etasje i Home Assistant, tegnes huset etasje for etasje.' })]))]);
+  }
+  function dashbordBorte() { var c = data.control; return c.on && c.own && c.ready && !!c.dashboard && !c.dashboards.some(function (x) { return x.id === c.dashboard; }); }
+  function egetValg(c, lagre) {
+    var valgt = c.dashboards.filter(function (x) { return x.id === c.dashboard; })[0], skjul = window.STYRING.meny();
+    return [chips(c.own, [[false, 'Styring fra Familie-oppdrag'], [true, 'Vårt eget dashbord']], function (v) { lagre('own', v); })].concat(!c.own ? [] : [
+      dashbordBorte() ? h('p', { 'class': 'borte', role: 'alert' }, [h('span', { text: 'Dashbordet ' + c.dashboard_name + ' finnes ikke lenger. Tavla viser vanlig Styring til dere velger et annet.' })]) : null,
+      h('p', { 'class': 'ledetekst', text: 'Dashbord fra Home Assistant' }),
+      c.dashboards.length ? chips(c.dashboard, c.dashboards.map(function (x) { return [x.id, x.name, true]; }), function (v) { lagre('dashboard', v); }) : h('p', { text: 'Fant ingen dashbord i Home Assistant.' }),
+      c.dashboard || !c.dashboards.length ? null : h('p', { 'class': 'svak', text: 'Velg et dashbord. Til da viser tavla vanlig Styring.' }),
+      valgt && valgt.admin ? h('p', { text: 'Dette dashbordet vises bare for administratorer i Home Assistant.' }) : null,
+      h('p', { 'class': 'svak', text: 'Dashbordet vises som det er i Home Assistant. Skjermer som er koblet til med kode, må logge inn én gang.' }),
+      h('p', { 'class': 'svak', text: 'PIN-koden til tavla beskytter ikke dører og porter her. Alt den innloggede brukeren har lov til i Home Assistant, kan alle som bruker skjermen gjøre.' })
+    ]).concat(!c.own && !skjul ? [] : [
+      bryter({ p: skjul }, 'p', 'Skjul menyen til Home Assistant på denne skjermen', function () { window.STYRING.meny(!skjul); T.tegn(); }),
+      h('p', { 'class': 'svak', text: 'Gjelder hele Home Assistant i denne nettleseren, ikke bare tavla. Slår dere det av, kommer menyen tilbake slik den var.' })
+    ]);
   }
   function romArk(id, lagre) {
     T.visArk(function lag() {
@@ -732,7 +744,7 @@ gledeBoks()]);
   }
   function apneDel(id) { return function () { del = id; bekreft = null; apne = {}; sist = Date.now(); T.tegn(); }; }
   function oversiktDel() {
-    return [data.waiting.length ? h('div', { 'class': 'forst' }, [h('b', { text: data.waiting.length === 1 ? '1 oppdrag venter på dere' : data.waiting.length + ' oppdrag venter på dere' }), knapp('Se og godkjenn', apneDel('godkjenn'), true)]) : null, h('nav', null, GRUPPER.map(function (g) {
+    return [data.waiting.length ? h('div', { 'class': 'forst' }, [h('b', { text: data.waiting.length === 1 ? '1 oppdrag venter på dere' : data.waiting.length + ' oppdrag venter på dere' }), knapp('Se og godkjenn', apneDel('godkjenn'), true)]) : null, dashbordBorte() ? h('div', { 'class': 'forst' }, [h('b', { text: 'Dashbordet ' + data.control.dashboard_name + ' finnes ikke lenger' }), knapp('Velg et annet', function () { apneDel('styring')(); apne = { 'Hva skal Styring vise?': true }; T.tegn(); }, true)]) : null, h('nav', null, GRUPPER.map(function (g) {
       return h('section', null, [h('h2', { text: g[0] }), h('div', { 'class': 'kortene1' + (g[1].length > 4 ? ' fem' : '') }, g[1].map(function (id) {
         var x = status(id), i = h('i', { 'aria-hidden': 'true' }), varsel = id === 'godkjenn' ? data.waiting.length : id === 'ferie' ? data.schools.filter(function (y) { return y.offer.length; }).length : 0;
         i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + FIK[id] + '</svg>';

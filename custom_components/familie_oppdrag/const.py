@@ -1,6 +1,6 @@
 """Konstanter for Familie-oppdrag."""
 DOMAIN = "familie_oppdrag"
-VERSION = "0.8.7"
+VERSION = "0.8.8"
 STORAGE_KEY = "familie_oppdrag"
 STORAGE_VERSION = 1
 HISTORY_DIR = "familie_oppdrag"
@@ -24,6 +24,7 @@ CONF_WASTE_SENSORS = "waste_sensors"
 CONF_WEATHER = "weather"
 CONF_SHOPPING = "shopping_list"
 CONF_DINNER_TIME = "dinner_time"
+CONF_MEALIE = "mealie"  # oppsettet i Mealie-integrasjonen som middagene hentes fra
 
 # Ett barn er én underoppføring av denne typen
 SUBENTRY_CHILD = "barn"

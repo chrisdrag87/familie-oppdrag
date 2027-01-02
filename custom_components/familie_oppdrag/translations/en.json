@@ -63,7 +63,8 @@
           "waste_sensors": "Waste collection sensors",
           "weather": "Weather",
           "shopping_list": "Shopping list",
-          "dinner_time": "Dinner is at"
+          "dinner_time": "Dinner is at",
+          "mealie": "Dinners from Mealie"
         },
         "data_description": {
           "calendars": "Any calendar in Home Assistant works, including Google and iCloud.",
@@ -71,7 +72,8 @@
           "weather": "Leave empty to use the first weather entity found.",
           "shopping_list": "Leave empty to give the board its own list.",
           "waste_calendars": "Leave empty to use the calendars from Waste Collection Schedule, if you have it. Collection days can also be added on the board, under Parents.",
-          "waste_sensors": "One sensor for each type of waste. It must show the date of the next collection, or how many days are left. The name of the sensor is shown on the board."
+          "waste_sensors": "One sensor for each type of waste. It must show the date of the next collection, or how many days are left. The name of the sensor is shown on the board.",
+          "mealie": "The dinner tab shows the plan from Mealie, and those dinners are changed there. Days without dinner in Mealie you choose yourselves on the board. An empty field uses only your own dinners."
         }
       },
       "adressen": {

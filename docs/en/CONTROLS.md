@@ -8,6 +8,8 @@ Control lights, heating, music and doors from the same screen as the family boar
 
 **On this page:** [Turn it on](#turn-it-on) · [What is included](#what-is-included) · [What you can control](#what-you-can-control) · [The machines](#the-machines) · [The chooser](#the-chooser) · [Who can control the house?](#who-can-control-the-house) · [When something is not right](#when-something-is-not-right)
 
+Would you rather show your own Home Assistant dashboard when you tap Controls? See [Your own dashboard](OWN-DASHBOARD.md).
+
 ## Turn it on
 
 Controls is off until you turn it on.

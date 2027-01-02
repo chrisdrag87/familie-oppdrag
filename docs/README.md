@@ -7,6 +7,8 @@
 | Install and set up access | [Installation](en/INSTALL.md) | [Installasjon](INSTALL.md) |
 | The family board, step by step | [Family board](en/BOARD.md) | [Familietavla](TAVLA.md) |
 | Lights, heating, music and doors | [The chooser and Controls](en/CONTROLS.md) | [Velgeren og Styring](STYRING.md) |
+| Your own dashboard in Controls | [Own dashboard](en/OWN-DASHBOARD.md) | [Eget dashbord](EGET-DASHBORD.md) |
+| Dinners from Mealie | [Mealie](en/MEALIE.md) | [Mealie](MEALIE.md) |
 | The dashboard for the adults | [Home centre](en/HOME-CENTRE.md) | [Hjemmesentral](HJEMMESENTRAL.md) |
 | Driver, countdown and travel time | [Get there on time](en/TRIPS.md) | [Rekke det](TURER.md) |
 | Google, iCloud and your phone | [Calendars](en/CALENDARS.md) | [Kalendere](KALENDERE.md) |
@@ -19,4 +21,4 @@
 | Add your own language | [Translate](en/TRANSLATE.md) | |
 | What is new | [Changes](../CHANGELOG.md) | [Endringer](../CHANGELOG.nb.md) |
 
-**Dansk:** [Forside](../README.da.md) · [Installation](da/INSTALL.md)
+**Dansk:** [Forside](../README.da.md) · [Installation](da/INSTALL.md) · [Eget dashboard](da/EGET-DASHBOARD.md) · [Mealie](da/MEALIE.md)

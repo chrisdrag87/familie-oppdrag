@@ -63,6 +63,8 @@ Vaskemaskin, tørketrommel og oppvaskmaskin vises i rommet de står i: om de gå
 - **Minuttene igjen** vises når maskinen selv oppgir det til Home Assistant. En smartplugg gjør ikke det, og da står det «I gang».
 - **Tømt:** trykk på rommet, og så på **Tømt**. Det trengs ingen PIN. Starter noen maskinen på nytt, regnes den også som tømt.
 
+Har dere heller lyst til å vise deres eget dashbord fra Home Assistant når dere trykker Styring? Se [Eget dashbord](EGET-DASHBORD.md).
+
 ## Velgeren
 
 ![Den delte Velgeren med tre dashbord, og Velgeren i Huset](img/velgeren.png)
