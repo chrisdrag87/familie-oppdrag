@@ -160,7 +160,7 @@ The tab opens with an overview in three groups: **Every day**, **The family and 
 
 ### Nursery and school
 
-Each child has their own place: nursery, primary, lower secondary or upper secondary school. The hours are set for each weekday, and after-school club is shown after school. On days off, school disappears from the calendar by itself.
+Each child has their own place: nursery, primary, lower secondary or upper secondary school. The hours are set for each weekday, and after-school club is shown after school. If your child only goes on some days, tap **After school** off on the others. On days off, school disappears from the calendar by itself.
 
 Holidays are under **Holidays → School and nursery**:
 
