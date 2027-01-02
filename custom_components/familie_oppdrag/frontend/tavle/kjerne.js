@@ -1058,7 +1058,7 @@
     }));
   }
   function leggUt() {
-    T.visArk(function () { return bakgrunn([huskEllerBeskjed('legg'), h('p', { 'class': 'svak', style: 'margin-top:14px', text: 'Barna får oppdraget med en gang. Den som er først, får det.' }), st.house_all.length ? husknapper() : h('p', { style: 'margin-top:14px', text: 'Ingen er lagt inn ennå. En voksen legger dem inn under Foreldre, Oppdrag, Huset følger med.' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])]); });
+    T.visArk(function () { return bakgrunn([huskEllerBeskjed('legg'), h('p', { 'class': 'svak', style: 'margin-top:14px', text: 'Oppdraget kommer med en gang. Den som er først, får det.' }), st.house_all.length ? husknapper() : h('p', { style: 'margin-top:14px', text: 'Ingen er lagt inn ennå. En voksen legger dem inn under Foreldre, Oppdrag, Huset følger med.' }), h('div', { 'class': 'rad' }, [h('button', { 'class': 'knapp', onclick: lukk, text: 'Lukk' })])]); });
   }
   function nyBeskjed(t) { ark = { type: 'beskjed', tekst: t || '', fra: '', dager: 1, tlf: false }; tegn(); fokus(); }
   function visBeskjed(m) {

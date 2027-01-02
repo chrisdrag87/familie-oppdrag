@@ -20,6 +20,11 @@ def grown(people: list[dict[str, Any]]) -> list[str]:
     return [p["id"] for p in people if not (p.get("kid") or p.get("school"))]
 
 
+def cards(chosen: dict[str, Any], people: list[dict[str, Any]]) -> list[str]:
+    """De voksne som har kort på tavla."""
+    return [i for i in grown(people) if i not in chosen["off"]] if chosen["on"] else []
+
+
 def settings(old: dict[str, Any], body: dict[str, Any], people: list[dict[str, Any]]) -> dict[str, Any]:
     known = grown(people)
     return {"on": bool(body.get("on", old["on"])), "off": [i for i in known if i in body.get("off", old["off"])]}
@@ -79,12 +84,12 @@ def forget(tasks: list[dict[str, Any]], person: str) -> list[dict[str, Any]]:
     return [t for t in tasks if t["person"] != person]
 
 
-def view(tasks: list[dict[str, Any]], chosen: dict[str, Any], people: list[dict[str, Any]], today: date) -> dict[str, Any] | None:
-    """day er antall dager fram, og 0 for det som skal gjøres nå. late er dagen det egentlig gjaldt. all er det som kan endres."""
-    who = [i for i in grown(people) if i not in chosen["off"]]
-    if not chosen["on"] or not who:
+def view(tasks: list[dict[str, Any]], chosen: dict[str, Any], people: list[dict[str, Any]], today: date, house: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+    """day er antall dager fram, og 0 for det som skal gjøres nå. late er dagen det egentlig gjaldt. all er det som kan endres. house er det fra Huset følger med, og står først."""
+    who = cards(chosen, people)
+    if not who:
         return None
-    out = []
+    out = list(house or [])
     for t in tasks:
         done = t.get("at") == today.isoformat()
         day = date.fromisoformat(t["last"]) if done else due(t, today)

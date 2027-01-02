@@ -239,7 +239,9 @@ Gå til **Foreldre → Oppdrag → Huset følger med**, trykk **Legg til**, og v
 
 Den som svarer først, bestemmer, og varselet forsvinner hos den andre. Svarer ingen, ser ikke barna oppdraget. Dere kan også legge det ut fra tavla. Telefonene velges under **tannhjulet → Voksne, tilgang og varsler**, og må ha Home Assistant-appen.
 
-**Uten sensor eller smartplugg:** velg **Uten sensor, vi sier fra selv**. Når noen ser at maskinen er ferdig, trykker de på **+** ved huskelista, velger **Oppdrag** og trykker på maskinen. Da ligger oppdraget hos barna med en gang. Et trykk til tar det bort. Det trengs ingen PIN, for en voksen godkjenner uansett oppdraget etterpå. Knappene ligger også i den første fanen under **Foreldre**, og virker for dem som har sensor også.
+**Uten sensor eller smartplugg:** velg **Uten sensor, vi sier fra selv**. Når noen ser at maskinen er ferdig, trykker de på **+** ved huskelista, velger **Oppdrag** og trykker på maskinen. Da ligger oppdraget klart med en gang. Et trykk til tar det bort. Det trengs ingen PIN, for en voksen godkjenner uansett barnas oppdrag etterpå. Knappene ligger også i den første fanen under **Foreldre**, og virker for dem som har sensor også.
+
+**Er det de voksne som gjør det?** Velg **De voksne** i stedet for **Barna** under **Hvem kan ta det?**. Da kommer oppgaven på [kortene til dem dere velger](#oppgaver-til-de-voksne), og barna får den ikke. Den som krysser av først, tar den, og da forsvinner den hos de andre. Et trykk til samme dag angrer. Bytter dere fra barna til de voksne, ryddes oppdragene hos barna som når dere slutter å følge med.
 
 Fra en knapp, en NFC-brikke eller en automasjon bruker du handlingen `familie_oppdrag.chore_ready`:
 
@@ -257,7 +259,7 @@ data:
 
 Trykk på en av dem og så **Prøv** for å se hvordan det blir. Trengs det ikke likevel, trykk **Ikke nå**.
 
-Til egne automasjoner sendes hendelsen `familie_oppdrag_huset`, med `name`, `kind`, `entity_id` og `tasks`. Med den kan for eksempel en høyttaler si fra.
+Til egne automasjoner sendes hendelsen `familie_oppdrag_huset`, med `name`, `kind`, `entity_id` og `tasks`. Gjelder det de voksne, er `tasks` tom, og `adults` har `name` og `task` for hver av dem. Med den kan for eksempel en høyttaler si fra.
 
 ### Oppgaver til de voksne
 
