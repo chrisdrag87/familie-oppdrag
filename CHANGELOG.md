@@ -2,6 +2,31 @@
 
 **English** · [Norsk](CHANGELOG.nb.md)
 
+## 0.8.7
+
+The adults get tasks from the house and a history, after school can be chosen for each day, and taps on an iPad land where they should. The three new features and two of the fixes were made by [Erik Barsøe (hillmar)](https://github.com/hillmar). Thank you!
+
+### New
+
+- **The house keeps an eye out can give tasks to the adults.** Choose **The adults** instead of **The children** when you add the washing machine, for example. The task appears on the cards of the adults you choose, and whoever ticks it off first takes it.
+- **A history for the adults.** The button at the bottom of each adult's page shows what has been done, day by day, including what came from the house. Everyone who uses the board can see it. If you don't want it, turn off **Show a history of what has been done** under **Parents → Chores → Tasks for the adults**.
+- **After school for each school day.** If your child only goes on some days, tap **After school** off on the others.
+
+### Fixed
+
+- **iPad:** quick taps, for example when entering the PIN, could move the page, and then taps landed in the wrong place. Now the page stays put.
+- **The week plan** can also be closed by tapping the grey area around it.
+- **Windows** no longer jump to the top when you tap a switch far down.
+- **Switches** keep their shape when the name is long.
+- **The weather window:** the advice at the top was squeezed into a small round spot. The bug came with 0.8.5.
+
+### When you update
+
+- Restart Home Assistant, and reload the page on your phone and tablet.
+- No settings have changed. The history is on from the start, and begins counting after the update. It is stored in `config/familie_oppdrag/historikk-voksne.jsonl`.
+- The event `familie_oppdrag_huset` has a new field, `adults`. Your own automations work as before.
+- If you come from 0.8.4 or older, first read about [the sign-in that came with 0.8.5](docs/en/INSTALL.md#from-084-or-older-to-085).
+
 ## 0.8.6
 
 Collection days can come from your own sensors, and Parents stays in place on every phone. The sensors were requested by a family in a place without a lookup.

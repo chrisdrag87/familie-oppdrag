@@ -2,6 +2,31 @@
 
 **Norsk** · [English](CHANGELOG.md)
 
+## 0.8.7
+
+De voksne får oppgaver fra huset og en historikk, SFO kan velges for hver dag, og trykk på iPad treffer der de skal. De tre nyhetene og to av rettelsene er laget av [Erik Barsøe (hillmar)](https://github.com/hillmar). Tusen takk!
+
+### Nytt
+
+- **Huset følger med kan gi oppgaver til de voksne.** Velg **De voksne** i stedet for **Barna** når dere legger inn for eksempel vaskemaskinen. Oppgaven kommer på kortene til dem dere velger, og den som krysser av først, tar den.
+- **Historikk for de voksne.** Knappen nederst på siden til hver voksen viser hva som er gjort, dag for dag, også det som kom fra huset. Alle som bruker tavla, kan se den. Vil dere ikke ha den, slår dere av **Vis historikk over det som er gjort** under **Foreldre → Oppdrag → Oppgaver til de voksne**.
+- **SFO for hver skoledag.** Går barnet på SFO bare noen dager, trykker dere av SFO på de andre.
+
+### Rettet
+
+- **iPad:** raske trykk, for eksempel når dere taster PIN-koden, kunne flytte siden, og da traff trykkene feil sted. Nå blir siden stående.
+- **Ukeplanen** kan også lukkes ved å trykke på det grå feltet rundt den.
+- **Vinduene** hopper ikke til toppen når dere trykker på en bryter langt nede.
+- **Brytere** beholder formen når navnet er langt.
+- **Værvinduet:** rådet øverst, for eksempel «Kle dere godt i natt», ble klemt sammen til en liten rund flekk. Feilen kom i 0.8.5.
+
+### Når dere oppdaterer
+
+- Start Home Assistant på nytt, og last siden på nytt på telefonen og nettbrettet.
+- Ingen innstillinger er endret. Historikken er på fra start, og begynner å telle etter oppdateringen. Den ligger i `config/familie_oppdrag/historikk-voksne.jsonl`.
+- Hendelsen `familie_oppdrag_huset` har fått feltet `adults`. Egne automasjoner virker som før.
+- Kommer dere fra 0.8.4 eller eldre, les først om [innloggingen som kom i 0.8.5](docs/INSTALL.md#fra-084-eller-eldre-til-085).
+
 ## 0.8.6
 
 Tømmedager kan komme fra egne sensorer, og Foreldre ligger fast på alle mobiler. Sensorene er ønsket av en familie i en kommune uten oppslag.

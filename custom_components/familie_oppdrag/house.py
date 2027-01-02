@@ -205,8 +205,8 @@ def for_adults(rules: list[dict[str, Any]], cards: list[str], today: date) -> li
     return out
 
 
-def tick(rules: list[dict[str, Any]], ident: Any, on: Any, by: Any, cards: list[str], now: datetime) -> None:
-    """Den første som krysser av, tar oppgaven. Et trykk til angrer, så lenge ingenting nytt har skjedd."""
+def tick(rules: list[dict[str, Any]], ident: Any, on: Any, by: Any, cards: list[str], now: datetime) -> dict[str, Any] | None:
+    """Den første som krysser av, tar oppgaven. Et trykk til angrer, så lenge ingenting nytt har skjedd. Gir regelen når trykket endret noe."""
     rule = next((r for r in rules if r["id"] == ident and by in takers(r, cards)), None)
     if rule is None:
         raise EngineError("ukjent", "Fant ikke oppgaven.")
@@ -217,6 +217,9 @@ def tick(rules: list[dict[str, Any]], ident: Any, on: Any, by: Any, cards: list[
         raise EngineError("opptatt", "Oppgaven er alt tatt.")
     elif not on and done and done["by"] == by and done["at"][:10] == now.date().isoformat():
         rule.update(ready=done["ready"], full=done["full"], done=None)
+    else:
+        return None
+    return rule
 
 
 def forget(rules: list[dict[str, Any]], person: str) -> None:

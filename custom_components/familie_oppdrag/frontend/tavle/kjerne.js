@@ -1145,6 +1145,11 @@
   function nyBredde() { if (st && !iFelt() && window.innerWidth !== bredden) { bredden = window.innerWidth; tegn(); } }
   window.addEventListener('resize', function () { if (ark || iFelt()) { nyBredde(); } else if (st) { bredden = window.innerWidth; tegn(); } });
   document.addEventListener('focusout', function () { setTimeout(nyBredde, 300); });  // skjermen ble snudd mens noen skrev
+  // Tavla fyller skjermen og skal aldri rulle selv. Safari kan likevel flytte den, og da treffer trykkene feil sted
+  var flyttet = null;
+  function paaPlass() { var v = window.visualViewport; if (!iFelt() && !(v && v.scale > 1.01) && (window.pageYOffset || window.pageXOffset)) { window.scrollTo(0, 0); } }
+  function blirFlyttet() { clearTimeout(flyttet); flyttet = setTimeout(paaPlass, 120); }
+  window.addEventListener('scroll', blirFlyttet); document.addEventListener('focusout', blirFlyttet);
   setInterval(function () {  // tilbake til I dag når ingen bruker tavla
     if (st && !window.OPPSKRIFT.aktiv() && Date.now() - sist > HVILE * (fane === 'oppdrag' || ark ? 3 : 1) && !window.STYRING.aktiv() && (fane !== 'idag' || ark || dagvalg !== null)) { varetekst = ''; bytt('idag'); }
   }, 5000);

@@ -435,9 +435,19 @@ def kids_view(parent: bool = False) -> list[dict]:
 ADULT_LOG: list[dict] = []  # hjemme er dette en fil
 
 
+def log_adult(event: dict) -> None:
+    if event["type"] != "adult_done" or BOARD.adult["log"]:
+        ADULT_LOG.append(event)
+
+
 def adult_done(b) -> None:
     if t := adults.tick(BOARD.adult_tasks, b["id"], b["done"], b.get("by"), BOARD.people, now().date()):
-        ADULT_LOG.append(adults.event(t["id"], t["text"], t["by"], bool(t["at"]), now()))
+        log_adult(adults.event(t["id"], t["text"], t["by"], bool(t["at"]), now()))
+
+
+def house_done(b) -> None:
+    if r := house.tick(BOARD.house, b["id"], b["done"], b.get("by"), adults.cards(BOARD.adult, BOARD.people), now()):
+        log_adult(adults.event(r["id"], r["task"], b.get("by"), bool(r.get("done")), now()))
 
 
 if "--ny" not in sys.argv:
@@ -678,7 +688,7 @@ BOARD_CALLS = {
     "place/search": place_search, "place/travel": place_travel,
     "adult": lambda b: adults.save(BOARD.adult_tasks, b, BOARD.people, now().date()) and None, "adult/delete": lambda b: setattr(BOARD, "adult_tasks", [t for t in BOARD.adult_tasks if t["id"] != b["id"]]),
     "adult/done": adult_done,
-    "house/done": lambda b: house.tick(BOARD.house, b["id"], b["done"], b.get("by"), adults.cards(BOARD.adult, BOARD.people), now()),
+    "house/done": house_done,
     "remember": lambda b: BOARD.save_remember(b), "remember/delete": lambda b: BOARD.delete_remember(b["id"]), "remember/done": lambda b: BOARD.tick(b["date"], b["id"], b["done"]),
     "trip": lambda b: trips.save(BOARD, b), "trip/driver": lambda b: trips.set_driver(BOARD, b), "trip/gone": lambda b: BOARD.tick(b["start"][:10], trips.token(trips.occasion(b)), True),
     "message": lambda b: BOARD.add_message(now(), b.get("text"), b.get("who"), int(b.get("days") or 1)) and None, "message/delete": lambda b: BOARD.remove_message(b["id"]), "event": save_event, "event/delete": drop_event,

@@ -112,7 +112,7 @@
     side: function (T_, id, tilbake_) {
       T = T_; var p = T.person(id), e = T.h('div', { 'class': 'side vside1 ' + ({ huset: 'huset', kjoleskapet: 'kjol', dognet: 'dhus' }[T.drakt] || '') });
       e.innerHTML = UT[T.drakt](p, delt(p));
-      (e.querySelector('.vliste') || e).insertAdjacentHTML('beforeend', '<button class="knapp vhist" data-historikk="1">' + t('Historikk') + '</button>');
+      if (T.st().adult.log) { (e.querySelector('.vliste') || e).insertAdjacentHTML('beforeend', '<button class="knapp vhist" data-historikk="1">' + t('Historikk') + '</button>'); }
       e.addEventListener('click', function (v) {
         var b = v.target, x; while (b && b !== e && !(b.getAttribute && (b.getAttribute('data-oppg') || b.getAttribute('data-tilbake') || b.getAttribute('data-ny') || b.getAttribute('data-historikk')))) { b = b.parentNode; }
         if (!b || b === e) { return; }

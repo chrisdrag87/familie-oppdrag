@@ -105,7 +105,8 @@ window.FORELDRE = (function () {
     var v = data.adult, inne = (data.people || []).filter(function (p) { return v.people.indexOf(p.id) >= 0; });
     return boks('Oppgaver til de voksne', [bryter({ p: v.on }, 'p', 'Vis oppgaver til de voksne', function () { send('adult/settings', { on: !v.on }); }),
       h('p', { 'class': 'svak', text: 'De voksne får sine egne kort under Oppdrag, og krysser av når noe er gjort. Uten penger, skjermtid og godkjenning.' })].concat(v.on ? [inne.length ? h('p', { 'class': 'ledetekst', text: 'Hvem skal ha kort?' }) : h('p', { 'class': 'feiltekst', text: 'Legg inn de voksne under Familien først.' }),
-      h('div', { 'class': 'valg' }, inne.map(function (p) { var paa = v.off.indexOf(p.id) < 0; return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { send('adult/settings', { off: paa ? v.off.concat([p.id]) : v.off.filter(function (i) { return i !== p.id; }) }); } }, [h('span', { raa: p.name })]); }))] : []));
+      h('div', { 'class': 'valg' }, inne.map(function (p) { var paa = v.off.indexOf(p.id) < 0; return h('button', { 'class': paa ? 'paa' : '', 'aria-pressed': String(paa), onclick: function () { send('adult/settings', { off: paa ? v.off.concat([p.id]) : v.off.filter(function (i) { return i !== p.id; }) }); } }, [h('span', { raa: p.name })]); })),
+      bryter({ p: v.log }, 'p', 'Vis historikk over det som er gjort', function () { send('adult/settings', { log: !v.log }); })] : []));
   }
   function oppdragDel() {
     if (!data.kids.length) { return [voksenBoks()]; }

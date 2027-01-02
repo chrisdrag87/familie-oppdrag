@@ -332,3 +332,13 @@ def test_rules_from_before_and_people_who_leave():
     assert b.view(T0)["adult"] is None and b.house[0]["adults"] == ["mor", "far"]  # valget står til kortene slås på igjen
     b.delete_person("far")
     assert b.house[0]["adults"] == ["mor"]
+
+
+def test_a_press_that_changes_something_goes_in_the_history():
+    rules = []
+    r = for_grown(rules)
+    house.signal(r, T0.isoformat())
+    assert house.tick(rules, r["id"], False, "mor", GROWN, T0) is None
+    assert house.tick(rules, r["id"], True, "mor", GROWN, T0) is r and r["done"]
+    assert house.tick(rules, r["id"], True, "mor", GROWN, T0) is None  # to trykk teller én gang
+    assert house.tick(rules, r["id"], False, "mor", GROWN, T0) is r and not r["done"]

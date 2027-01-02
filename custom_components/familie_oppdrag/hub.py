@@ -1149,7 +1149,9 @@ class Hub:
                 if task := adults.tick(board.adult_tasks, b.get("id"), b.get("done"), b.get("by"), board.people, now.date()):
                     await self._log_adult(adults.event(task["id"], task["text"], task["by"], bool(task["at"]), now))
             elif name == "house/done":
-                house.tick(board.house, b.get("id"), b.get("done"), b.get("by"), self._cards(), dt_util.now())
+                now = dt_util.now()
+                if rule := house.tick(board.house, b.get("id"), b.get("done"), b.get("by"), self._cards(), now):
+                    await self._log_adult(adults.event(rule["id"], rule["task"], b.get("by"), bool(rule.get("done")), now))
             elif name == "remember/delete":
                 board.delete_remember(b.get("id"))
             elif name == "trip":
@@ -1176,6 +1178,8 @@ class Hub:
     # ---------- det de voksne har gjort ----------
     async def _log_adult(self, event: dict[str, Any]) -> None:
         """Kalles med låsen. Er disken full, skal oppgaven likevel kunne krysses av."""
+        if event["type"] == "adult_done" and not self.board.adult.get("log", True):  # et angret trykk fra før den ble slått av, skal fortsatt bort
+            return
         try:
             await self.hass.async_add_executor_job(history.append, self.adult_log, [event])
         except OSError as err:

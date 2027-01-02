@@ -28,8 +28,8 @@ def test_off_until_the_family_turns_it_on():
     assert adults.view([], adults.SETTINGS, PEOPLE, MON) is None
     assert adults.view([], ON, PEOPLE, MON)["who"] == ["mor", "far"]
     s = adults.settings(adults.SETTINGS, {"on": True, "off": ["far", "alex"]}, PEOPLE)
-    assert s == {"on": True, "off": ["far"]} and adults.view([], s, PEOPLE, MON)["who"] == ["mor"]
-    assert adults.settings(s, {"on": False}, PEOPLE) == {"on": False, "off": ["far"]}  # valgene står når det slås på igjen
+    assert s == {"on": True, "off": ["far"], "log": True} and adults.view([], s, PEOPLE, MON)["who"] == ["mor"]
+    assert adults.settings(s, {"on": False}, PEOPLE) == {"on": False, "off": ["far"], "log": True}  # valgene står når det slås på igjen
     assert adults.view([], ON, PEOPLE[2:], MON) is None
 
 
@@ -146,3 +146,11 @@ def test_broken_lines_are_skipped(tmp_path):
         f.write('{"ts": "2026-12-07T12:00:00", "text": "Må'.encode()[:-1] + b'\n\n5\nnull\n{}\n{"type": "adult_done", "ts": "i dag", "task": "a", "text": "B", "by": null}\n')
     history.append(str(log), [{**good, "text": "Strø", "by": ["mor"]}, {**good, "text": "Salte"}, {**good, "type": "noe_nytt"}])
     assert done(log) == [("2026-12-07", "Salte", "mor"), ("2026-12-07", "Måke snø", "mor")]
+
+
+def test_the_history_can_be_turned_off():
+    old = {"on": True, "off": []}  # lagret før valget kom
+    assert adults.settings(old, {}, PEOPLE)["log"] and adults.view([], old, PEOPLE, MON)["log"]
+    off = adults.settings(old, {"log": False}, PEOPLE)
+    assert off == {"on": True, "off": [], "log": False} and not adults.view([], off, PEOPLE, MON)["log"]
+    assert not adults.settings(off, {"off": ["mor"]}, PEOPLE)["log"]

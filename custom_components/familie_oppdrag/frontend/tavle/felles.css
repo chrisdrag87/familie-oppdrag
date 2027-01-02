@@ -1,5 +1,6 @@
 /* Skrevet for Safari 12 og eldre nettbrett: ingen flex-gap, ingen inset, ingen ?. eller ?? i skriptet. */
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* manipulation: raske trykk skal ikke bli til dobbelttrykk. Da zoomer eller flytter Safari på iPad siden, og trykkene treffer feil sted */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 html, body { margin: 0; height: 100%; }
 body { font: 400 18px/1.35 Familjen, "Helvetica Neue", Arial, sans-serif; color: var(--blekk); background: var(--bak); -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; overflow: hidden; }
 button, input { font: inherit; color: inherit; }

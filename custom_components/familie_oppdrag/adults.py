@@ -14,7 +14,7 @@ from typing import Any
 
 from .engine import EngineError
 
-SETTINGS: dict[str, Any] = {"on": False, "off": []}  # off: voksne som ikke skal ha kort
+SETTINGS: dict[str, Any] = {"on": False, "off": [], "log": True}  # off: voksne som ikke skal ha kort. log: om det som gjøres, skrives i historikken
 MAX, AHEAD = 100, 6
 
 
@@ -29,7 +29,7 @@ def cards(chosen: dict[str, Any], people: list[dict[str, Any]]) -> list[str]:
 
 def settings(old: dict[str, Any], body: dict[str, Any], people: list[dict[str, Any]]) -> dict[str, Any]:
     known = grown(people)
-    return {"on": bool(body.get("on", old["on"])), "off": [i for i in known if i in body.get("off", old["off"])]}
+    return {"on": bool(body.get("on", old["on"])), "off": [i for i in known if i in body.get("off", old["off"])], "log": bool(body.get("log", old.get("log", True)))}
 
 
 def save(tasks: list[dict[str, Any]], body: dict[str, Any], people: list[dict[str, Any]], today: date) -> dict[str, Any]:
@@ -125,4 +125,4 @@ def view(tasks: list[dict[str, Any]], chosen: dict[str, Any], people: list[dict[
         if day is None or (day - today).days > AHEAD:
             continue
         out.append({"id": t["id"], "text": t["text"], "person": t["person"], "weekly": bool(t["days"]), "day": max(0, (day - today).days), "late": day.isoformat() if day < today and not done else None, "done": done, "by": t.get("by") if done else None})
-    return {"who": who, "tasks": sorted(out, key=lambda x: x["day"]), "all": [{k: t[k] for k in ("id", "text", "person", "days", "date")} for t in tasks]}
+    return {"who": who, "log": chosen.get("log", True), "tasks": sorted(out, key=lambda x: x["day"]), "all": [{k: t[k] for k in ("id", "text", "person", "days", "date")} for t in tasks]}

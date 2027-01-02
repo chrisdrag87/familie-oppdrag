@@ -30,7 +30,7 @@ window.PLAN = (function () {
   function lukk() { var e = document.getElementById('planen'); aapen = null; if (e) { e.parentNode.removeChild(e); } }
   function bredde(ark) { [].forEach.call(ark.querySelectorAll('img'), function (i) { var s = STR[aapen.str]; if (s) { i.style.width = s * 100 + '%'; i.style.maxHeight = 'none'; } else { i.style.width = 'auto'; i.style.maxHeight = ark.clientHeight - 24 + 'px'; } }); }
   function mal() {
-    var gammel = document.getElementById('planen'), p = aapen.plan, f = folk(), mine = til(p.person), ark = h('div', { 'class': 'plark' }), n;
+    var gammel = document.getElementById('planen'), p = aapen.plan, f = folk(), mine = til(p.person), ark = h('div', { 'class': 'plark', onclick: function (e) { if (e.target === ark) { lukk(); } } }), n;
     function storre(d) { return h('button', { 'class': 'plstr', disabled: !STR[aapen.str + d] && STR[aapen.str + d] !== 0, 'aria-label': d > 0 ? 'Større' : 'Mindre', onclick: function () { aapen.str += d; mal(); }, text: d > 0 ? '+' : '−' }); }
     if (gammel) { gammel.parentNode.removeChild(gammel); }
     document.body.appendChild(h('div', { id: 'planen', role: 'dialog', 'aria-label': 'Plan' }, [
